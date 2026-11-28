@@ -87,24 +87,38 @@ The triage's person-only checks, on the host with a real mouse, pad and speakers
 ## Rechecks for pass 2
 
 Theme, each checked in the lab on the next walk's build:
-- [ ] F3: Guide, an on-now cell of channel 2, the player, Back: that cell is lit.
-- [ ] F4: `?lm=channels`, the mouse picks row 2, the player, Back: row 2. The Guide tab, Back: the Guide tab. ◀ ▶ along
-      the tabs passes over Guide.
-- [ ] F14: mouse Back on `/homevideos > Icefin Lab Photos`: the folder pops and the screen stays. Recordings likewise.
-- [ ] F1: Test Tones, Play all, 1. A440: a notice. `/music` Songs, Shuffle: "Shuffling".
-- [ ] F17: a Series' episode, Options, "Open its page": its page opens, from a pad and by the mouse.
-- [ ] F8: `/books` with an empty Continue reading, ▼ from the tab reaches Go back.
-- [ ] F6, L1, F5: a details page with the mouse has every section head clickable; hover over the pointer bar and over
-      "Open the sidebar" moves focus; neither is listed as unreachable or hover-no-focus.
-- [ ] A2: the deck heads are not obscured by their panels.
+Checked against pass 2 (`lumen-2.md`, 2026-11-28).
+
+- [x] F3: Guide, an on-now cell of channel 2, the player, Back: that cell is lit. Pass 2: back_ok on keys, Switch Pro,
+      8BitDo and the mouse; G1 5 to 0.
+- [ ] F4: `?lm=channels`, the mouse picks row 2, the player, Back: row 2 (held in pass 2: rows 1 and 2 back_ok). Open:
+      the Guide tab, Back must give the Guide tab (T1, fixed in f53794a6, not yet walked), and ◀ ▶ along the tabs
+      passing over Guide has no pass 2 evidence.
+- [x] F14: mouse Back on `/homevideos > Icefin Lab Photos`: the folder pops and the screen stays. Recordings likewise.
+      Pass 2: 0 broken-back (pass 1: 4).
+- [ ] F1: Test Tones, Play all, 1. A440: a notice. `/music` Songs, Shuffle: "Shuffling". Missing: the lab cannot tell;
+      by ear on the host.
+- [x] F17: a Series' episode, Options, "Open its page": its page opens, from a pad and by the mouse. Pass 2: Episode
+      reached by the mouse, all four pads and Steam.
+- [x] F8: `/books` with an empty Continue reading, ▼ from the tab reaches Go back. Pass 2: reached by keys and every
+      pad.
+- [x] F6, L1, F5: a details page with the mouse has every section head clickable; hover over the pointer bar and over
+      "Open the sidebar" moves focus; neither is listed as unreachable or hover-no-focus. Pass 2: 0 unreachable (pass 1:
+      51); hover-no-focus only on the Classic home (18, judged).
+- [x] A2: the deck heads are not obscured by their panels. Pass 2: 0 obscured (pass 1: 13). A look by eye is still on
+      the review list.
 
 Engine, with the next build:
-- [ ] D8 (#247): the Display page, Item Details: the press marks the section at once, and the checkboxes can be focused.
+- [x] D8 (#247): the Display page, Item Details: the press marks the section at once, and the checkboxes can be focused.
+      Pass 2: in-place on keys and all four pads (pass 1: "nothing").
 
 Walker:
-- [ ] The Classic home's hover is judged only inside a theme root (W-STK); the Record row reads as focused (W-N).
+- [ ] The Classic home's hover is judged only inside a theme root (W-STK); the Record row reads as focused (W-N). Half
+      done: the Record row held (0 no-focus-indicator). W-STK is in neither batch 3 nor batch 4, so the judged rule
+      stays.
 - [ ] A mouse click on a deck head is not tested as a screen (W-HEAD): once the heads are clickable, a walk on the old
-      walker would raise Harbor's BB2 here.
-- [ ] The head walker's per-region split reaches Episode through the DualSense.
+      walker would raise Harbor's BB2 here. Missing: pass 2 gives no evidence either way.
+- [x] The head walker's per-region split reaches Episode through the DualSense. Pass 2: Episode and its dialog reached
+      by the DualSense and every other pad.
 
 Lumen's first pass is done; pass 2 walks with these fixes.
