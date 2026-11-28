@@ -694,6 +694,8 @@
                 remember();
                 lv.entries = list;
                 if (lv.pos != null) lv.pos = Math.min(lv.pos, Math.max(0, list.length - 1));
+                // the redraw's tabs start on the shown tab: a focused tab (Guide, after Back from it) stays focused (QA Lumen 2, T1)
+                if (S.zone === 'tabs' && tabEls.length) S.backTab = S.tabAt;
                 show('none');
             }, (e) => console.error('lumen: refresh', e));
         }
