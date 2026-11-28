@@ -198,19 +198,20 @@
     }
 
     // ---- global overlay (9.3) ----
-    let overlaySpec = null, overlayEl = null, overlayPrevFocus = null, overlayScreenFocus = null, overlayClosing = false, overlayCloseTimer = null;
+    let overlaySpec = null, overlayMounted = null, overlayEl = null, overlayPrevFocus = null, overlayScreenFocus = null, overlayClosing = false, overlayCloseTimer = null;
     const overlay = {
         set(spec) { overlaySpec = spec; },
         isOpen: () => !!overlayEl && !overlayClosing,
         open() {
-            // opening while the last one plays its closing animation: that one goes now (its unmount may clear the spec
-            // the caller has just set, so keep it)
+            // opening while the last one plays its closing animation: that one goes now. Its unmount may set another spec
+            // (a menu's own default), so the caller's spec is put back (QA Arcade 2, E2: Quick access brought the main
+            // menu back; Switch user and Exit the same)
             if (overlayClosing) {
                 const spec = overlaySpec;
                 clearTimeout(overlayCloseTimer);
                 overlayClosing = false;
                 finishClose();
-                if (!overlaySpec) overlaySpec = spec;
+                overlaySpec = spec || overlaySpec;
             }
             if (!overlaySpec || overlayEl) return !!overlayEl;
             overlayPrevFocus = document.activeElement;
@@ -222,6 +223,7 @@
             overlayEl.setAttribute('role', 'dialog');
             overlayEl.style.cssText = 'position:fixed;inset:0;z-index:1001';
             document.body.append(overlayEl);
+            overlayMounted = overlaySpec;
             overlaySpec.mount(overlayEl, Object.assign(Object.create(T.ctx || {}), { close: overlay.close, sound: E.sound }));  // the theme ctx, plus close()
             const f = overlayEl.querySelector(FOCUS);
             if (f) setOverlayFocus(f);
@@ -234,7 +236,8 @@
         close() {
             if (!overlayEl || overlayClosing) return;
             let ms = 0;
-            try { ms = overlaySpec && overlaySpec.leave && !motion.reduced() ? Math.min(600, +overlaySpec.leave(overlayEl) || 0) : 0; } catch (e) { console.error(e); }
+            const m = overlayMounted || overlaySpec;
+            try { ms = m && m.leave && !motion.reduced() ? Math.min(600, +m.leave(overlayEl) || 0) : 0; } catch (e) { console.error(e); }
             if (ms > 0) {
                 overlayClosing = true;
                 overlayEl.style.pointerEvents = 'none';
@@ -253,7 +256,10 @@
     }
     function finishClose() {
             if (!overlayEl) return;
-            try { overlaySpec.unmount && overlaySpec.unmount(); } catch (e) { console.error(e); }
+            // the spec on screen goes, not one set since it opened (E2)
+            const m = overlayMounted || overlaySpec;
+            overlayMounted = null;
+            try { m && m.unmount && m.unmount(); } catch (e) { console.error(e); }
             overlayEl.remove();
             overlayEl = null;
             restoreFocus();
@@ -271,8 +277,9 @@
         // closing: the screen has its focus back already, so presses go to it (a fast Down after a menu's Move isn't lost)
         if (overlayClosing) return false;
         // the theme's own use of an action inside its overlay first (a stepper's ◀▶, 9.60): spec.onAction(action, focused)
-        if (overlaySpec && overlaySpec.onAction) {
-            try { if (overlaySpec.onAction(a, overlayEl.querySelector('.icefin-focused'))) return true; } catch (e) { console.error(e); }
+        const os = overlayMounted || overlaySpec;   // the spec on screen (E2)
+        if (os && os.onAction) {
+            try { if (os.onAction(a, overlayEl.querySelector('.icefin-focused'))) return true; } catch (e) { console.error(e); }
         }
         if (a === 'back') { overlay.close(); return true; }
         if (isDir(a)) {
@@ -1300,8 +1307,11 @@
             next = all.find((el) => !(stockEl && stockEl.contains(el))) || all[0];
         } else {
             const others = all.filter((el) => el !== cur);
-            const hit = E.pick(others.map(stockBox), stockBox(cur), a);
-            next = hit ? others[others.map(stockBox).indexOf(hit)] : null;
+            // Left and Right from the frame's bar stay on the bar first: a page card scrolled under it shares the bar's band and
+            // was nearer than Home (QA Plaza B1, E1). Down into the page still reaches the covered rows (that is how it scrolls)
+            const bar = stockEl && stockEl.contains(cur) && (a === 'left' || a === 'right') ? others.filter((el) => stockEl.contains(el)) : [];
+            const pickIn = (pool) => { const hit = pool.length ? E.pick(pool.map(stockBox), stockBox(cur), a) : null; return hit ? pool[pool.map(stockBox).indexOf(hit)] : null; };
+            next = pickIn(bar) || pickIn(others);
         }
         if (next) {
             stockFocus(next);

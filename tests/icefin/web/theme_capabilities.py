@@ -7,6 +7,7 @@ Drives the lab-capabilities fixture through window.icefinTheme.handleAction (the
   - 3D carousel: the focused item is in front (largest z-index), neighbours recede;
   - pivot headers: right at a section's edge slides to the next section, headers move with it;
   - global overlay: icefin_overlay opens it over a themed screen and over a stock jellyfin-web page, it is modal,
+    one opened while another closes replaces it (QA Arcade 2, E2),
     Back closes it;
   - live tile: cycles, and freezes under the low-motion cap;
   - low-motion cap: <html data-icefin-motion="low">, durations capped;
@@ -119,6 +120,14 @@ def main():
               js("JSON.stringify(window.labOverlayClicks || [])"))
         act("back")
         check("Back closes the overlay", js("!document.getElementById('icefin-theme-overlay')"))
+        # (QA Arcade 2, E2) a row that closes one overlay and opens another while the first plays its closing animation: the
+        # first one's unmount runs (not the new one's), and its own default spec does not come back over the new one
+        got = js("""(() => { const o = window.icefinTheme.ui.overlay; window.labUn = [];
+            const A = { mount(el) { el.innerHTML = '<button class=lab-ov-a>a</button>'; }, leave() { return 200; }, unmount() { window.labUn.push('A'); o.set(A); } };
+            const B = { mount(el) { el.innerHTML = '<button class=lab-ov-b>b</button>'; }, unmount() { window.labUn.push('B'); } };
+            o.set(A); o.open(); o.close(); o.set(B); o.open();
+            const r = [!!document.querySelector('#icefin-theme-overlay .lab-ov-b'), window.labUn.join(',')]; o.close(); return r; })()""")
+        check("overlay: one opened while another closes is the one shown; the closing one unmounts", got == [True, "A"], str(got))
 
         # 3D carousel
         js("location.hash = '#/movies'; true")
@@ -288,22 +297,28 @@ def main():
         act("right"); act("enter")
         check("keyboard: arrows move between keys, Enter types through input events",
               js("document.querySelector('.lab-input').value") == "qw" and js("window.labInputEvents") == 2 and start_key == "q", f"{start_key!r} value={js('document.querySelector(\'.lab-input\').value')!r}")
-        for _ in range(4):
-            act("down")
-        for _ in range(5):
-            act("left")
-        sk = okey()
+        # the keys by moving until the one wanted is focused: since #244 the arrows follow the keys' geometry, so a wide key
+        # (Shift) leads up to the letter over its middle, not a fixed column
+        def to_key(test, *dirs, limit=8):
+            for d in dirs:
+                for _ in range(limit):
+                    if test(okey()):
+                        return okey()
+                    act(d)
+            return okey()
+        sk = to_key(lambda k: k.startswith("⇧"), "down", "left")
         act("enter")
-        act("up"); act("enter")
-        check("keyboard: shift types one capital", sk.startswith("⇧") and js("document.querySelector('.lab-input').value") == "qwZ", f"{sk!r} {js('document.querySelector(\'.lab-input\').value')!r}")
+        act("up")
+        letter = okey()
+        act("enter")
+        check("keyboard: shift types one capital", sk.startswith("⇧") and len(letter) == 1 and letter.isalpha()
+              and js("document.querySelector('.lab-input').value") == "qw" + letter.upper(), f"{sk!r} then {letter!r}: {js('document.querySelector(\'.lab-input\').value')!r}")
         before = js("document.querySelector('.lab-input').value")
-        act("down")
-        for _ in range(3):
-            act("right")
-        bk = okey()
+        bk = to_key(lambda k: k == "⌫", "down", "right")
         act("enter")
         check("keyboard: backspace", bk == "⌫" and js("document.querySelector('.lab-input').value") == before[:-1], f"key={bk!r} {js('document.querySelector(\'.lab-input\').value')!r}")
-        act("left"); act("left"); act("enter")
+        to_key(lambda k: k == "&123", "left")
+        act("enter")
         check("keyboard: symbols layout", js("[...document.querySelectorAll('#icefin-osk [data-icefin-key]')].some(k => k.dataset.icefinKey === '@')"))
         act("back")
         check("keyboard: Back closes it and keeps the text", js("!document.getElementById('icefin-osk')") and js("document.querySelector('.lab-input').value") == before[:-1])

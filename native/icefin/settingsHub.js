@@ -386,6 +386,7 @@
                 // a change saves through the form's own submit, as jellyfin-web's Save button would
                 const save = () => { clearTimeout(state.save); state.save = setTimeout(() => { if (state.form && state.form.isConnected) { const b = state.form.querySelector('button[type=submit]'); if (state.form.requestSubmit) state.form.requestSubmit(b || undefined); else if (b) b.click(); } }, 500); };
                 form.addEventListener('change', save);
+                let pinned = null;   // the section a rail press chose: the scroll spy leaves it marked (QA Harbor 2, Lumen 1: D8)
                 const sections = () => [...form.querySelectorAll('h2.sectionTitle, legend h2, h2')].filter((h) => h.offsetParent !== null && (h.textContent || '').trim());
                 const refresh = () => {
                     for (const c of form.querySelectorAll(CONTROLS)) {
@@ -404,9 +405,13 @@
                         b.addEventListener('click', () => {
                             // the press answers at once, even where the section can't scroll any further (QA Orbit 3)
                             for (const x of rail.children) x.classList.toggle('icefin-cs-here', x === b);
+                            pinned = { name: names[i], until: Date.now() + 1000 };
                             const sec = h.closest('.verticalSection, fieldset') || h;
                             sec.scrollIntoView({ block: 'start' });
-                            const first = [...sec.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c));
+                            // focus goes into the section: its first control, or the first one after its heading where the section
+                            // has no wrapper of its own (QA Arcade 2, E1)
+                            const first = [...sec.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c))
+                                || [...form.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c) && (h.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
                             if (first) T.ctx.focus(first);
                         });
                         rail.append(b);
@@ -419,6 +424,10 @@
                     const top = host.getBoundingClientRect().top + 8;
                     let here = null;
                     for (const h of sections()) if (h.getBoundingClientRect().top <= top + 40) here = h.textContent.trim();
+                    // a pressed section stays marked while its own scroll settles, and at the page's end, where a last short
+                    // section's heading never reaches the top (Item Details was marked, then Next Up again: "nothing happened")
+                    if (pinned && (Date.now() < pinned.until || host.scrollTop + host.clientHeight >= host.scrollHeight - 2)) here = pinned.name;
+                    else pinned = null;
                     for (const b of rail.children) b.classList.toggle('icefin-cs-here', b.dataset.section === here);
                 }, { passive: true });
                 refresh();
