@@ -128,32 +128,60 @@ Checks only a person can make, on the host with a real mouse, pad and speakers:
 ## Rechecks for pass 2
 
 Theme, each checked in the lab on the next walk's build:
+Checked in pass 2's walk (`harbor-2.md`, 2026-11-27, main with engine #244); ticked where the triage shows it closed.
 - [ ] F1: Test Tones, Play all, Shuffle, a song's Play and Instant mix, /music's Shuffle each show their notice.
+      Open: Play all, "1. A440" and /music's Shuffle gave their notice (0 dead-control, pass 1: 13). Missing: Shuffle,
+      "2. E660" and Instant mix were not pressed, and the notice by ear.
 - [ ] F2: Options on the preferences menu and an empty Series list shows "No options here".
-- [ ] F3: Guide, Series tab, Back: Series is lit. An on-now cell on channel 7, the player, Back: that cell is lit.
-- [ ] F4: Channels, a row, the player, Back: that row is lit. Guide, Channels, a channel, Back: Channels with it.
-- [ ] F5: hover the pointer bar's Options, Play on and Watch together, and the song line: each takes the focus look.
-- [ ] F6: the deck heads, the season tabs and the song line are not listed as unreachable or hover-no-focus; the head
+      Open: untested. The mouse's Options read "unpositioned" (the pointer bar was hidden when the walker reached for
+      it). Missing: a walk with the pointer-bar wiggle, or the host check.
+- [x] F3: Guide, Series tab, Back: Series is lit. An on-now cell on channel 7, the player, Back: that cell is lit.
+      Pass 2: 0 back-focus on /livetv (pass 1: 65); Series, Channels, Recordings, Schedule and the played cell all
+      back_ok.
+- [x] F4: Channels, a row, the player, Back: that row is lit. Guide, Channels, a channel, Back: Channels with it.
+      Pass 2: the mouse's /livetv?hr=series Guide and rows 1 and 2 back_ok; 0 back-focus.
+- [x] F5: hover the pointer bar's Options, Play on and Watch together, and the song line: each takes the focus look.
+      Pass 2: 0 hover-no-focus on them (pass 1: 33); the 19 left are jellyfin-web's classic home (judged).
+- [x] F6: the deck heads, the season tabs and the song line are not listed as unreachable or hover-no-focus; the head
       on show is not a dead control.
-- [ ] F7: `?hr=series`, ◀ along the tabs: Guide is passed over and Channels is reached; OK on Guide opens it.
-- [ ] F8: Movies, Favourites (empty), Down: "Go to All movies" is lit.
+      Pass 2: 0 unreachable-by-input (pass 1: 36), 0 head hover, no dead-control on the head on show.
+- [x] F7: `?hr=series`, ◀ along the tabs: Guide is passed over and Channels is reached; OK on Guide opens it.
+      Pass 2: the Xbox run reached Channels, and Guide opened /livetv with back_ok.
+- [x] F8: Movies, Favourites (empty), Down: "Go to All movies" is lit.
+      Pass 2: the Xbox run reached "Go to All movies" in /movies.
 - [ ] F9: the options panel's chosen row says it is current.
+      Open: the walker does not read `aria-current`. Missing: a look by eye.
 - [ ] F10: /queue idle, Previous, Next and Repeat: "Nothing is playing".
-- [ ] F11: the preferences menu, click Display, mouse Back: Display is lit.
-- [ ] F12: a Series, focus an episode, Back from the player: the episode is lit.
+      Open: Shuffle and Previous answered in place (0 dead-control). Missing: Next and Repeat were not pressed, and the
+      notice by ear.
+- [x] F11: the preferences menu, click Display, mouse Back: Display is lit.
+      Pass 2: Display, Home, Playback and Subtitles all back_ok, no back-focus (pass 1: 5).
+- [x] F12: a Series, focus an episode, Back from the player: the episode is lit.
+      Pass 2: a Series' episodes 1 and 2 and an artist's page back_ok (pass 1: 18).
 - [ ] F13: a film, Subtitles, Off: focus stays on Subtitles.
+      Likely closed: "Subtitles, Off" opened its dialog with no back-focus. Missing: Off was not pressed in a way that
+      tests it.
 - [ ] F14: a folder in /list, mouse Back: the folder pops and the screen stays. On the home, Back closes the open info
       card.
+      Partly: no broken-back (pass 1's is gone), but BF1 cannot say which of two presses popped the folder. Missing:
+      the host check (W-LB), and the home's info card was not exercised.
 - [ ] F17: a Series' episode, Options, "Open its page": its page opens, from a pad and by the mouse.
-- [ ] F18: `?hr=series` (empty), Down: the ring shows on "Go back".
+      Closed by the mouse (`/details [Episode]` reached). Missing: from a pad (W-DK).
+- [x] F18: `?hr=series` (empty), Down: the ring shows on "Go back".
+      Pass 2: the Xbox run's Go back shows focus; 0 no-focus-indicator in any run (pass 1: 7).
 
 Engine, with the next build:
 - [ ] D8 (#244): the Display page, Item Details: the press marks the section at once.
+      Open: the same press was a dead control again (DC3); the scroll spy takes the mark back. PR #247 fixes it, not
+      merged yet. Missing: a walk on that build.
 
 Walker (the one that follows #242):
 - [ ] Pads and keys reach every rail entry, Search and Settings included, and the preferences pages, with no
       required-missing and budget to spare (W-RAIL).
-- [ ] The programme panel's Keep and Record read as focused (W-N); the deck heads' mouse Back is not tested as a screen
-      (W-HEAD).
+      Open: W-RAIL was not in pass 2's walker; it is in the newer one (66465c37). Missing: a walk with it.
+- [x] The programme panel's Keep and Record read as focused (W-N).
+      Pass 2: 0 no-focus-indicator in any run.
+- [ ] The deck heads' mouse Back is not tested as a screen (W-HEAD).
+      Open: 21 broken-back remain. W-HEAD covers 10 of them; the rest need W-HEAD2 (walker batch 3, in progress).
 
 Harbor's first pass is done; its second walks on the engine of #244 and the walker that follows #242.
