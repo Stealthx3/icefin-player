@@ -1300,8 +1300,11 @@
             next = all.find((el) => !(stockEl && stockEl.contains(el))) || all[0];
         } else {
             const others = all.filter((el) => el !== cur);
-            const hit = E.pick(others.map(stockBox), stockBox(cur), a);
-            next = hit ? others[others.map(stockBox).indexOf(hit)] : null;
+            // Left and Right from the frame's bar stay on the bar first: a page card scrolled under it shares the bar's band and
+            // was nearer than Home (QA Plaza B1, E1). Down into the page still reaches the covered rows (that is how it scrolls)
+            const bar = stockEl && stockEl.contains(cur) && (a === 'left' || a === 'right') ? others.filter((el) => stockEl.contains(el)) : [];
+            const pickIn = (pool) => { const hit = pool.length ? E.pick(pool.map(stockBox), stockBox(cur), a) : null; return hit ? pool[pool.map(stockBox).indexOf(hit)] : null; };
+            next = pickIn(bar) || pickIn(others);
         }
         if (next) {
             stockFocus(next);
