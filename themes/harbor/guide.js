@@ -150,7 +150,7 @@
                     renderProgram(p, cell) { cell.textContent = p.title; if (p.item && p.item.TimerId) cell.append(el('span', 'hr-rec', ' ●')); },
                     emptyLabel: 'No information',
                     focus: back ? false : undefined,  // Back from a tab's screen: the tab, not the grid
-                    onFocus(p, ch) { opener = null; info(p, ch.ch); S.at = { p, ch }; if (!(D.panel && D.panel.isOpen())) D.hints(HINTS); D.screenHints = () => D.hints(HINTS); },
+                    onFocus(p, ch) { if (opener && !opener.cell) opener = null; info(p, ch.ch); S.at = { p, ch }; if (!(D.panel && D.panel.isOpen())) D.hints(HINTS); D.screenHints = () => D.hints(HINTS); },
                     onSelect(p, ch) {
                         if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) { opener = { entry: S.entry, cell: { id: ch.id, time: p.start } }; stopPreview(); T.ctx.play({ ids: [ch.id], serverId: c.serverId() }); }
                         else if (D.liveOptions && p.item) D.liveOptions(p.item);
