@@ -85,6 +85,13 @@ What a QA effort on this kind of app needs, as learned here. Each point names th
   six themes' branches and missed four), and check each unit's branch for work stranded on side branches before its
   walk (2026-11-26: three themes' pre-walk fixes sat on branches with no PR for nine days).
 
+- Before any walk can end, queue the next one on its guest (2026-11-28: the lab sat idle 18 hours overnight).
+- An extra app run beside a walk on the same guest (a test, a replay) sees the walk's virtual pads, because uinput is
+  system-wide. Give it SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 (2026-11-28: a capabilities test
+  "failed" ten checks this way).
+- When a run ends early, read the last lines of its app log before blaming the walker (2026-11-28: a malloc abort led
+  to the sound mixer's thread race).
+
 **Verification and release**
 - Check a fix with a targeted replay in the lab (`tests/icefin/web/debug_seq.py`), and let the next pass be the full
   re-walk; one full verification re-walk after the last pass (D47).
@@ -209,6 +216,29 @@ guest (8 cores, 16 GB, a copy of the second) walked at the same pace as two: in 
 because PipeWire had saved its stream at 13% (-53 dB); the app was fine. The user does the human reviews once the
 automated walks are finished. Lessons: a walker change needs a full walk on every input before it merges; replay a
 finding blamed on the walker before closing it; check the sound server's per-app volume before the app.
+
+**2026-11-27 and 28: the pause, the resume, five walks triaged, the decisions asked at once.** The user paused all
+development (the guests shut down mid-walk), then resumed it the same day: the cut-off walks (Plaza phase B round 1,
+Mosaic 3, Lumen 1) ran again from scratch, with Arcade 2 and Harbor 2 queued behind them. They finished overnight, and
+the lab then sat idle for about 18 hours with nothing queued. The user asked for every open decision at once and
+answered five (D48 to D52): the four pad families split the screens, reviews happen on the installed app after the
+walks, Harbor's tiles open their own library screens, Plaza's New playlist comes first, and Steam and Gamescope get a
+host walk plus beta rows. D48 had been answered the day before and never built; it was built and walked the same
+morning. Triage found:
+- a shared-kit queue that mixed photos and videos, the trigger of the stalled plays after a home video;
+- an engine overlay that unmounted the one being opened (the main menu's Quick access, 26 findings);
+- Item Details, which the scroll spy un-marked;
+- the stock frame bar's Left and Right picking a card under the bar.
+
+A short smoke walk of the new walker aborted the app with heap corruption. The UI sound mixer was read by two audio
+threads at once, after an idle sink closed and a new one opened. It was fixed in #247, the likely cause of the
+earlier unexplained segfault too. Plaza's phase B coverage fell to about 30 screens because of five walker faults, not
+the theme. Lessons:
+- queue the next walk on every guest before the current one can end;
+- build an answered decision when it is answered;
+- an extra app run beside a walk on the same guest sees the walk's virtual pads, so give it
+  SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT;
+- read the last lines of the app log of any run that ends early.
 
 ## Metrics
 

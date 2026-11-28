@@ -36,6 +36,7 @@
       "harbor",
       "lumen"
     ],
-    "passes": {"plaza": 3, "media-center": 3, "tide": 3, "almanac": 3, "baseline": 2, "orbit": 3, "mosaic": 2}
+    "passes": {"plaza": 3, "media-center": 3, "tide": 3, "almanac": 3, "baseline": 3, "orbit": 3, "mosaic": 3, "arcade": 2, "harbor": 2, "lumen": 1},
+    "rounds": {"plaza": 1}
   }
 }
