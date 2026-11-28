@@ -408,7 +408,10 @@
                             pinned = { name: names[i], until: Date.now() + 1000 };
                             const sec = h.closest('.verticalSection, fieldset') || h;
                             sec.scrollIntoView({ block: 'start' });
-                            const first = [...sec.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c));
+                            // focus goes into the section: its first control, or the first one after its heading where the section
+                            // has no wrapper of its own (QA Arcade 2, E1)
+                            const first = [...sec.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c))
+                                || [...form.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c) && (h.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
                             if (first) T.ctx.focus(first);
                         });
                         rail.append(b);
