@@ -153,7 +153,8 @@
                 b.addEventListener('click', () => {
                     f.scrollIntoView({ block: 'start' });
                     const first = [...f.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null);
-                    if (first) T.ctx.focus(first);
+                    // after the press: a section jump is no move onto a text field, so no keyboard opens (QA Arcade 3)
+                    if (first) setTimeout(() => T.ctx.focus(first), 0);
                 });
                 rail.append(b);
             });
@@ -421,7 +422,9 @@
                             // has no wrapper of its own (QA Arcade 2, E1)
                             const first = [...sec.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c))
                                 || [...form.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c) && (h.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
-                            if (first) T.ctx.focus(first);
+                            // after the press, out of the remote action: a section jump opens no keyboard on a text field there
+                            // (Display's Libraries starts on a number field, QA Arcade 3); OK on the field still opens it
+                            if (first) setTimeout(() => T.ctx.focus(first), 0);
                         });
                         rail.append(b);
                     });
