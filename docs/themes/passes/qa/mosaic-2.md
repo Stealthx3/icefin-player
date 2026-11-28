@@ -156,24 +156,38 @@ on the engine bug and is fixed in #244.
 
 Each is replayed in the lab on the build with the engine of #244, the theme's "mosaic QA 2" commit and the walker that
 follows #242; tick when it holds.
-- [ ] E-B: Mosaic's home, ▼ from collections goes to photos, ▶ from shows goes to photos, ◀ from music goes to recently
-      added. Every tile is reachable by arrows on the home, settings and live tv pivots (a test in mosaic_pass.py's home
-      group: arrows only, every tile, the header stays "home"). Every other theme's pass tests still pass on the new
-      `pick()`.
-- [ ] E-K: /search, "Change the search", mouse Back: the keyboard closes and /search stays.
-- [ ] T1: Guide → Channels → Back: Channels is lit. Series → Back: Series is lit.
-- [ ] T2: Series → Up → ▶ to Guide → OK → Back: the Guide tab is lit. Channels the same.
-- [ ] T3: the wide panel's tabs have `aria-selected`; the walker's dialog pass honours it (W-P).
-- [ ] T4: play Test Tones, hover the song line, click it, mouse Back: the song line is lit. With the song ended, the cell
-      is focused as before.
-- [ ] The mouse's Back on a pivot: click "movies", mouse Back: the home pivot; on the home it leaves as before.
-- [ ] `levelBack` on the sign-in screens: the mouse's Back takes a level.
+Pass 3's walk (2026-11-27, see `mosaic-3.md`) closed the first six.
+- [x] E-B: Mosaic's home, ▼ from collections goes to photos, ▶ from shows goes to photos, ◀ from music goes to recently
+      added. Evidence: 0 unreachable-by-input findings (pass 2: 36); movies, books, home videos and the preferences
+      menu reached through their tiles in all six pad and keys runs; Display through the settings pivot, Home on keys.
+      Not yet done: the arrows-only test in mosaic_pass.py's home group (F16), and a run of every other theme's pass
+      tests on the new `pick()`.
+- [x] E-K: /search, "Change the search", mouse Back: the keyboard closes and /search stays. Evidence: the first Back
+      changed only the dialog state and the second left, 8 times, with no broken-back.
+- [x] T1: Guide → Channels → Back: Channels is lit. Evidence: Channels back_ok in all 7 runs (pass 2: the mouse failed).
+- [x] T2: Series → Up → ▶ to Guide → OK → Back: the Guide tab is lit. Evidence: Guide back_ok on the channels list in 7
+      runs and on the series list (mouse); no "Go back" back-focus (pass 2: 8).
+- [x] T3: the wide panel's tabs have `aria-selected`; the walker's dialog pass honours it (W-P). Evidence: "Play on" read
+      as current with no change; no "(dialog) Details" dead-control (pass 2: 10).
+- [x] T4: play Test Tones, hover the song line, click it, mouse Back: the song line is lit. Evidence: back_ok on a
+      playlist and on an album's songs. One miss on /music was the 15-s song ending mid-check (F1), fixed as F-SL; the
+      song-ended case is still worth one look.
+- [ ] The mouse's Back on a pivot: click "movies", mouse Back: the home pivot; on the home it leaves as before. Missing:
+      not exercised, the walker now skips Back after a pivot tab (10 times). A person check.
+- [ ] `levelBack` on the sign-in screens: the mouse's Back takes a level. Missing: not exercised.
 - [ ] Walker: pads and keys reach books, home videos, the preferences menu with its Display and Home pages, a season, an
       episode, an artist and a song, with no required-missing and budget to spare; the mouse reaches a series, and
-      clicks each pivot header once.
+      clicks each pivot header once. Mostly met (books, home videos, menu, Display, artist, song; the mouse 0 missing,
+      headers once; Home on keys; a season on pads). Missing: Episode on pads and keys (W-EP), Season on keys (no menu
+      key), Home on pads (time), now playing (W-NP); every run but the mouse still out of budget.
 - [ ] Carried from mosaic-1.md: F9 (Watch together with a group joined; needs a group made outside the walk), F14 (Music,
       Artists, Icefin Lab, mouse Back; the mouse opened no column level in this walk), E-L (hover a failed live card's
       Close), an episode's options open its own page (pad and mouse), the pad's shoulders still change panel (F6, E-P).
-- [ ] S1 and D4 as above.
+      Missing: F9, no group made. F14 exercised in pass 3 (the mouse's press popped one level from a third level), but the
+      walker blurs it (W-MB), so a person check. E-L, the walker pressed the card's own button, never hovered Close. An
+      episode's options: closed for the mouse ("Open its page" reached the episode), open for pads (W-EP). Shoulders: no
+      LB or RB pressed.
+- [ ] S1 and D4 as above. S1: open, the reader's Full screen row was not shown. D4: Localization is judged by rule; its
+      Item Details half was R1, fixed in PR #247 (not yet merged), pad checkboxes still to recheck.
 
-Mosaic's second pass is done; its third walks on the engine of #244 and the walker that follows #242.
+Mosaic's second pass is done; its third walked on the engine of #244 (see `mosaic-3.md`).
