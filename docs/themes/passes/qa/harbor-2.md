@@ -110,24 +110,38 @@ Checks only a person can make, on the host with a real mouse, pad and speakers:
 ## Rechecks for pass 3
 
 Theme, each checked in the lab on the next walk's build:
-- [ ] D50: the home's Books, Collections, Photos and Playlists open `#/books`, `#/boxsets`, `#/homevideos` and
+Checked in pass 3 (`harbor-3.md`, walk 2026-11-28, third lab guest):
+
+- [x] D50: the home's Books, Collections, Photos and Playlists open `#/books`, `#/boxsets`, `#/homevideos` and
       `#/playlists`; their tabs, Sort and filter, and Back to the home tile work from a pad and the mouse.
-- [ ] The kit fixes (e4676791: K-MIX, F-SL, Look again, song names) show on the walk.
-- [ ] F1: Shuffle, 2. E660 and Instant mix each show their notice (the rest were pressed).
+      Closed for the screens, tabs and Back (every screen reached, focus shown on pads, back_ok). Sort and filter was
+      skipped by the walker ("persists a view choice"); it moves to harbor-3's list.
+- [x] The kit fixes (e4676791: K-MIX, F-SL, Look again, song names) show on the walk. Plays after the home video went on
+      (14 and 9 later `/video` openings), 0 focus-lost, "Look again" in place, song names read "2. E660, 0:15".
+- [x] F1: Shuffle, 2. E660 and Instant mix each show their notice (the rest were pressed). All three pressed, in place on
+      Music, MusicAlbum, MusicArtist and Playlist. By ear is still on the review list.
 - [ ] F2: Options on the preferences menu and an empty Series list shows "No options here" (needs the pointer-bar wiggle).
-- [ ] F9: the options panel's chosen row says it is current.
-- [ ] F10: /queue idle, Next and Repeat: "Nothing is playing".
-- [ ] F13: a film, Subtitles, Off: focus stays on Subtitles.
-- [ ] F14: the mouse's Back pops a folder and the screen stays (BF1); on the home, Back closes the open info card.
-- [ ] F17: an episode's "Open its page" from a pad (W-DK).
+      Untested again: 45 of 176 pointer-bar presses were unpositioned. The wiggle (W-PB) is not in batch 3 or batch 4.
+- [ ] F9: the options panel's chosen row says it is current. Missing: the walker does not read it.
+- [ ] F10: /queue idle, Next and Repeat: "Nothing is playing". Missing: the mouse pressed Shuffle and Previous, not Next or
+      Repeat.
+- [ ] F13: a film, Subtitles, Off: focus stays on Subtitles. Likely: Off closes the menu on keys and the mouse and there
+      is no back-focus on Subtitles, but focus on Subtitles itself was not read.
+- [ ] F14: the mouse's Back pops a folder and the screen stays (BF1); on the home, Back closes the open info card. The
+      folder half is closed (Books → Icefin Lab, back_ok, no BF1); the home's info card was not exercised.
+- [x] F17: an episode's "Open its page" from a pad (W-DK). Every pad reached `/details [Episode]` through the menu rows,
+      then "Open its page".
 
 Engine, with the next build:
-- [ ] Item Details (PR #247): the Display page, Next Up, Item Details: the rail marks Item Details.
+- [x] Item Details (PR #247): the Display page, Next Up, Item Details: the rail marks Item Details. In place in three runs
+      (keys, mouse, Xbox), no dead-control. The mark itself is visual and stays on the review list.
 
 Walker (batch 3 and the newer walker):
-- [ ] W-RAIL: pads and keys reach every rail entry, Search and Settings included, and the preferences pages, with
-      required-missing and budget to spare.
-- [ ] W-HEAD2, W-LB, W-DK: no BB-B, BF1 or BF3, and the Episode's page walked on pads.
-- [ ] Judged: the triage's rules in PR #248.
+- [x] W-RAIL: pads and keys reach every rail entry, Search and Settings included, and the preferences pages, with
+      required-missing and budget to spare. Search, the preferences menu, the four preferences pages and Controls were
+      reached on keys and every pad. Now playing stays missing (W-NP), so "required-missing" is not empty.
+- [x] W-HEAD2, W-LB, W-DK: no BB-B, BF1 or BF3, and the Episode's page walked on pads. 0 broken-back, no BF; Episode
+      reached on every pad.
+- [x] Judged: the triage's rules in PR #248, merged; the pass 3 rules go in the next judged-list PR.
 
 Harbor's second pass is done; pass 3 walks with D50 and the kit fixes.
