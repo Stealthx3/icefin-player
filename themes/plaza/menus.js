@@ -638,7 +638,7 @@
             dayOf();
             if (head) new MutationObserver(dayOf).observe(head, { attributes: true, attributeFilter: ['data-start'] });
         }
-        function show(id, focus) {
+        function show(id, focus, page) {
             tabNow = id;
             if (grid) { grid.destroy(); grid = null; }
             if (guide) { guide.stop(); guide = null; }
@@ -647,18 +647,18 @@
             F.root.setAttribute('data-pz-tab', id);
             F.hints(id === 'guide' ? 'Ⓐ Watch · ▲▼ Channels · ◀▶ Time' : 'Ⓐ Select · ≡ Details · ◀▶ Page');
             if (id === 'guide') showGuide(focus);
-            else grid = pageGrid(F.body, Object.assign({ frame: F, takeFocus: focus }, tabs[id]()));
+            else grid = pageGrid(F.body, Object.assign({ frame: F, takeFocus: focus, page }, tabs[id]()));  // page: Back lands on the page it was left on (QA Plaza B1)
         }
         const screen = {
             mount(root) {
                 ui.pointerFirst(true);
                 F = frame(root, { view: 'livetv', kind: 'livetv', name: 'Live TV' });
                 F.hash = location.hash;
-                const back = comeBack && comeBack.at === history.length && comeBack.hash === location.hash ? comeBack.tab : null;
+                const back = comeBack && comeBack.at === history.length && comeBack.hash === location.hash ? comeBack : null;
                 comeBack = null;
-                const first = P.params().get('pztab') === 'guide' ? 'guide' : back || 'channels';
+                const first = P.params().get('pztab') === 'guide' ? 'guide' : back ? back.tab : 'channels';
                 F.setTabs([{ id: 'channels', label: 'Channels' }, { id: 'guide', label: 'Guide' }, { id: 'recordings', label: 'Recordings' }, { id: 'schedule', label: 'Schedule' }], first, (id) => show(id, false));
-                show(first, true);
+                show(first, true, back ? back.page : 0);
             },
             onAction(a, ctx) {
                 P.sawAction();
@@ -671,7 +671,7 @@
             onBack() { goBack(); return true; },
             unmount() {
                 // the route has changed already: leaving for a video or a details page keeps the tab for the way back
-                comeBack = F && /^#\/(video|details)\b/.test(location.hash) ? { tab: tabNow, at: history.length, hash: F.hash } : null;
+                comeBack = F && /^#\/(video|details)\b/.test(location.hash) ? { tab: tabNow, page: grid ? grid.page : 0, at: history.length, hash: F.hash } : null;
                 if (guide) guide.stop(); if (F) F.stop(); ui.pointerFirst(false); F = null; grid = null; guide = null; guideEl = null;
             }
         };
