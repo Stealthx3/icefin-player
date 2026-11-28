@@ -106,7 +106,7 @@ Judged (rules proposed for `qa-judged.json`, doc `harbor-1.md`):
 
 - F-L, a choice: the home's Books, Collections, Photos and Playlists open a bare folder list (`#/list?parentId=…`).
   Mapping them to their own library screens (tabs, Sort and filter) would make "a books library" and "a homevideos
-  library" reachable and keyed apart. Not taken; W-LIST covers the walker's side if the folders stay.
+  library" reachable and keyed apart. Taken (D50, the user, 2026-11-28): every library type opens its own screen (harbor.js `libraryHash`).
 
 ## For your review
 

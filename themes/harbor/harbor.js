@@ -59,7 +59,8 @@
     function libraryHash(client, v) {
         const sid = client.serverId();
         if (v.CollectionType === 'livetv') return `#/livetv?serverId=${sid}`;  // Harbor's Live TV screen (tv.js), not the folder as a list (QA pre)
-        const routes = { movies: 'movies', tvshows: 'tv', music: 'music' };
+        // every library type opens its own screen (library.js: tabs, Sort and filter), not a bare folder list (D50, QA Harbor 1 F-L)
+        const routes = { movies: 'movies', tvshows: 'tv', music: 'music', playlists: 'playlists', homevideos: 'homevideos', photos: 'photos', books: 'books', musicvideos: 'musicvideos', boxsets: 'boxsets', mixed: 'mixed' };
         return routes[v.CollectionType] ? `#/${routes[v.CollectionType]}?topParentId=${v.Id}&collectionType=${v.CollectionType}&serverId=${sid}` : `#/list?parentId=${v.Id}&serverId=${sid}`;
     }
 
