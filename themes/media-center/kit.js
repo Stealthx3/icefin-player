@@ -44,7 +44,7 @@
         function record(e) {
             const r = rootEl();
             const t = e && e.closest && e.closest('[data-icefin-focus]');
-            if (!mine() || !r || !t || !r.contains(t) || t.matches(NAV)) return;
+            if (!mine() || !r || !t || !r.contains(t) || t.matches(NAV) || t.closest('.icefin-guide')) return;  // (QA Media Center B1) the guide restores itself (tv.js)
             const h = here();
             if (cur && cur.hash !== h) prev = cur;
             cur = { hash: h, d: describe(t) };
