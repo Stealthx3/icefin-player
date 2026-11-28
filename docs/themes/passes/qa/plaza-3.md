@@ -123,3 +123,16 @@ Pass 3 is complete: every finding is fixed or judged. Next, the user's review of
       everything at the top of `<body>` that isn't Icefin's while a themed screen shows (server plugins put UI there),
       and Plaza put both there unmarked. Found by Media Center's pass 3, where Play on an album showed no notice. Both
       carry the engine's layer mark now (`data-icefin-layer`, engine #222).
+
+## Rechecks
+
+Open items from this pass, as of phase B round 1 (plaza-b1.md).
+
+- [ ] The classic home's book cards show no focus look to the walker. Still flagged in all 6 runs and also in stock, and
+      the pixel check now flags Test Tones too, whose finding screenshot shows it glowing. Missing: a person's look at
+      the cards, or a fixed pixel check in the walker.
+- [x] One-run back-focus leftovers on the classic home (Steam: a book, Photos; keys: Music) and a person's More (keys).
+      Closed: no back-focus on the classic home or on a person's details in any of the 7 round 1 runs.
+- [ ] The toast and the poster flight carry the layer mark (#222). Missing: eyes on Plaza's own screens; no round 1
+      screenshot shows a toast.
+- [ ] User review of Plaza (screens and audio, D41). Missing: it follows the automated walks, per the process log.
