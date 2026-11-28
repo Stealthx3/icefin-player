@@ -68,12 +68,21 @@ engine change was needed for these: every fix is in Lumen's own files.
 
 ## Needs the host walk
 
-- The mouse's Back with the sidebar, quick settings or an options panel open (closes it, or the panel's next level,
-  and stays on the page; engine #204).
-- Back focus on Home, the libraries, details decks and the guide's tabs with all three inputs.
-- The pad's A on Play, Play all and Shuffle; the first press on a song; the script error with the console open.
-- Low findings not taken here: hover-no-focus on the pointer line and the sidebar pill (they are pointer controls,
-  not in the pad's focus order), obscured (the details' section heads under their panels), Shift+Tab.
+Closed or answered by the QA 1 lab walk (`lumen-1.md`, 2026-11-27, seven runs):
+- [ ] The mouse's Back with the sidebar, quick settings or an options panel open (closes it, or the panel's next level,
+      and stays on the page; engine #204). Lab: closed, 0 broken-back from any of the mouse's 22 dialog screens. Still
+      open: the host check through Qt's goBack.
+- [x] Back focus on Home, the libraries, details decks and the guide's tabs with all three inputs. Lab: 0 back-focus on
+      `/home` and `/details`, 0 on the tabs, and 0 focus-lost in 7 runs. New findings from the same walk: the guide's
+      played cell (G1) and Live TV's list screens (G2), fixed in b13c034d.
+- [ ] The pad's A on Play, Play all and Shuffle; the first press on a song; the script error with the console open.
+      Lab: pad A opens /video on episodes and Shuffle, so the press works. The song press was real (D1, 15) and is
+      fixed by the play notices (b13c034d); confirm by ear on the host. The "Script error." was not seen again (the only
+      script errors are the judged playlist-permission 404s); the console check on the host is still open.
+- [x] Hover-no-focus on the pointer line and the sidebar pill: taken after all. Now real (H1 25, H2 19, H3 5, U1 42),
+      fixed by F5 and L1 in b13c034d.
+- [x] Obscured section heads under their panels: taken after all. Real (O1, 13), fixed by A2 in b13c034d.
+- [x] Shift+Tab: no shift-tab findings in the walk.
 
 ## Harbor kit ports
 
