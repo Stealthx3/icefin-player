@@ -83,8 +83,9 @@
         } else {
             b.append(thumb(e, 'hr-card-art'));
             const tx = el('span', 'hr-card-tx');
-            tx.append(el('span', 'hr-card-name', e.cellName || e.name || ''));
-            const sub = e.cellSub != null ? e.cellSub : e.sub;
+            // a song's card carries its name over "Play from here" (from QA Mosaic 3, T7)
+            tx.append(el('span', 'hr-card-name', e.songCard ? e.row : (e.cellName || e.name || '')));
+            const sub = e.songCard ? [e.cellName.replace(/^▶ /, ''), e.cellSub].filter(Boolean).join(' · ') : (e.cellSub != null ? e.cellSub : e.sub);
             if (sub) tx.append(el('span', 'hr-card-sub', sub));
             const line = e.line || (e.item && e.item.Overview) || '';
             if (line) tx.append(el('span', 'hr-card-line', line.replace(/\s+/g, ' ')));
@@ -763,7 +764,7 @@
                 S.stack[S.stack.length - 1] = level;
                 return C.redraw('none');
             },
-            refocus() { if (S.alive && V && !(T.ctx.focused && T.ctx.focused())) V.focus(true); },
+            refocus(force) { if (S.alive && V && (force || !(T.ctx.focused && T.ctx.focused()))) V.focus(true); },  // force: the song line just hid (from QA Arcade 2, F-SL)
             reload() { const lv = content || cur(); lv.reload = true; if (lv !== cur()) { /* a folder tab's level */ } return show('none'); },
             activate(e, d) {
                 if (!e) return;

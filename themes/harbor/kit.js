@@ -195,7 +195,12 @@
             const np = T.ctx.nowPlaying && T.ctx.nowPlaying();
             const it = np && np.item;
             const audio = it && (it.MediaType === 'Audio' || it.Type === 'Audio');
-            if (!audio || /^#\/(queue|lyrics)\b/.test(location.hash)) { line.hidden = true; return; }
+            if (!audio || /^#\/(queue|lyrics)\b/.test(location.hash)) {
+                const had = !line.hidden && T.ctx.focused && T.ctx.focused() === label;  // hiding while focused hands the focus on (from QA Arcade 2, F-SL)
+                line.hidden = true;
+                if (had && D.currentColumn && D.currentColumn.refocus) D.currentColumn.refocus(true);
+                return;
+            }
             line.hidden = false;
             label.textContent = `♪ ${it.Name || ''}`;
             label.setAttribute('aria-label', `Now playing: ${it.Name || ''}; open the queue`);
