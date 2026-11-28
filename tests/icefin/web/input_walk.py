@@ -97,7 +97,9 @@ IW_JS = r"""
     // a control that is only the pointer's way in (the remote has another: a row title the remote changes by up and down)
     pointer: !!e.closest('[data-icefin-pointer-only]'),
     // a guide grid cell: drawn per time window, so it comes and goes (QA Orbit 1, U5: direct_reach chased cells that were redrawn away)
-    guide: !!e.closest('.icefin-guide') });
+    guide: !!e.closest('.icefin-guide'),
+    // (D48) a card of an item (a details page behind it): the details region's controls
+    item: !!e.closest('[data-id], [data-itemid]') });
   const roots = () => {
     // #icefin-live (the engine's Live TV "Connecting to ..." card) counts as a change (QA Tide 1: a channel press that showed it was judged dead)
     const r = ['icefin-theme-root', 'icefin-stock-chrome', 'icefin-theme-overlay', 'icefin-osk', 'icefin-live'].map((i) => document.getElementById(i)).filter((e) => e && shown(e));
@@ -378,6 +380,34 @@ PRIORITY_ROUTES = [("Home", r"^/home"), ("a library", r"^/(movies|tv|music|list|
                    ("preferences: display", r"^/mypreferencesdisplay"), ("preferences: home", r"^/mypreferenceshome"),
                    ("preferences: playback", r"^/mypreferencesplayback"), ("preferences: subtitles", r"^/mypreferencessubtitles"),
                    ("now playing", r"^/(queue|nowplaying)")]
+# (D48) the four pad families split the screens: each explores its own region first, and coverage is counted across them
+REGIONS = {
+    "libraries": (r"^/(movies|tv|music|list|books|photos|musicvideos|homevideos|playlists|boxsets|mixed)\b",
+                  r"\b(movies|shows|tv shows|music|books|photos|collections|playlists|home videos|music videos|librar(y|ies)|all items)\b"),
+    "details": (r"^/details", None),
+    "settings": (r"^/mypreferences|[?&][a-z]+=settings(&|$)", r"\b(settings|preferences|display|playback|subtitles|controls|profile)\b"),
+    "livetv": (r"^/livetv", r"\b(live tv|guide|channels?|recordings?|schedule|series recordings|on now)\b"),
+}
+REGION_OF = {"xbox": "libraries", "dualsense": "details", "switchpro": "settings", "8bitdo": "livetv"}
+
+
+def region_screen(region, k):
+    return bool(region) and bool(re.search(REGIONS[region][0], base(k).split(" ")[0]))
+
+
+def region_control(region, c):
+    """A control that leads into the run's region: its href's route, an item card (details), or its label's words."""
+    if not region:
+        return False
+    rx, words = REGIONS[region]
+    href = (c.get("href") or "").lstrip("#")
+    if href and re.search(rx, href.split("?")[0]):
+        return True
+    if region == "details":
+        return bool(c.get("item")) or bool(re.search(r"^/details", href.split("?")[0]))
+    return bool(words) and bool(re.search(words, c.get("label") or "", re.I))
+
+
 LIBRARY = {"movies": r"^/movies", "tvshows": r"^/tv", "music": r"^/music", "livetv": r"^/livetv", "homevideos": r"^/homevideos", "books": r"^/books",
            "musicvideos": r"^/musicvideos", "playlists": r"^/(list|playlists)"}  # (QA Mosaic 1: Mosaic's route is #/playlists)
 ITEM_TYPES = ["Movie", "Series", "Season", "Episode", "Audio", "MusicAlbum", "MusicArtist", "Person", "Playlist", "BoxSet", "Book", "Photo"]
@@ -654,6 +684,8 @@ class Walker:
         self.a, self.page, self.drv, self.theme, self.family, self.out, self.deadline = a, page, drv, theme, family, out, deadline
         self.inp = drv.name
         self.mouse = self.inp == "mouse"
+        # (D48) a split pad run's own region (libraries, details, settings, Live TV): explored first, the rest as time allows
+        self.region = getattr(a, "region", "") if self.inp == "pad" and family in REGION_OF else ""
         os.makedirs(out, exist_ok=True)
         self.trace = open(os.path.join(out, "trace.log"), "w")
         drv.tr = self.tr
@@ -2563,6 +2595,9 @@ class Walker:
                 # library's own tabs (Episodes, Songs, Albums), and a tab that changes the page in place hid the cards queued behind it
                 if rk in (1, 2) and k != self.root and strip_item(c):
                     rk = 2.5
+                # (D48) a split pad run takes the controls into its own region first
+                if self.region and region_control(self.region, c):
+                    rk = min(rk, 0)
                 ranked.append((rk, counts[u], c))
             ranked.sort(key=lambda t: (t[0], t[1]))
             for rk, n, c in ranked:
@@ -2634,6 +2669,8 @@ class Walker:
 
         def rank(k):
             b = base(k)
+            if self.region and b not in done and region_screen(self.region, k):
+                return -1
             if any(f"[{t}]" in b for t in want) and b not in done:
                 return 0
             if any(n not in got and re.search(rx, b.split(" ")[0]) for n, rx in PRIORITY_ROUTES):
@@ -2723,7 +2760,7 @@ class Walker:
             for m in missing:
                 self.finding("required-missing", "", m, "not reached with budget left: not reachable by this input", shot=False)
         self.tr("done", len(self.screens), "screens; missing", missing, "budget ran out" if budget_out else "budget left")
-        return {"theme": self.theme, "input": self.inp, "label": getattr(self, "label", self.inp), "family": self.family if self.inp == "pad" else "", "budget_min": self.a.budget_min,
+        return {"theme": self.theme, "input": self.inp, "label": getattr(self, "label", self.inp), "family": self.family if self.inp == "pad" else "", "region": self.region, "budget_min": self.a.budget_min,
                 "budget_out": budget_out, "screens": self.screens, "findings": self.findings, "required_missing": missing, "queue_left": len(self.queue)}
 
 
@@ -2797,6 +2834,13 @@ def markdown(m, reps, prefix=""):
         els = sum(len(s["elements"]) for s in r["screens"].values())
         L.append(f"- {inp}: {len(r['screens'])} screens, {els} elements, {len(r['findings'])} findings; required missing: {', '.join(r.get('required_missing', [])) or 'none'}"
                  + (f"; queue left {r['queue_left']}" if r.get("queue_left") else "") + f"; {budget_text(r)}")
+    pads = {lab: r for lab, r in reps.items() if r.get("input") == "pad" and r.get("region")}
+    if len(pads) >= 2:
+        # (D48) split pad runs: coverage counted across them
+        scr = set().union(*(set(r["screens"]) for r in pads.values()))
+        miss = set.intersection(*(set(r.get("required_missing", [])) for r in pads.values()))
+        who = ", ".join(f"{lab}: {r['region']}" for lab, r in pads.items())
+        L.append(f"- pads together ({who}): {len(scr)} screens; required missing across them: {', '.join(sorted(miss)) or 'none'}")
     L += [""] + findings_md(m["findings"], prefix)
     return "\n".join(L) + "\n"
 
@@ -3193,6 +3237,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--display", default="", help="lab: an X display of this walk's own (walk_parallel.py runs several at once)")
     ap.add_argument("--user", default="", help="lab: a walker user from ~/jf/creds-qa.json (walk_parallel.py) instead of the server's admin")
+    ap.add_argument("--region", default="", choices=[""] + list(REGIONS), help="(D48) a split pad run: the region it explores first")
     ap.add_argument("--sdl-only", default="", help="lab: SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT for the app: the only pad model it sees")
     a = ap.parse_args()
     if a.display:

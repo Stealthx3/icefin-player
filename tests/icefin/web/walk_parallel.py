@@ -154,9 +154,10 @@ def mark_judged(m, theme, rules):
                 break
 
 
-def find_control(out, bid):
+def find_control(out, bid, split=True):
     """The newest earlier run beside this one that walked stock on the same app binary (D47: theme fixes come from a
-    folder, so the binary and its stock control stay the same across a theme's walks)."""
+    folder, so the binary and its stock control stay the same across a theme's walks). The pads' split (D48) must match: a
+    split walk is compared with a split control."""
     best = None
     root = os.path.dirname(out)
     for d in os.listdir(root):
@@ -167,7 +168,7 @@ def find_control(out, bid):
             meta = json.load(open(mp))
         except ValueError:
             continue
-        if meta.get("build") == bid and "stock" in meta.get("themes", []) and (best is None or meta.get("started", "") > best[0]):
+        if meta.get("build") == bid and "stock" in meta.get("themes", []) and bool(meta.get("split")) == split and (best is None or meta.get("started", "") > best[0]):
             best = (meta.get("started", ""), os.path.join(root, d))
     return best[1] if best else ""
 
@@ -241,6 +242,8 @@ def main():
     ap.add_argument("--shards", default=",".join(s[0] for s in SHARDS), help="which shards to run (default: all seven)")
     ap.add_argument("--budget-min", type=float, default=60, help="minutes per run (default 60: at 40 the keys and pad runs left Live TV, "
                     "a song, an artist and Now playing unreached; the reused control pays for the rest, D47)")
+    ap.add_argument("--no-split", action="store_true", help="every pad family walks everything (before D48); by default the four "
+                    "families split the screens: xbox libraries, dualsense details, switchpro settings, 8bitdo Live TV")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = os.path.abspath(os.path.expanduser(a.out))
@@ -248,7 +251,7 @@ def main():
     bid = build_id(a.app)
     themes = [t for t in a.themes.split(",") if t and t != "stock"]
     if a.control == "auto":
-        a.control = find_control(out, bid)
+        a.control = find_control(out, bid, not a.no_split)
         if a.control:
             print(f"walk_parallel: stock control reused from {a.control} (same build {bid})", flush=True)
     elif a.control == "none":
@@ -261,13 +264,15 @@ def main():
     control = os.path.abspath(os.path.expanduser(a.control)) if a.control else out
     if a.control:
         meta = json.load(open(os.path.join(control, "meta.json")))
+        if bool(meta.get("split")) != (not a.no_split):
+            sys.exit(f"walk_parallel: {control}'s pads were {'split' if meta.get('split') else 'not split'}: walk stock again (no --control)")
         if meta.get("build") != bid:
             sys.exit(f"walk_parallel: {control} walked build {meta.get('build')}, this is {bid}: walk stock again (no --control)")
     else:
         themes = ["stock"] + themes
     shards = [s for s in SHARDS if s[0] in a.shards.split(",")]
     json.dump({"build": bid, "app": a.app, "themes": themes, "control": control, "shards": [s[0] for s in shards],
-               "theme_path": tpath, "theme_files": {t: theme_hash(tpath, t) for t in themes if tpath and t != "stock"},
+               "theme_path": tpath, "split": not a.no_split, "theme_files": {t: theme_hash(tpath, t) for t in themes if tpath and t != "stock"},
                "walker": build_id(os.path.join(HERE, "input_walk.py")),
                "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, open(os.path.join(out, "meta.json"), "w"), indent=1)
     ensure_users(a.server, [f"qa-{s[0]}" for s in shards])
@@ -282,6 +287,8 @@ def main():
                    "--themes", ",".join(themes), "--budget-min", str(a.budget_min), "--out", sdir,
                    "--display", f":{110 + i}", "--port", str(9410 + i), "--user", f"qa-{label}", "--sdl-only", only,
                    "--inputs", inp, "--family", fam or "xbox", "--steam-inputs", "pad" if fam == "steam" else ""]
+            if inp == "pad" and fam in iw.REGION_OF and not a.no_split:
+                cmd += ["--region", iw.REGION_OF[fam]]      # D48: keys, mouse and the Steam run still walk everything
             log = open(os.path.join(sdir, "walk.log"), "w")
             env = dict(os.environ, ICEFIN_LAB_DISPLAY=f":{110 + i}")    # session_play's own launches too
             if tpath:
