@@ -87,12 +87,15 @@ def main():
             check(f"{r}: no null-element script error from the page", not errs, json.dumps(errs[:3])[:400])
             st = js("""(() => { const f = document.querySelector('.icefin-pp-host form'); if (!f) return null;
                 const sel = [...f.querySelectorAll('select')];
+                // Display is jellyfin-web's React page: MUI comboboxes, no <select>; each shows its chosen value as text
+                const mui = [...f.querySelectorAll('[role=combobox]')];
                 const v = (q) => { const e = f.querySelector(q); return e ? e.value : null; };
-                return { inBox: !!f.closest('.icefin-pp-host .settingsContainer'), selects: sel.length, empty: sel.filter((s) => s.options.length === 0).length,
+                return { inBox: !!f.closest('.icefin-pp-host .settingsContainer'), selects: sel.length + mui.length,
+                         empty: sel.filter((s) => s.options.length === 0).length + mui.filter((c) => !(c.textContent || '').replace(/[\\u200b\\s]/g, '')).length,
                          audio: v('#selectAudioLanguage, .selectAudioLanguage'), sub: v('#selectSubtitleLanguage, .selectSubtitleLanguage'),
                          mode: v('#selectSubtitlePlaybackMode, .selectSubtitlePlaybackMode') }; })()""")
             check(f"{r}: the form sits in its settings container, inside the hub", bool(st and st["inBox"]), json.dumps(st))
-            check(f"{r}: every select has its options", bool(st) and st["selects"] > 0 and st["empty"] == 0, json.dumps(st))
+            check(f"{r}: every select (or MUI combobox) has its options or a shown value", bool(st) and st["selects"] > 0 and st["empty"] == 0, json.dumps(st))
             if r == "mypreferencesplayback" and st and st.get("audio") is not None:
                 check("playback: the audio language shows the saved one", st["audio"] == (conf.get("AudioLanguagePreference") or ""), f"{st['audio']!r} saved {conf.get('AudioLanguagePreference')!r}")
             if r == "mypreferencessubtitles" and st and st.get("sub") is not None:
