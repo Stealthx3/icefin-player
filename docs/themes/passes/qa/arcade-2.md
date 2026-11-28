@@ -123,26 +123,41 @@ Checks only a person can make, on the host with a real mouse, pad and speakers:
 ## Rechecks for pass 3
 
 Theme, each checked in the lab on the next walk's build:
-- [ ] K-MIX: a photo day, a photo and an album's Shuffle play photos only; a video plays alone. No stall after
-      VID_100; no broken-back on a PhotoAlbum's Shuffle.
-- [ ] F-SL: /music, the song line, Back from /queue, the clip ends: a control is focused.
-- [ ] The rest of the shared kit's commit (Look again, song names on album cards).
-- [ ] F4, F6's shoulders, F9, F14, F17 on a pad: the items arcade-1.md left open.
+Pass 3 (`arcade-3.md`, walked 2026-11-28) closed the ticked ones; the unticked say what is missing.
+
+- [x] K-MIX: a photo day, a photo and an album's Shuffle play photos only; a video plays alone. No stall after
+      VID_100; no broken-back on a PhotoAlbum's Shuffle. Pass 3: VID_100 played alone and ended with no "playing
+      next track"; the next play started at once; 0 PhotoAlbum broken-backs. (The slideshow's photos-only look is a
+      by-eye check, in "For your review".)
+- [x] F-SL: /music, the song line, Back from /queue, the clip ends: a control is focused. Pass 3: 0 focus-lost; the
+      handoff shows in a song-line finding judged as designed.
+- [ ] The rest of the shared kit's commit: song names on album cards held ("1. A440, 0:15"); Look again was not
+      pressed by any run. Missing: a walk or a person that opens Look again.
+- [x] F14 (Back pops a level in place) and F17 on a pad (an episode's "Open its page"): pass 3 held F14 (the mouse's
+      Back popped "Nov 12" and the album in place, no broken-back) and every pad reached an Episode's page.
+- [ ] F4 (Live TV row 5), F6's shoulders, F9: not exercised. No run pressed a shoulder, Live TV played only rows 1 and
+      2, and F9 needs an ear. Missing: the person checks 7, 8 and 10.
 
 Engine, with the build that has #247:
-- [ ] E2: the main menu's Quick access opens quick access (once per run now, with W-MM); Switch user and Exit ask their
-      question.
-- [ ] E1: the Display page, Item Details: the mark stays and focus is in the section.
+- [x] E2: the main menu's Quick access opens quick access (once per run now, with W-MM). Pass 3: the click showed the
+      quick access rows on the mouse run, and the menu did not return.
+- [ ] E2: Switch user and Exit ask their question. Missing: the walker never presses those rows; a person check.
+- [x] E1: the Display page, Item Details: the mark stays and focus is in the section. Pass 3: `in-place` in all seven
+      runs, 0 dead-control.
 
 Walker (batch 3, with HEAD's W-V and W-MM):
-- [ ] The account button is pressed by keys and pads; the mouse's main menu is walked once; Audio, MusicAlbum and
-      MusicArtist are reached by the mouse; an Episode by the pads.
-- [ ] W-MB: F14 is checkable by the walker. W-LATE: no Channels back-focus after a slow connect. W-GOT: no photo-day
-      twin finding. The stall guard: one finding when a stall happens.
-- [ ] A fresh split stock control (or `--no-split`).
+- [x] The account button is pressed by keys and pads; the mouse's main menu is walked once; Audio, MusicAlbum and
+      MusicArtist are reached by the mouse; an Episode by the pads. Pass 3: the server-choice screen on keys and every
+      pad; the mouse reached 84 screens; an Episode on every pad.
+- [x] W-MB: F14 is checkable by the walker. W-LATE: no Channels back-focus after a slow connect. W-GOT: no photo-day
+      twin finding. Pass 3: F14 checked and held; 0 Channels back-focus (pass 2: 6); 0 twin findings.
+- [ ] The stall guard: one finding when a stall happens. Missing: no stall occurred, so the guard did not trigger.
+- [x] A fresh split stock control (or `--no-split`). Pass 3: stock walked in the same run, split.
 
 Unsure groups:
-- [ ] S1: the R-1 replay on stock. Open.
-- [ ] S2: the Playback page error, replayed ten times on stock and on Arcade. Open; it did not recur in pass 2.
+- [ ] S1: the R-1 replay on stock. Open. Pass 3 had no stall (every play that started a session got a URL), so the
+      trigger is gone; whether stock itself hangs after a video then a photo is still not known. Missing: the replay.
+- [ ] S2: the Playback page error, replayed ten times on stock and on Arcade. Open; it did not recur in pass 2 or
+      pass 3. Missing: the ten replays.
 
 Arcade's second pass is done; pass 3 walks with these fixes.
