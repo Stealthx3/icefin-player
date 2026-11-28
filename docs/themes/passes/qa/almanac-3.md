@@ -119,10 +119,24 @@ Rules proposed for `qa-judged.json`, doc `almanac-3.md`:
 
 ## Rechecks of pass 2
 
-Closed in this walk (details in `almanac-2.md`): F10 and F11. Open: F9 (failed, now F13), the coverage list (mostly), F1 and
-F2 throttled, F6, E2, E3, and "no walker user writes" (held, with W17's gap). E1 is closed for the mouse (two programme
-panels each stayed open about 50 s across a 30-s tick, Back returned to the cell), open for pads. Pass 1's F3 is reopened
-as BF3.
+Ticked ones are closed; evidence from `almanac-b1.md` (2026-11-28, build 7c3ae4119199ae89) where it came later.
+- [x] F10 and F11 (details in `almanac-2.md`).
+- [x] F14, the mouse's Back pops a level: b1 mouse, XButton1 popped every level opener (the 10 findings were the walker's
+      extra click on the on-screen Back, fixed in batch 3).
+- [x] F12, /music keeps the lit row by name: b1 had no `/music` back-focus finding in any run.
+- [x] F15 and BF3 (pass 1's F3 reopened): b1's one guide return landed on the played cell. One sample, so the on-screen
+      check in pass 3's review item 3 stays.
+- [x] E1 for the mouse (two programme panels each stayed open about 50 s across a 30-s tick, Back returned to the cell).
+- [x] E1 for pads and E2: b1 explored the guide with switchpro, 8bitdo, steam and keys and found no guide finding.
+- [ ] F13 (and F9, which failed in pass 2; BF2): not checked. The 4 focus-lost findings in b1 were the walker stopping
+      playback after each Back, so the song line was hidden. Needs batch 4's walker (WB-1), or the on-screen check.
+- [ ] The coverage list: mostly closed. b1's pads reach details of a Season, of a MusicArtist and preferences: home. Missing:
+      now playing for the pads (lab data: 15-s songs).
+- [ ] F1 and F2 on a throttled server: not exercised in b1.
+- [ ] F6: no evidence in b1.
+- [ ] E3 (#240): no channel failed in b1, so the fix was not exercised.
+- [ ] "No walker user writes": held in pass 3 with W17's gap; b1's triage did not check writes. Needs a pass over the
+      walker users' data after round 2.
 
 ## For your review
 
