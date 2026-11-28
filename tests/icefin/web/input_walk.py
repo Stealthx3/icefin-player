@@ -19,7 +19,7 @@ jellyfin-web's page and dialogs, and activates every one (the denylist apart). E
 dialog/sheet/menu, in-place change, nothing: a dead control), and Back must return to the same screen and the same
 focused element (Back is pressed while a dialog, sheet or the on-screen keyboard is still open).
 Findings: broken-back, back-focus, dead-control, no-focus-indicator, unreachable-by-input (the mouse can use it, pad or keys
-never reach it), focus-lost, obscured, script-error, required-missing. Read-only: nothing destructive is activated, no
+never reach it), focus-lost, obscured, script-error, required-missing, playback-stalled (QA Arcade 2). Read-only: nothing destructive is activated, no
 text entry, no state control (switch, checkbox, select, range: preferences save on change), no dashboard, playback a few
 seconds only, dialogs whose title implies a change or that persist a choice are reached but not confirmed.
 Breadth first, required screens first (Home, a library of each kind present, details of each item type present, search,
@@ -99,7 +99,27 @@ IW_JS = r"""
     // a guide grid cell: drawn per time window, so it comes and goes (QA Orbit 1, U5: direct_reach chased cells that were redrawn away)
     guide: !!e.closest('.icefin-guide'),
     // (D48) a card of an item (a details page behind it): the details region's controls
-    item: !!e.closest('[data-id], [data-itemid]') });
+    item: !!e.closest('[data-id], [data-itemid]'),
+    // (QA Plaza B1, P-W2) an engine hub entry's own name (.icefin-s-name), apart from its sub-line ("Client settings", not
+    // "Client settingsThis player: theme and co…")
+    name: e.matches('.icefin-s-entry') && e.querySelector('.icefin-s-name') ? (e.querySelector('.icefin-s-name').textContent || '').trim() : '',
+    // (QA Plaza B1, P-W4) the one character a jump list's cell shows when its label says more ("Titles from A" shows "A")
+    ch: ((t) => t.length === 1 ? t : '')((txt(e) || '').trim()),
+    // (QA Arcade 2, W-GOT) the item the control stands for: its data-id, else the id in its art's /Items/<id>/ URL
+    iid: itemOf(e) });
+  const itemOf = (e) => {
+    const n = e.closest('[data-id], [data-itemid]');
+    if (n) return n.getAttribute('data-id') || n.getAttribute('data-itemid') || '';
+    const im = e.querySelector('img[src*="/Items/"]');
+    let u = im ? im.getAttribute('src') || '' : '';
+    if (!u) for (const x of [e, ...e.querySelectorAll('[style*="/Items/"]')].slice(0, 20)) { const b = (x.style && x.style.backgroundImage) || ''; if (b.includes('/Items/')) { u = b; break; } }
+    const m = /\/Items\/([0-9a-f]{32})\//i.exec(u);
+    return m ? m[1].toLowerCase() : '';
+  };
+  // (QA Arcade 2, stall guard) the app's players log "playing url: …" (console.debug) when a stream starts: counted, so a play press
+  // that started no stream can be told apart; req counts the playback manager's play() calls (plays())
+  if (!window.__iwUrl) { window.__iwUrl = { n: 0, req: 0 }; const cd = console.debug.bind(console);
+    console.debug = (...a) => { try { if (/^playing url: /.test(String(a[0]))) window.__iwUrl.n++; } catch (_) { /* ignore */ } cd(...a); }; }
   const roots = () => {
     // #icefin-live (the engine's Live TV "Connecting to ..." card) counts as a change (QA Tide 1: a channel press that showed it was judged dead)
     const r = ['icefin-theme-root', 'icefin-stock-chrome', 'icefin-theme-overlay', 'icefin-osk', 'icefin-live'].map((i) => document.getElementById(i)).filter((e) => e && shown(e));
@@ -168,7 +188,8 @@ IW_JS = r"""
       const e = window.inputWalk.live(key); if (!e || !e.isConnected || !shown(e)) return null;
       e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const r = e.getBoundingClientRect();
-      return { x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight };
+      // sx, sy: the document's scroll (a screenshot's clip is in page coordinates, QA Plaza B1)
+      return { x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight, sx: scrollX, sy: scrollY };
     },
     centers(key) {
       const e = window.inputWalk.live(key); if (!e || !e.isConnected || !shown(e)) return null;
@@ -282,7 +303,29 @@ IW_JS = r"""
       }
       return '';
     },
-    reset() { els.clear(); for (const k of Object.keys(snaps)) delete snaps[k]; return true; }
+    // (QA Plaza B1, P-W1) the dialog's own name (aria-label, aria-labelledby), as Plaza's channel card names its channel: only the
+    // dialog's identity uses it (every card had keyed "focus:Open" and only Live TV's was walked); an item menu's name (the item's)
+    // stays out of the title rules and of the same-menu merge
+    name() {
+      for (const r of roots().filter((x) => x.id === 'icefin-theme-overlay' || x.matches(DLG))) for (const d of [r, ...r.querySelectorAll('[role=dialog]')]) {
+        if (!shown(d)) continue;
+        const by = d.getAttribute('aria-labelledby'), le = by && document.getElementById(by.split(' ')[0]);
+        const n = (d.getAttribute('aria-label') || (le ? le.textContent : '') || '').trim().replace(/\s+/g, ' ');
+        if (n) return n.slice(0, 80);
+      }
+      return '';
+    },
+    reset() { els.clear(); for (const k of Object.keys(snaps)) delete snaps[k]; return true; },
+    // (QA Arcade 2, stall guard) streams started and plays asked for on this page; the play() wrapper goes on once the manager exists
+    plays() {
+      const m = window.icefinPlaybackManager;
+      if (m && typeof m.play === 'function' && !m.__iwPlays) {
+        const p = m.play;
+        m.play = function (...a) { window.__iwUrl.req++; return p.apply(this, a); };
+        m.__iwPlays = true;
+      }
+      return { n: window.__iwUrl.n, req: m && m.__iwPlays ? window.__iwUrl.req : -1 };
+    }
   };
   return true;
 })()
@@ -323,8 +366,11 @@ def programme(label):
 
 
 def jump_letter(c):
-    """(QA Baseline 3, W1, W6) a one-character control: a letter of a jump list (when its siblings are 8 or more of them)."""
-    return len((c.get("label") or "").strip()) == 1
+    """(QA Baseline 3, W1, W6) a one-character control: a letter of a jump list (when its siblings are 8 or more of them).
+    (QA Plaza B1, P-W4) by what it shows too: Plaza's A-Z cells show "A" and are labelled "Titles from A"."""
+    ch = (c.get("ch") or "").strip()
+    # (review) by what it shows only for a letter, a digit or '#': not a keypad's "+" or "−", which a restore would press twice
+    return len((c.get("label") or "").strip()) == 1 or (len(ch) == 1 and (ch.isalnum() or ch == "#"))
 
 
 def jump_parent(key):
@@ -358,7 +404,14 @@ PERSISTS = re.compile(r"\b(sort|filters?|layout|group by|order by|view mode|lang
 # a Watch together group another parallel walker made (walk_parallel.py names its users qa-<shard>): joining it puts what
 # that walker plays on this one's screen (QA 3 re-walk 2, Media Center: the mouse joined qa-keys's group and its Live TV
 # channel opened the keys run's player, whose controls then judged dead)
-WALKER_GROUP = re.compile(r"\bqa-(keys|mouse|pad-[a-z0-9]+)\b", re.I)
+# (QA Plaza B1, P-W5) no word boundary before "qa-": Plaza's rows read "GRqa-keys’s group" (the avatar's initials run into the name)
+WALKER_GROUP = re.compile(r"qa-(keys|mouse|pad-[a-z0-9]+)\b", re.I)
+# (QA Harbor 2, H-W-DK) a menu row that opens a page ("Open its page", "Go to season"): the only way a pad reaches an Episode or Season
+# page in some themes, so pressed first and past the two-a-kind limit
+NAV_ROW = re.compile(r"^\s*(go to\b|open (its|the) (page|details)\b|(view|show) (its )?(page|details)\b)", re.I)
+# (QA Arcade 2, stall guard) a press that starts playback: its label (not "Play on" or "Watch together", which open panels), or a
+# media entry's running time, or a live tile's end time
+STALL_PLAY = re.compile(r"\b(play(?! on\b)|resume|shuffle|start|instant mix|on now)\b|, \d+ min\b|\buntil \d{1,2}:\d{2}", re.I)
 DLG_CHANGE = re.compile(r"create|new |add|edit|rename|delete|remove|identify|restart|shut|sign|password|playlist|collection|confirm|metadata|image", re.I)
 DLG_BTN = re.compile(r"^(ok|okay|save|apply|create|add|submit|yes|confirm|done|delete|remove|restart|continue|update)$", re.I)
 PREF_LABEL = re.compile(r"preferences|settings|profile|user|account|menu|avatar|cog|gear", re.I)
@@ -391,7 +444,15 @@ REGIONS = {
 REGION_OF = {"xbox": "libraries", "dualsense": "details", "switchpro": "settings", "8bitdo": "livetv"}
 
 
+def details_key(k):
+    """A details screen: /details, or (QA Plaza B1, P-W3) a theme's item page on another route, typed by its item ("/home?pz=series [Series]")."""
+    head = base(k).split(" > ")[0]
+    return head.startswith("/details") or bool(re.search(r" \[(%s)\]" % "|".join(ITEM_TYPES), head))
+
+
 def region_screen(region, k):
+    if region == "details" and details_key(k):
+        return True
     return bool(region) and bool(re.search(REGIONS[region][0], base(k).split(" ")[0]))
 
 
@@ -413,7 +474,8 @@ LIBRARY = {"movies": r"^/movies", "tvshows": r"^/tv", "music": r"^/music", "live
 ITEM_TYPES = ["Movie", "Series", "Season", "Episode", "Audio", "MusicAlbum", "MusicArtist", "Person", "Playlist", "BoxSet", "Book", "Photo"]
 SEVERITY = {"broken-back": "high", "back-focus": "medium", "dead-control": "medium", "no-focus-indicator": "high", "unreachable-by-input": "medium",
             "focus-lost": "high", "obscured": "low", "script-error": "high", "required-missing": "medium", "hover-no-focus": "low", "shift-tab": "low",
-            "unpositioned": "low", "walk-error": "high", "app-quit": "high", "plugin": "info", "budget": "info"}
+            "unpositioned": "low", "walk-error": "high", "app-quit": "high", "plugin": "info", "budget": "info",
+            "playback-stalled": "high"}
 
 
 def base(k):
@@ -456,9 +518,14 @@ def skip_reason(c, title="", dlg=False):
     # a settings entry named for its page (Display, Subtitles, Audio) opens that page or section, it chooses nothing
     # (QA 3 re-walk, Media Center: its settings entries are buttons, so Display was never opened by any run)
     # an entry may carry a sub-line: "Display, how it looks: language, dates" (QA Mosaic 1)
-    if PERSISTS.search(lab) and not hr and not SETTINGS_ENTRY.match(lab.strip()) and not SETTINGS_ENTRY.match(lab.split(",")[0].strip()):
+    # (QA Plaza B1, P-W2) an engine hub entry is matched by its own name: its sub-line ("This player: theme and colours …",
+    # "Profile, display, home …") hid Client settings and You from every run
+    own = (c.get("name") or "").strip() or lab
+    if PERSISTS.search(own) and not hr and not SETTINGS_ENTRY.match(own.strip()) and not SETTINGS_ENTRY.match(own.split(",")[0].strip()):
         return "persists a view choice"
-    if title and WALKER_GROUP.search(lab):
+    # (QA Plaza B1, P-W5) a group row outside a titled dialog too (Plaza's sheet had no title the walker read); an account button that
+    # names the walker's own user ("qa-keys on …") is not a group
+    if (title or re.search(r"group", lab, re.I)) and WALKER_GROUP.search(lab):
         return "another walker's group (parallel walk)"
     if title and DLG_CHANGE.search(title) and DLG_BTN.match(lab.strip()):
         return "confirms a change"
@@ -647,8 +714,20 @@ class MouseDriver(Driver):
         """What a mouse user does: the mouse's Back button (XButton1, which IceFin maps to back), sent as a CDP back-button event at
         the window's centre. If that changes nothing within 1.5 s: the theme's own Back control (nothing open over the page), then
         history.back() (first attempt) or Escape / Backspace (later ones)."""
-        state = "(() => { const s = window.inputWalk.screen() || {}; return location.href + '|' + (s.dialog ? 1 : 0) + '|' + (s.route || ''); })()"
-        before = self.js(state)
+        js_state = "(() => { const s = window.inputWalk.screen() || {}; return location.href + '|' + (s.dialog ? 1 : 0) + '|' + (s.route || ''); })()"
+        # (QA Harbor 2, H-W-LB; QA Arcade 2, W-MB) the level on screen too (the walker's screen key, which tells a route's in-place levels
+        # apart): a folder popped in place changes no href, dialog or route, so the theme's Back was pressed as well and left the page
+        lvl = getattr(self, "level", None)
+
+        def state():
+            st = self.js(js_state)
+            if lvl:
+                try:
+                    st += "|" + str(lvl())
+                except Exception:  # noqa: BLE001
+                    pass
+            return st
+        before = state()
         self.x, self.y = int(self.js("innerWidth") / 2), int(self.js("innerHeight") / 2)
         self.tr("mouse back button")
         self._mouse("mouseMoved")
@@ -659,7 +738,7 @@ class MouseDriver(Driver):
         while time.time() < end:
             time.sleep(0.15)
             try:
-                if self.js(state) != before:
+                if state() != before:
                     time.sleep(0.25)
                     return
             except Exception:  # noqa: BLE001
@@ -689,6 +768,7 @@ class Walker:
         os.makedirs(out, exist_ok=True)
         self.trace = open(os.path.join(out, "trace.log"), "w")
         drv.tr = self.tr
+        drv.level = lambda: self.screen_key(self.screen())     # (QA Harbor 2, H-W-LB) the mouse's Back sees a level popped in place
         self.screens, self.ctrls, self.findings, self.queue = {}, {}, [], []
         self.done, self.tried, self.itypes = set(), {}, {}
         self.back_at = 0.0   # when Back last returned to a screen (position() waits out the engine's 2.5 s window)
@@ -710,6 +790,8 @@ class Walker:
         self.lib_ids = {k.lower(): v for k, v in (present.get("lib_ids") or {}).items()}   # library id -> tag (QA Harbor 1, W-LIST)
         self.jump_n = {}                  # screen key -> letters of its jump list pressed (QA Baseline 3, W6)
         self.gone_key = None              # the control position() found gone from the page (QA Baseline 3, W2)
+        self.live_press = None            # (QA Arcade 2, W-LATE) the last in-place press that waited out a channel connecting
+        self.nourl, self.stalled = 0, False   # (QA Arcade 2, stall guard) play presses in a row that started no stream; judged or not
 
     # -------------------------------------------------------------- plumbing
     def tr(self, *x):
@@ -767,6 +849,12 @@ class Walker:
         k = s["route"]
         if k.startswith("/details") and s.get("item"):
             k += f" [{self.item_type(s['item'])}]"
+        elif s.get("item") and not k.startswith("/video") and re.match(r"^[0-9a-fA-F]{32}$", s["item"]):
+            # (QA Plaza B1, P-W3) a theme's own item page on another route (Plaza's series: #/home?pz=series&id=…) is typed by the item
+            # it shows, so it counts as that type's details and priority_pop ranks it as one
+            t = self.item_type(s["item"])
+            if t in ITEM_TYPES:
+                k += f" [{t}]"
         # (QA Harbor 1, W-LIST) a library drawn as #/list?parentId=<its id> (books, home videos, playlists) is a screen of its own,
         # not one of every /list
         if k.startswith("/list") and self.lib_ids:
@@ -901,7 +989,10 @@ class Walker:
         x1, y1 = min(b["vw"], b["x"] + b["w"] + 12), min(b["vh"], b["y"] + b["h"] + 12)
         if x1 - x0 < 2 or y1 - y0 < 2:
             return None
-        return base64.b64decode(self.page.send("Page.captureScreenshot", format="png", clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0, "scale": 1})["data"])
+        # (QA Plaza B1, P-9) the clip is in page coordinates: on a page whose document scrolls (jellyfin-web's own pages) the viewport's
+        # box plus the scroll, or both shots caught the same strip above the view and read 0.00% (Test Tones glowed in its own shot)
+        sx, sy = b.get("sx") or 0, b.get("sy") or 0
+        return base64.b64decode(self.page.send("Page.captureScreenshot", format="png", clip={"x": x0 + sx, "y": y0 + sy, "width": x1 - x0, "height": y1 - y0, "scale": 1})["data"])
 
     @staticmethod
     def img_diff(a, b):
@@ -984,6 +1075,10 @@ class Walker:
             e["plugin"] = True
         if c.get("pointer"):
             e["pointer"] = True
+        if c.get("ch") and not e.get("ch"):
+            e["ch"] = c["ch"]       # (QA Plaza B1, P-W4) the one character it shows
+        if c.get("iid") and not e.get("iid"):
+            e["iid"] = c["iid"]     # (QA Arcade 2, W-GOT) the item it stands for
         if c.get("guide") or programme(c.get("label")):
             e["guide"] = True       # (QA Orbit 1, U5) a guide cell: left out of check_unreached; (QA Baseline 3, W2) so is a programme card
         if "inview" in c:
@@ -1729,8 +1824,16 @@ class Walker:
         # (QA Almanac 2, W10) a scrolling row window lists the same cell at another index: a label this input reached is not missed
         # (QA Harbor 1, W-RAIL) the label rule holds within one kind of control: a home's tile does not stand for the rail entry of
         # the same name (Music, Shows, Books ... were dropped as reached)
-        gk = lambda e: ((e.get("label") or ""), (e.get("kinds") or ""))
-        got = {gk(e) for e in els.values() if e["reached"].get(self.inp) and gk(e)[0]}
+        # (QA Arcade 2, W-GOT) twins in two shelves (a photo day in the hero shelf and in a feed) keep different sigs: a control that
+        # stands for an item (data-id, or its art's /Items/<id>/) is reached by its label and that item too; by label and kind as before
+        def gks(e):
+            lab = e.get("label") or ""
+            return {(lab, e.get("kinds") or "")} | ({(lab, "item:" + e["iid"])} if e.get("iid") else set())
+        got = set()
+        for e in els.values():
+            if e["reached"].get(self.inp) and (e.get("label") or ""):
+                got |= gks(e)
+        in_got = lambda e: bool(gks(e) & got)
         # (QA Harbor 1, W-RAIL) a control out of its column's view (a list scrolled by transform: Search and Settings under a rail)
         # with a sibling this input reached is tried: moving in the column brings it in
         sib = {jump_parent(key) for key, e in els.items() if e["reached"].get(self.inp)}
@@ -1739,7 +1842,7 @@ class Walker:
         for key in els:
             psize[jump_parent(key)] = psize.get(jump_parent(key), 0) + 1
         offs = {key for key, e in els.items() if not e.get("inview") and jump_parent(key) in sib and psize[jump_parent(key)] <= 15}
-        todo = [(key, e) for key, e in els.items() if not e["reached"].get(self.inp) and gk(e) not in got and (e.get("inview") or key in offs) and not e.get("osk") and not e.get("pointer") and not e.get("guide")
+        todo = [(key, e) for key, e in els.items() if not e["reached"].get(self.inp) and not in_got(e) and (e.get("inview") or key in offs) and not e.get("osk") and not e.get("pointer") and not e.get("guide")
                 and not str(e.get("outcome", "")).startswith("skipped: disabled")]
         todo.sort(key=lambda t: t[0] in offs)       # the ones in view first (the list is cut at 20)
         # (QA Baseline 3, W-J) a jump list (8 or more one-character siblings: # and A to Z) is one control: a letter this input
@@ -1763,7 +1866,7 @@ class Walker:
                 here["complete"], here["walk"] = False, "cut by the budget"
                 break
             # (QA Arcade 1, W-GOT) a label reached by an earlier try (a photo day shown in two shelves) is reached
-            if gk(e) in got:
+            if in_got(e):
                 continue
             if not self.go_here(k):
                 break
@@ -1788,7 +1891,7 @@ class Walker:
                 continue
             if ok:
                 e["reached"][self.inp] = True
-                got.add(gk(e))
+                got |= gks(e)
                 self.tr("direct reach worked", e.get("label") or key[-40:])
                 f = self.focus_now()     # reached: one of this input's controls, to activate like the rest
                 if f and f["key"] == key and not any(x["key"] == key for x in self.ctrls.get(k, [])):
@@ -1805,7 +1908,7 @@ class Walker:
         """(QA Baseline 3, W1, W6) The parents of the screen's jump lists: 8 or more one-character controls side by side (# and A to Z)."""
         size = {}
         for key, e in self.screens[k]["elements"].items():
-            if len((e.get("label") or "").strip()) == 1:
+            if jump_letter(e):
                 size[jump_parent(key)] = size.get(jump_parent(key), 0) + 1
         return {p for p, n in size.items() if n >= 8}
 
@@ -1936,6 +2039,8 @@ class Walker:
                 iid = self.js("(() => { const e = window.inputWalk.live(" + json.dumps(c["key"]) + "); const n = e && e.closest('[data-id], [data-itemid]'); return n ? (n.getAttribute('data-id') || n.getAttribute('data-itemid') || '') : ''; })()") or ""
             except Exception:  # noqa: BLE001
                 iid = ""
+        u0 = self.url_count()
+        live_waited, stall_done, late_other = False, False, None
         self.drv.activate()
         s = self.settle(prev=k)
         self.errors(k, label)
@@ -1961,6 +2066,7 @@ class Walker:
         # comes after it, so the press is judged once the card is gone, and a live tile ("5 · Lab Notes … until 5:30 AM", "on now")
         # counts as one that plays
         if outcome == "nothing" and not again and self.wait_live():
+            live_waited = True
             s2 = self.settle(t=2.5)
             if self.screen_key(s2) != k:
                 s, pk = s2, self.screen_key(s2)
@@ -1979,6 +2085,13 @@ class Walker:
                 s, pk, outcome = s2, self.screen_key(s2), "screen"
                 el["outcome"] = f"screen: {pk}"
                 self.tr("late change ->", pk)
+        if outcome == "nothing" and live_waited:
+            self.live_press = {"t": time.time(), "k": k, "key": c["key"], "label": label}
+        if not again and outcome in ("nothing", "screen"):
+            late_other = self.late_from_live(k, c, el, label, outcome, pk, u0)
+            stall_done = True
+            if not late_other and self.stall_check(k, el, label, outcome, pk, u0, live_waited):
+                return
         if outcome == "nothing":
             if not self.mouse and not self.stable_focus():
                 self.finding("focus-lost", k, label, "nothing focused after the action (waited up to 1.5 s for it to settle)")
@@ -2002,6 +2115,7 @@ class Walker:
             # wait it out (QA 3 re-walk 2: the player showed after the check, and Back judged on it hid its controls)
             t0 = time.time()
             while time.time() - t0 < 45 and self.js("document.documentElement.getAttribute('data-icefin-live') === 'connecting'"):
+                live_waited = True
                 time.sleep(0.5)
             time.sleep(1.0)
             s2 = self.settle(t=2.5)
@@ -2017,6 +2131,13 @@ class Walker:
                 outcome = "dialog" if pk == k + " (dialog)" else "screen"
                 el["again" if again else "outcome"] = outcome if outcome == "dialog" else f"screen: {pk}"
                 self.tr("late change ->", pk)
+            if outcome == "in-place" and live_waited:
+                # (QA Arcade 2, W-LATE) the channel connected and nothing came yet: a player that comes later is this press's
+                self.live_press = {"t": time.time(), "k": k, "key": c["key"], "label": label}
+            if not again and not stall_done:
+                late_other = self.late_from_live(k, c, el, label, outcome, pk, u0)
+                if not late_other and self.stall_check(k, el, label, outcome, pk, u0, live_waited):
+                    return
         if outcome == "in-place" and was_sel:
             # (QA Orbit 1, BB2) the shown tab redrew its own view: no level, no Back check
             el["again" if again else "outcome"] = "in-place (the shown tab redrawn)"
@@ -2068,6 +2189,17 @@ class Walker:
             self.tr("a tab of the page: a view of the same route, no Back check", label)
             self.go_here(k)
             return
+        # (QA Harbor 2, H-W-HEAD2) the same view choice when it lands on a level the walker knows (outcome "screen"): a tab of the
+        # route, or a press on a level (a deck panel's way button, "Go to All movies") that returns to the page's own view
+        root = k.split(" > ")[0]
+        # (review) the same page only: keys drop ids, so another film under "More like this" or a subfolder shares the key, not the hash
+        same_page = s.get("hash") == (self.screens.get(pk) or {}).get("hash")
+        if self.mouse and outcome == "screen" and not pk.endswith("(dialog)") and same_page and \
+                ((c.get("role") == "tab" and pk.split(" > ")[0] == root) or (" > " in k and pk == root)):
+            el["back_ok"] = None
+            self.tr("back to a view of the same page: no history entry, no Back check", label)
+            self.go_here(k)
+            return
         # a control that is itself a way back: the level it reaches is a level up, not one opened, so no Back check (QA Tide 1)
         if outcome in ("screen", "sub") and re.match(r"^\s*(back to |go back)", label, re.I):
             el["outcome"] = "a way back (no Back check)"
@@ -2090,6 +2222,10 @@ class Walker:
         if outcome == "dialog" and getattr(self, "dlg_left", False):
             el["back_ok"] = None
             self.tr("the dialog was closed by its own row; no back-focus check")
+            return
+        if late_other:
+            el["back_ok"] = None
+            self.tr("the player came from an earlier press:", late_other, "; no back-focus check")
             return
         # the mouse: judged only where hovering focused the control (else nothing tells us what Back should focus)
         judged =not self.mouse or bool(pf and pf["key"] == c["key"])
@@ -2115,6 +2251,76 @@ class Walker:
             waited = True
             time.sleep(0.5)
         return waited
+
+    def url_count(self):
+        """(QA Arcade 2, stall guard) (streams the player logged as "playing url", plays asked of the playback manager) on this page;
+        None when unknown, req -1 when the manager is not there to count."""
+        try:
+            r = self.js("window.inputWalk.plays()") or {}
+            return (r["n"], r["req"]) if isinstance(r.get("n"), int) and r["n"] >= 0 else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    def late_from_live(self, k, c, el, label, outcome, pk, u0=None):
+        """(QA Arcade 2, W-LATE) A player that came after a press that does not play, within 60 s of an in-place press on this screen
+        that waited out a channel connecting, is that earlier press's: its outcome is put there, and its dead-control finding goes.
+        Not when this press asked for a play itself (its own player). Returns the earlier label, or None."""
+        lp = self.live_press
+        if not lp or outcome != "screen" or not pk.startswith("/video") or STALL_PLAY.search(label or ""):
+            return None
+        if time.time() - lp["t"] > 60 or lp["k"] != k or lp["key"] == c["key"]:
+            return None
+        u1 = self.url_count()
+        if u0 and u1 and u0[1] >= 0 and u1[1] > u0[1]:
+            return None         # (review) this press asked for a play: the player is its own
+        self.live_press = None
+        pe = self.screens[k]["elements"].get(lp["key"])
+        if pe is not None:
+            pe["outcome"] = f"screen: {pk} (late: the channel connected)"
+        self.findings = [f for f in self.findings if not (f["kind"] == "dead-control" and f["screen"] == k and f["element"] == lp["label"])]
+        el["outcome"] = f"not judged: the player of an earlier press ('{lp['label']}') came after it"
+        self.tr("the player belongs to the earlier press", lp["label"])
+        return lp["label"]
+
+    def stall_check(self, k, el, label, outcome, pk, u0, live):
+        """(QA Arcade 2, stall guard) A play press that started no stream (no "playing url"). Two in a row: one playback-stalled finding,
+        and play presses are not judged until a stream starts again. True when this press is not judged (the screen is put back)."""
+        video = pk.split(" ")[0].startswith("/video")
+        if re.search(r"\btrailers?\b", label or "", re.I):
+            return False        # (review) a remote trailer may log no stream: left out of the count
+        if not (STALL_PLAY.search(label or "") or video or live) or outcome not in ("nothing", "in-place", "screen") or (outcome == "screen" and not video):
+            self.nourl = 0      # (review) a judged press that is not a play: "two in a row" means two in a row
+            return False
+        u1 = self.url_count()
+        t0 = time.time()
+        while video and u0 is not None and u1 is not None and u1[0] <= u0[0] and time.time() - t0 < 2.0:
+            time.sleep(0.25)
+            u1 = self.url_count()
+        if u0 is None or u1 is None or u1[0] < u0[0]:
+            return False        # the page reloaded: not known
+        if u1[0] > u0[0]:
+            if self.stalled:
+                self.tr("a stream started again: play presses are judged again")
+            self.nourl, self.stalled = 0, False
+            return False
+        if u0[1] >= 0 and u1[1] <= u0[1]:
+            # no play was asked for (an idle queue's Play, a notice, a level a "Play…"-named entry opened): not a play; judged, also
+            # while stalled (review: its level was lost to go_here)
+            self.nourl = 0
+            return False
+        self.nourl += 1
+        if self.nourl >= 2 and not self.stalled:
+            self.stalled = True
+            self.finding("playback-stalled", k, label, "two play presses in a row started no stream (the player logged no 'playing url'); "
+                         "play presses are not judged until one does")
+        if not self.stalled:
+            return False
+        el["outcome"], el["back_ok"] = "not judged: playback stalled", None
+        self.tr("playback stalled: not judged", label)
+        self.stop_play()
+        if self.screen_key(self.screen()) != k:
+            self.go_here(k)
+        return True
 
     def close_open_level(self, k, here, c, label):
         """(QA Almanac 3, W15; QA Tide 3, W-Q) A pad's press that opened a level in place and that sub_level refused (the level was
@@ -2327,9 +2533,12 @@ class Walker:
 
     # -------------------------------------------------------------- dialogs (one level)
     def dialog_id(self, dk):
-        """A dialog's identity on its screen: its title, else the label of what has focus in it (a channel card's
-        first button); every channel card, menu or sheet is then its own dialog to explore."""
+        """A dialog's identity on its screen: its title, else its own name (aria-label), else the label of what has focus in it;
+        every channel card, menu or sheet is then its own dialog to explore."""
         title = self.js("window.inputWalk.title()") or ""
+        if not title:
+            n = self.js("window.inputWalk.name()") or ""       # (QA Plaza B1, P-W1)
+            title = ("name:" + n) if n else ""
         if not title:
             f = self.focus_now()
             title = "focus:" + ((f or {}).get("label") or "")
@@ -2412,6 +2621,9 @@ class Walker:
             if self.dlg_seen.setdefault(sigk, (dk, did)) != (dk, did):
                 self.tr("the same dialog as on", self.dlg_seen[sigk][0], ": opened and closed, not walked again")
                 rows = []
+        # (QA Harbor 2, H-W-DK) the rows that open a page go first: a pad presses two rows of a kind (one sig) and 12 rows a menu, so an
+        # episode menu's last row, "Open its page" (row 14), was never pressed after "Go to season" and "Go to series" used the kind up
+        rows.sort(key=lambda r: not NAV_ROW.match(r.get("label") or ""))
         tried, fam = {}, {}
         cap, i = (24 if self.mouse else 12), 0
         while i < min(len(rows), cap):      # (QA Orbit 1, W-B) a list: the mouse's in-place clicks add rows as it goes
@@ -2425,7 +2637,7 @@ class Walker:
                 el["outcome"] = "skipped: " + why
                 continue
             uk = c.get("sig", "")
-            if not self.mouse and tried.get(uk, 0) >= 2:
+            if not self.mouse and tried.get(uk, 0) >= 2 and not NAV_ROW.match(c.get("label") or ""):
                 continue
             # (QA Orbit 3) rows of one family that differ by digits only (the slideshow's photos): two are pressed
             fam_k = label_shape(c["label"]) if re.search(r"\d", c["label"] or "") else None
@@ -2645,7 +2857,7 @@ class Walker:
                     self.strip_done[c["key"]] = (k, o, o[8:].split(" · ")[0] == k.split(" · ")[0].split(" > ")[0] and " · " in o)
             if not acted or capped or self.late() or not self.go_here(k):
                 break
-        if not self.mouse and k.startswith("/details") and limit != INF:
+        if not self.mouse and details_key(k) and limit != INF:
             self.menu_probe(k, here)
         if not self.mouse:
             # the controls the mouse can use and this input never reached
@@ -2748,7 +2960,7 @@ class Walker:
         tags = self.present.get("lib_tags") or {}
         missing += [f"a {lib} library" for lib, rx in self.present["libraries"] if not any(re.search(rx, r) for r in routes)
                     and not any(f"[lib:{t}]" in s for s in self.screens for t in tags.get(lib, []))]
-        missing += [f"details of a {t}" for t in self.present["types"] if not any(f"/details" in k and f"[{t}]" in k for k in self.screens)
+        missing += [f"details of a {t}" for t in self.present["types"] if not any(details_key(k) and f"[{t}]" in k for k in self.screens)
                                                       and not any(sc["route"].startswith("/details") and (sc.get("sub") or {}).get("itype") == t for sc in self.screens.values())
                                                       # (QA Almanac 3, W19) a series page that lists its seasons as a level ("All ›, Season 1") shows them
                                                       and not (t == "Season" and any(" > " in k and k.startswith("/details [Series]") and re.search(r"\bseason\b", k.split(" > ", 1)[1], re.I) for k in self.screens))]
