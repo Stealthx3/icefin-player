@@ -389,7 +389,7 @@
             hdr.append(t);
             const n = lv.entries ? lv.entries.filter((e) => e.item).length : 0;
             if (n > 1 && lv.count !== false) hdr.append(el('span', 'al-hdr-count', `${n}${lv.countNote ? ` · ${lv.countNote}` : ''}`));
-            if (lv.sortable && lv.query) { const s = el('button', 'al-hdr-sort', '≡ sort and filter'); s.type = 'button'; s.addEventListener('click', () => D.sortPanel && D.sortPanel(C)); hdr.append(s); }
+            if (lv.sortable && lv.query) { const s = D.pointerFocus(el('button', 'al-hdr-sort', '≡ sort and filter')); s.type = 'button'; s.setAttribute('data-icefin-pointer-only', '');  /* the pointer's way to ≡ (QA Almanac B1) */ s.addEventListener('click', () => D.sortPanel && D.sortPanel(C)); hdr.append(s); }
             // the path in the pane's small line (Movies › Recently added), the clock at the root
             const path = S.stack.map((x) => (x.bar ? x.bar[S.barIndex].label : x.title)).filter(Boolean);
             clock.extra.textContent = S.stack.length > 1 ? path.join(' › ') : '';
