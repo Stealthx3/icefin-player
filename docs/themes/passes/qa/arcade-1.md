@@ -134,38 +134,62 @@ Checks only a person can make, on the host with a real mouse, pad and speakers:
 ## Rechecks for pass 2
 
 Theme, each checked in the lab on the next walk's build:
-- [ ] F1: Test Tones, Play all, Shuffle, a song's Play and Instant mix, /music's Shuffle each show their notice.
-- [ ] F2: Options on /books, /tv, the preferences menu and an empty Series list shows "No options here".
-- [ ] F3: Guide, Schedule tab, Back: Schedule is lit. A later row's on-now programme, the player, Back: that cell is
-      lit.
+- [x] F1: Test Tones, Play all, Shuffle, a song's Play and Instant mix, /music's Shuffle each show their notice.
+      Pass 2: 0 dead-control on an album's songs, Shuffle or Play all (pass 1: 13); "1. A440" in place. The notice's
+      text and sound by ear.
+- [x] F2: Options on /books, /tv, the preferences menu and an empty Series list shows "No options here".
+      Pass 2: 0 findings (pass 1: 4); the line's Options in place on 4 screens (the notice).
+- [x] F3: Guide, Schedule tab, Back: Schedule is lit. A later row's on-now programme, the player, Back: that cell is
+      lit. Pass 2: 0 back-focus on /livetv (pass 1: 21).
 - [ ] F4: Channels, row 5, the player, Back: row 5 is lit. Guide, Channels, a channel, Back: Channels with that channel.
-- [ ] F5: hover the pointer line's Menu, Options, Play on, Watch together and the song line: each takes the focus
-      look.
+      Closed for what was walked: the only Live TV back-focus left are the stall's artifacts (focus did return to
+      channel 1). Missing: row 5, and Guide, Channels, a channel, Back, were not pressed; a person checks them.
+- [x] F5: hover the pointer line's Menu, Options, Play on, Watch together and the song line: each takes the focus
+      look. Pass 2: 0 hover-no-focus (pass 1: 51).
 - [ ] F6: the deck heads, the season tabs and the song line are not listed as unreachable or hover-no-focus; a pad's
-      shoulders still change panel.
-- [ ] F7: a list's tab bar, Up, Right twice: Recordings opens; OK on Guide opens the guide.
-- [ ] F8: an empty list, Down from the tabs: its button is lit.
-- [ ] F9: the options panel's chosen row says it is current.
-- [ ] F10: /queue idle, Previous, Next and Repeat: "Nothing is playing".
-- [ ] F11: the preferences menu, click Display, mouse Back: Display is lit.
-- [ ] F12: BoxSet details, focus Shuffle, Back from a film: the card is lit.
-- [ ] F14: Photos, Nov 12, mouse Back: back on Photos.
-- [ ] F17: a Series' episode, Options, "Open its page": its page opens, from a pad and by the mouse.
-- [ ] A1: Movies, move the pointer, click All movies, Collections, Studios, Genres; Series, Upcoming: each switches
-      the tab. The mouse reaches a Movie and a Series page.
-- [ ] A2: a collection, click "in this collection": the films show, and a click on one opens it. The mouse reaches a
-      Season panel and an Episode.
+      shoulders still change panel. Not listed any more (0 deck-head findings, pass 1: 48). Missing: no LB or RB
+      press in any pad run; a person presses them.
+- [x] F7: a list's tab bar, Up, Right twice: Recordings opens; OK on Guide opens the guide. Pass 2: the Xbox run went
+      Channels, Guide (focused, no screen change), Recordings, Schedule, Series.
+- [x] F8: an empty list, Down from the tabs: its button is lit. Pass 2: the keys run activated "Go to All movies" from
+      the empty Favourites tab; 0 findings (pass 1: 4).
+- [ ] F9: the options panel's chosen row says it is current. Missing: not exercised, no finding either way.
+- [x] F10: /queue idle, Previous, Next and Repeat: "Nothing is playing". Pass 2: 0 findings (pass 1: 5); the mouse's
+      Previous on an idle /queue in place.
+- [x] F11: the preferences menu, click Display, mouse Back: Display is lit. Pass 2: 0 findings (pass 1: 3).
+- [x] F12: BoxSet details, focus Shuffle, Back from a film: the card is lit. Pass 2: 0 findings (pass 1: 17).
+- [ ] F14: Photos, Nov 12, mouse Back: back on Photos. Missing: the walker can't tell. Its mouse Back judges a change
+      by the address, the dialog flag and the route, so a level popped in place looks like nothing and it presses the
+      line's Back as well (W-MB). Needs the walker's fix or a person.
+- [ ] F17: a Series' episode, Options, "Open its page": its page opens, from a pad and by the mouse. By the mouse:
+      "Open its page" opened the Episode's page. Missing: the pads ran out of budget before an episode's Menu.
+- [x] A1: Movies, move the pointer, click All movies, Collections, Studios, Genres; Series, Upcoming: each switches
+      the tab. The mouse reaches a Movie and a Series page. Pass 2: All movies, Collections and All shows each in
+      place; the mouse reached a Movie and a Series; 0 findings (pass 1: 2). Genres, Studios and Upcoming were not
+      clicked (budget); they are in the person's list.
+- [x] A2: a collection, click "in this collection": the films show, and a click on one opens it. The mouse reaches a
+      Season panel and an Episode. Pass 2: 0 obscured (pass 1: 6); "in this collection", "in this album", "season 1"
+      and "episodes" open by click; Season and Episode reached. A film clicked inside "in this collection" was not
+      pressed (the walker reloaded after the deck's Back).
 
 Engine, with the next build:
-- [ ] E1 (#244): the Display page, Item Details: the press marks the section at once.
+- [ ] E1 (#244): the Display page, Item Details: the press marks the section at once. Open: E1 recurred in six runs
+      (and in Mosaic 3's). #244 marks the pressed section, but the rail's scroll handler re-marks by the heading
+      nearest the top when the scroll lands, and the last section can't reach the top. The follow-up is in PR #247.
 
 Walker (the one that follows #242):
-- [ ] The DualSense run checks the pad's name first and walks all the screens the other pads do (33).
+- [x] The DualSense run checks the pad's name first and walks all the screens the other pads do (33). Pass 2: 48
+      screens, the app named "DualSense Wireless Controller"; pass 1's two screens did not recur.
 - [ ] Pads reach the home's account button, the preferences home and MusicArtist; the mouse spends no 20 minutes on
-      one main menu (W-MM).
+      one main menu (W-MM). The preferences home and MusicArtist were reached. Missing: the account button (W-V is
+      not in the walker that walked; HEAD has it) and the mouse's main menu took 31.8 of its 60 minutes (W-MM is in
+      HEAD too).
 
 Unsure groups:
-- [ ] S1, the playback stall, replayed with the slideshow step and the server re-choice. Open.
-- [ ] S2, the Playback page error, replayed ten times on stock and on Arcade. Open.
+- [ ] S1, the playback stall, replayed with the slideshow step and the server re-choice. Open: it recurred in all
+      seven runs. Trigger found (the kit's mixed photo and video queue, removed by K-MIX); whether stock
+      jellyfin-web hangs the same way waits on the R-1 replay.
+- [ ] S2, the Playback page error, replayed ten times on stock and on Arcade. Open: did not recur (0 errors in seven
+      app logs); the ten-time replay is still to do.
 
 Arcade's first pass is done; its second walks on the engine of #244 and the walker that follows #242.
