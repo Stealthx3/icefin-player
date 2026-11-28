@@ -88,7 +88,9 @@ IW_JS = r"""
   // (QA Baseline 3, W3) the text without the icon ligatures a theme marks aria-hidden ("play_circle_filledPlayback" reads "Playback");
   // a control with nothing else keeps its whole text
   const txt = (e) => { const t = e.textContent || ''; if (!e.querySelector('[aria-hidden=true]')) return t; const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden=true]').forEach((n) => n.remove()); return (c.textContent || '').trim() ? c.textContent : t; };
-  const label = (e) => (e.getAttribute('aria-label') || e.title || txt(e) || e.getAttribute('placeholder') || e.value || '').toString().trim().replace(/\s+/g, ' ').slice(0, 60);
+  // (QA Media Center B1, W-MC-6) a <select> by its name, as its key is: its option text changes with its list
+  const selName = (e) => e.tagName === 'SELECT' ? (e.getAttribute('aria-label') || e.getAttribute('name') || e.id || (e.labels && e.labels[0] ? e.labels[0].textContent : '') || '') : '';
+  const label = (e) => (selName(e) || e.getAttribute('aria-label') || e.title || txt(e) || e.getAttribute('placeholder') || e.value || '').toString().trim().replace(/\s+/g, ' ').slice(0, 60);
   // what a server plugin draws: not IceFin's own roots, not jellyfin-web's own markup
   const OWN = '#icefin-theme-root, #icefin-stock-chrome, #icefin-theme-overlay, #icefin-osk, #icefin-live, .skinHeader, .mainAnimatedPage, .page, .dialogContainer, .actionSheet, #reactRoot, .mainDrawer, .nowPlayingBar, #videoOsdPage, .videoOsdBottom, .osdHeader, .backgroundContainer';
   const info = (e) => ({ plugin: !e.closest(OWN), key: L.key(e), sig: L.sig(e), label: label(e), tag: e.tagName.toLowerCase(), role: e.getAttribute('role') || '', type: e.getAttribute('type') || '',
@@ -377,6 +379,15 @@ def jump_parent(key):
     return key.split("|", 1)[0].rsplit(">", 1)[0]
 
 
+def same_guide_cell(a, b):
+    """(QA Media Center B1, W-MC-4) Two guide cells of one channel with the same title ("guide:<channel>:<start>|<title>"): the guide
+    redrew the opener under another start key. Another channel's showing of the title is not the same (Media Center T1)."""
+    if not (a or "").startswith("guide:") or not (b or "").startswith("guide:"):
+        return False
+    ca, cb = a.split("|", 1)[0].split(":"), b.split("|", 1)[0].split(":")
+    return len(ca) > 1 and len(cb) > 1 and ca[1] == cb[1] and a.split("|", 1)[-1] == b.split("|", 1)[-1]
+
+
 def dom_index(key):
     """The index of a control among its siblings, from its key's path (tag:index>tag:index|label)."""
     try:
@@ -385,9 +396,14 @@ def dom_index(key):
         return 0
 
 
+def view_tab(c):
+    """A tab or a pivot of the page (role=tab, or a class "tab"/"tabs"/"pivot": Media Center's .mc-pivot-item): a view choice made in place."""
+    return c.get("role") == "tab" or bool(re.search(r"(^|[\s_.-])(tabs?|pivot)($|[\s_.-])", c.get("cls") or "", re.I))   # (QA Media Center B1, W-MC-1)
+
+
 def strip_item(c):
     """(QA Baseline 3, W1) a tab of a strip or a letter of a jump list: pressing it changes what its own screen shows, in place."""
-    return c.get("role") == "tab" or jump_letter(c) or bool(re.search(r"(^|[\s_.-])tabs?($|[\s_.-])", c.get("cls") or "", re.I))
+    return view_tab(c) or jump_letter(c)
 
 
 def own_q(h):
@@ -451,9 +467,21 @@ def details_key(k):
 
 
 def region_screen(region, k):
-    if region == "details" and details_key(k):
-        return True
+    if region == "details":
+        # (QA Media Center B1, W-MC-3) a channel's or a programme's page is Live TV's (8BitDo's), not the details pad's
+        if re.search(r"\[(TvChannel|Program|LiveTvChannel|LiveTvProgram)\]", base(k).split(" > ")[0]):
+            return False
+        if details_key(k):
+            return True
     return bool(region) and bool(re.search(REGIONS[region][0], base(k).split(" ")[0]))
+
+
+# (QA Tide B1, W-TB2) where a details pad finds the cards of an item type: the library a type lives in (its levels too)
+# (review) (route, library kinds): a library drawn on a stock route is "/list [lib:<tag>]" (W-LIST), matched by its kind's tags
+LEADS = {"Series": (r"^/tv", ("tvshows",)), "Season": (r"^/tv", ("tvshows",)), "Episode": (r"^/tv", ("tvshows",)),
+         "Movie": (r"^/movies", ("movies",)), "BoxSet": (r"^/(boxsets|movies)", ("boxsets",)),
+         "MusicAlbum": (r"^/music", ("music",)), "MusicArtist": (r"^/music", ("music",)), "Audio": (r"^/music", ("music",)),
+         "Book": (r"^/books", ("books",)), "Photo": (r"^/(homevideos|photos)", ("homevideos", "photos")), "Playlist": (r"^/playlists", ("playlists",))}
 
 
 def region_control(region, c):
@@ -461,6 +489,9 @@ def region_control(region, c):
     if not region:
         return False
     rx, words = REGIONS[region]
+    # (QA Media Center B1, W-MC-3) a guide cell or a programme card is Live TV's, whatever its href (#/details?id=…)
+    if region == "details" and (c.get("guide") or programme(c.get("label"))):
+        return False
     href = (c.get("href") or "").lstrip("#")
     if href and re.search(rx, href.split("?")[0]):
         return True
@@ -1380,8 +1411,8 @@ class Walker:
         if depth == 0 and self.wheeled == k and "wheel" not in c.get("via", []):
             # (QA Orbit 1, W-C) the view is one notch down from a control reached by the wheel: back up for the others
             self.wheeled = None
-            for _ in range(max(1, self.wheel_n)):
-                self.drv.wheel(-120)
+            for _ in range(abs(self.wheel_n)):      # (review) turns that cancelled out: none
+                self.drv.wheel(120 if self.wheel_n < 0 else -120)     # (QA Media Center B1, W-MC-5) notches are signed: up turns back down
                 time.sleep(0.45)
             self.wheel_n = 0
         wheel_via = "wheel" in c.get("via", [])
@@ -1396,14 +1427,23 @@ class Walker:
                 if v == "wheel":
                     # (QA Orbit 1, W-C) the wheel at the window's centre, a notch at a time until the control is on top
                     # (up to 4: a theme may come back on another channel than the probe's); back up if it never is
-                    for n in range(max(4, c["via"].count("wheel") + 1)):    # (QA Orbit 2, W-L) as many as the probe turned
+                    # (QA Media Center B1, W-MC-5) toward the control: up when it lies above the view (a strip left on its last row), and
+                    # as many notches as the strip moves (up to 10), stopping when one moves nothing
+                    pos = f"(() => {{ const e = window.inputWalk.live({json.dumps(key)}); if (!e) return null; const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }})()"
+                    least, last_y = max(4, c["via"].count("wheel") + 1), None    # (QA Orbit 2, W-L) as many as the probe turned
+                    for n in range(10):
                         r = self.js(f"window.inputWalk.rect({json.dumps(key)})")
                         if r and r.get("ok") and r.get("top") and r.get("cin"):
                             break
-                        self.tr("showing", key[-40:], "by the wheel")
-                        self.drv.wheel(120)
+                        y = self.js(pos)
+                        if n >= least and (y is None or y == last_y):
+                            continue        # the last notch moved nothing: no more turns (the check below decides)
+                        last_y = y
+                        up = y is not None and y < 0
+                        self.tr("showing", key[-40:], "by the wheel", "up" if up else "down")
+                        self.drv.wheel(-120 if up else 120)
                         self.wheeled = k
-                        self.wheel_n += 1
+                        self.wheel_n += -1 if up else 1
                         time.sleep(0.45)
                         kk = self.screen_key(self.screen())
                         if kk != k and kk.split(" > ")[0] != k.split(" > ")[0]:
@@ -1767,7 +1807,9 @@ class Walker:
         here["complete"] = not cut[0] and not self.late()
         here["walk"] = "complete" if here["complete"] else "cut by the budget"
         self.tr("screen", k, "controls reached", len(ctrls), "walk", here["walk"])
-        if here["complete"]:
+        # (QA Tide B1, W-TB1) under the split the home's direct tries are xbox's: the other pads take the home's controls (they need
+        # them to reach their regions) but not its unreached checks, which all four repeated
+        if here["complete"] and not (self.region and k == self.root and self.family != "xbox"):
             self.check_unreached(k, here)
 
     def direct_reach(self, key):
@@ -2184,7 +2226,10 @@ class Walker:
             return
         # (QA Harbor 1, W-HEAD) a tab of the page (role=tab: a deck's head) that slid to a level of the same route is a view choice,
         # no history entry: the mouse's Back leaves the page by design, so no Back check
-        if self.mouse and outcome == "sub" and c.get("role") == "tab":
+        # (QA Media Center B1, W-MC-7) for every input, a control whose class names it a pivot or a tab (Live TV's "channels" pivot redraws
+        # the list in place; Back leaves Live TV by design); a role=tab without such a class stays a pad's level (a deck head)
+        # (review) only a pivot class for keys and pads: jellyfin-web's emby-tab-button opens a level they still check
+        if outcome == "sub" and ((self.mouse and view_tab(c)) or bool(re.search(r"(^|[\s_.-])pivot($|[\s_.-])", c.get("cls") or "", re.I))):
             el["back_ok"] = None
             self.tr("a tab of the page: a view of the same route, no Back check", label)
             self.go_here(k)
@@ -2207,7 +2252,17 @@ class Walker:
             self.tr("a way back: no Back check", label)
             self.restore(k, c.get("path", []))
             return
-        status, kk = self.back_out(k, pk)
+        # (QA Almanac B1, WB-2) a level just opened is left by one Back, even when its cells match its parent's (a photo folder's days)
+        # (QA Almanac B1, WB-1) playback a press started is stopped after the back-focus verdict, not by back_out: the song line that
+        # holds focus hid before the check
+        status, kk = self.back_out(k, pk, keep_play=True, fresh=outcome == "sub")
+        try:
+            self.judge_back(k, c, el, label, outcome, pk, pf, iid, late_other, status, kk)
+        finally:
+            self.stop_play()
+
+    def judge_back(self, k, c, el, label, outcome, pk, pf, iid, late_other, status, kk):
+        """The verdict on the way back from what a press opened (activate's last part): broken-back, focus-lost, back-focus."""
         self.errors(k, label)
         if status == "root":
             el["back_ok"] = None
@@ -2236,7 +2291,8 @@ class Walker:
                 el["back_ok"] = False
                 self.finding("focus-lost", k, label, f"after Back from {pk} nothing is focused")
             # the same control redrawn at another path (a row window that scrolled) is the opener (QA Almanac 1)
-            elif f["key"] != want and not self.js(f"window.inputWalk.isCur({json.dumps(want)})") and not self.same_item(iid):
+            elif f["key"] != want and not self.js(f"window.inputWalk.isCur({json.dumps(want)})") and not self.same_item(iid) \
+                    and not same_guide_cell(f["key"], want):
                 el["back_ok"] = False
                 self.finding("back-focus", k, label, f"after Back from {pk} focus is on '{f['label']}', not the control that opened it")
             else:
@@ -2445,12 +2501,13 @@ class Walker:
         if not c.get("again") and self.js(f"window.inputWalk.present({json.dumps(c['key'])})"):
             self.activate(k, here, dict(c, again=True))
 
-    def back_out(self, k, opened):
+    def back_out(self, k, opened, keep_play=False, fresh=False):
         """Back until the screen is `k` again with nothing open (a dialog, sheet or the on-screen keyboard on the same
-        route counts: keep pressing). 'ok' | 'root' (the home, where Back asks to exit) | 'fail'."""
+        route counts: keep pressing). 'ok' | 'root' (the home, where Back asks to exit) | 'fail'. keep_play: playback outside
+        the player is left for the caller to stop; fresh: `opened` is a level just opened in place (Back is pressed at least once)."""
         kk = opened
         # already there (a dialog pass closed the dialog itself): pressing Back now would leave the screen (QA 1)
-        if self.screen_key(self.screen()) == k:
+        if not fresh and self.screen_key(self.screen()) == k:
             return "ok", k
         # the player closed itself before Back (the route already left /video): nothing to go back from, no broken-back (QA Tide 1)
         if opened.split(" ")[0].startswith("/video") and not self.screen()["route"].startswith("/video"):
@@ -2481,7 +2538,8 @@ class Walker:
                 elif time.time() - since >= 0.4:
                     break
             kk = last
-            self.stop_play()
+            if not keep_play or self.screen()["route"].startswith("/video"):
+                self.stop_play()
             if kk == k:
                 self.back_at = time.time()
                 return "ok", kk
@@ -2744,7 +2802,10 @@ class Walker:
                 self.go_here(k)
 
     SEED_TYPES = {"Series": r"\b(shows|series)\b", "MusicAlbum": r"\balbums?\b", "MusicArtist": r"\bartists?\b",
-                  "Audio": r"\bsongs?\b", "Season": r"\bseasons?\b", "Episode": r"\bepisodes?\b"}
+                  "Audio": r"\bsongs?\b", "Season": r"\bseasons?\b", "Episode": r"\bepisodes?\b",
+                  # (QA Media Center B1, W-MC-2) the home strip's "All …" tiles share one kind
+                  "Movie": r"\bmovies?\b", "Book": r"\bbooks?\b", "Playlist": r"\bplaylists?\b", "Photo": r"\b(photos?|pictures?)\b",
+                  "BoxSet": r"\bcollections?\b"}
 
     # -------------------------------------------------------------- one screen
     def explore(self, k, limit):
@@ -2754,6 +2815,10 @@ class Walker:
         if not here["collected"]:
             self.collect(k, here)
         t0 = time.time()      # the 5-minute round-one cap counts presses, not the screen's walk (collect, its column and off-view tries)
+        # (QA Media Center B1, D48) a split pad gives a screen outside its region 90 s of presses past its seeds in round one (Settings and
+        # Live TV took about 25 and 12 of every pad's 60 minutes); xbox keeps 5 minutes on the home, whose full walk is its share
+        in_reg = self.in_region(k)
+        cap1 = 90 if self.region and not in_reg and not (k == self.root and self.family == "xbox") else 300
         jl = self.jump_lists(k)       # (QA Baseline 3, W6) the screen's jump lists: 3 letters are pressed a screen
         # the seeds first (the preferences menu), then the first of each kind, then the rest; again while activations show
         # more controls (the mouse: a category chosen shows its column)
@@ -2789,7 +2854,10 @@ class Walker:
             # (QA Almanac 2, W11) the settings view's page entries share one sig: each is a seed there
             # (QA Orbit 3, W-T) the item-type word may follow the comma ("Icefin Test Show, 2026 · 1 seasons" is a Series tile)
             # (QA Almanac 3, W9) a strip tab not pressed on any screen yet is a seed on the first shared screen: Guide too
-            return lab in names or head in names or lab == "search" or any(re.search(rx, lab) for rx in lack) \
+            # (QA Media Center B1, W-MC-2) a library's entry point: its name, or "All <library>" ("All Books", "All ›, Photos")
+            bare = re.sub(r"^all\W+", "", lab)
+            return lab in names or head in names or bare in names or re.sub(r"^all\W+", "", head) in names \
+                or lab == "search" or any(re.search(rx, lab) for rx in lack) \
                 or settings_entry(c, lab, head) \
                 or (shared.get(c["key"], 0) >= 3 and c["key"] not in self.strip_tried and not c.get("guide"))
         capped = False
@@ -2808,17 +2876,19 @@ class Walker:
                 if rk in (1, 2) and k != self.root and strip_item(c):
                     rk = 2.5
                 # (D48) a split pad run takes the controls into its own region first
-                if self.region and region_control(self.region, c):
-                    rk = min(rk, 0)
+                # (QA Media Center B1, W-MC-1) not a tab or pivot ("collections", "shows" are region words): it changes the grid in place
+                # before a poster is opened; those keep W1's place after the cards
+                if self.region and region_control(self.region, c) and (not strip_item(c) or in_reg):
+                    rk = min(rk, 0)     # (review) on a screen of its region (8BitDo's /livetv) its tabs keep the boost
                 ranked.append((rk, counts[u], c))
             ranked.sort(key=lambda t: (t[0], t[1]))
             for rk, n, c in ranked:
                 if self.late():
                     break
                 # (QA Baseline 3, cap) round one gives a screen 5 minutes (walk and presses) past its seeds; the rest waits for round two
-                if limit != INF and rk >= 2 and time.time() - t0 > 300:
+                if limit != INF and rk >= 2 and time.time() - t0 > cap1:
                     capped = True
-                    self.tr("screen", k, "round one: 5 minutes used; the rest waits for round two")
+                    self.tr("screen", k, f"round one: {cap1} s used; the rest waits for round two")
                     break
                 u = ukey(c)
                 if tried.get(u, 0) >= limit and not seed(c) and not pref_control(c):
@@ -2863,6 +2933,26 @@ class Walker:
             # the controls the mouse can use and this input never reached
             here["ctrl_count"] = len(self.ctrls.get(k, []))
 
+    def in_region(self, k):
+        """(D48) The screen is in the run's region. (QA Tide B1, W-TB2) For the details pad, also a library and its levels where the cards
+        of an item type it has not reached live (/tv > All shows for a Series)."""
+        if not self.region:
+            return False
+        if region_screen(self.region, k):
+            return True
+        if self.region != "details" or details_key(k):
+            return False
+        head = base(k).split(" > ")[0]
+        miss = [t for t in self.present.get("types", []) if not any(details_key(s) and f"[{t}]" in s for s in self.screens)]
+        tags = self.present.get("lib_tags") or {}
+        for t in miss:
+            if t not in LEADS:
+                continue
+            rx, kinds = LEADS[t]
+            if re.search(rx, head.split(" ")[0]) or any(f"[lib:{g}]" in head for kd in kinds for g in tags.get(kd, [])):
+                return True
+        return False
+
     # an item type reached only through another's details (a season through its series, a song through its album)
     PARENTS = {"Season": ("Series",), "Episode": ("Season", "Series"), "Audio": ("MusicAlbum",), "MusicArtist": ("MusicAlbum", "Audio")}
 
@@ -2881,8 +2971,16 @@ class Walker:
 
         def rank(k):
             b = base(k)
-            if self.region and b not in done and region_screen(self.region, k):
+            if self.region and b not in done and self.in_region(k):
                 return -1
+            if self.region:
+                # (QA Media Center B1, W-MC-3) a split pad: only its region ranks ahead; the required routes and libraries elsewhere are
+                # the other pads' (each pad had spent about 25 minutes on Settings and 12 on Live TV whatever its region)
+                # (review) a required route no region covers (search, now playing, the player) still ranks 1
+                head = b.split(" ")[0]
+                if any(n not in got and re.search(rx, head) for n, rx in PRIORITY_ROUTES) and not any(re.search(r[0], head) for r in REGIONS.values()):
+                    return 1
+                return 2
             if any(f"[{t}]" in b for t in want) and b not in done:
                 return 0
             if any(n not in got and re.search(rx, b.split(" ")[0]) for n, rx in PRIORITY_ROUTES):
