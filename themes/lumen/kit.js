@@ -175,9 +175,10 @@
     D.songLine = (host) => {
         const line = D.el('div', 'lm-song');
         line.hidden = true;
-        const label = D.el('button', 'lm-song-label');
+        const label = D.pointerFocus(D.el('button', 'lm-song-label'));  // (QA Lumen 1, from Mosaic)
         label.type = 'button';
-        label.addEventListener('click', () => { T.ctx.sound('select'); T.ctx.navigate('#/queue'); });
+        label.setAttribute('data-icefin-pointer-only', '');
+        label.addEventListener('click', () => { D.songFrom = D.entryKey(); T.ctx.sound('select'); T.ctx.navigate('#/queue'); });
         const bar = D.el('div', 'lm-song-bar');
         const fill = D.el('div', 'lm-song-fill');
         bar.append(fill);
@@ -220,6 +221,12 @@
         }, true);
     }
     ui.pointerFirst(true);  // hover moves focus on every screen (checklist 2.5)
+    // A control outside a screen's own rows takes focus from the pointer that moves over it, without becoming a stop
+    // for the arrows; content moving under a resting cursor never does (QA Lumen 1, from Mosaic).
+    D.pointerFocus = (b) => {
+        b.addEventListener('mousemove', (e) => { if ((e.movementX || e.movementY) && T.ctx.focused && T.ctx.focused() !== b) T.ctx.focus(b); });
+        return b;
+    };
     if (ui.keyboard) ui.keyboard.enable();  // the on-screen keyboard for every text field (checklist 1.12)
 
     // ---- hints (the Input board: page-aware, bottom left, the pad's own keys) ----
@@ -261,17 +268,17 @@
     // ---- the pointer's Back and Home (Decisions board): a quiet line at the top left, while the mouse moves ----
     D.pointerNav = (root, back, extra) => {
         const nav = D.el('div', 'lm-pnav');
-        const b = D.el('button', 'lm-pnav-btn');
+        const b = D.pointerFocus(D.el('button', 'lm-pnav-btn'));  // (QA Lumen 1, from Mosaic)
         b.type = 'button';
         b.append(D.svg('back'), document.createTextNode(' Back'));
         b.addEventListener('click', () => { T.ctx.sound('back'); if (back) back(); else history.back(); });
-        const h = D.el('button', 'lm-pnav-btn');
+        const h = D.pointerFocus(D.el('button', 'lm-pnav-btn'));
         h.type = 'button';
         h.append(D.svg('home'), document.createTextNode(' Home'));
         h.addEventListener('click', () => { T.ctx.sound('select'); T.ctx.navigate('#/home'); });
         nav.append(b, h);
         // what a pad has keys for and a mouse doesn't: the options (≡), Play on, Watch together, and a screen's own
-        const add = (icon, label, go) => { const x = D.el('button', 'lm-pnav-btn'); x.type = 'button'; x.append(D.svg(icon), document.createTextNode(` ${label}`)); x.setAttribute('aria-label', label); x.addEventListener('click', () => { T.ctx.sound('select'); go(); }); nav.append(x); return x; };
+        const add = (icon, label, go) => { const x = D.pointerFocus(D.el('button', 'lm-pnav-btn')); x.type = 'button'; x.append(D.svg(icon), document.createTextNode(` ${label}`)); x.setAttribute('aria-label', label); x.addEventListener('click', () => { T.ctx.sound('select'); go(); }); nav.append(x); return x; };
         // Options acts on the focused entry; where that has none, it says so (QA pre: it did nothing on Settings, Shows)
         add('reorder', 'Options', () => { if (!(T.handleAction && T.handleAction('menu')) && D.notice) D.notice('No options here: point at an item first', true); });
         add('cast', 'Play on', () => D.playOn && D.playOn('play', null));
@@ -289,6 +296,23 @@
     D.entryKey = () => { const e = window.navigation && navigation.currentEntry; return `${e ? e.key : ''} ${location.hash}`; };
     D.keep = (key, value) => { MEMO.delete(key); MEMO.set(key, value); if (MEMO.size > 300) MEMO.delete(MEMO.keys().next().value); };
     D.kept = (key) => MEMO.get(key) || null;
+    // Back to this history entry (QA Lumen 1, from Mosaic): the same entry key; without the Navigation API, a mount within
+    // 2 s of a popstate counts as Back
+    if (!window.icefinLumenPop) {
+        window.icefinLumenPop = true;
+        window.addEventListener('popstate', () => { window.icefinLumenPopAt = Date.now(); }, true);
+    }
+    D.isReturn = (key) => (window.navigation && navigation.currentEntry ? !!key && key === D.entryKey() : Date.now() - (window.icefinLumenPopAt || 0) < 2000);
+    // Back from the queue focuses the song line that opened it (QA Lumen 1, from Mosaic)
+    D.songBack = () => {
+        const k = D.songFrom;
+        if (!k || !D.isReturn(k)) return false;
+        D.songFrom = null;
+        const b = document.querySelector('#icefin-theme-root .lm-song-label');
+        if (!b || b.closest('[hidden]')) return false;
+        T.ctx.focus(b);
+        return true;
+    };
 
     // ---- the keyboard in desktop mode: Backspace and Escape go back where nothing else used them (as Media Center) ----
     const isText = (e) => !!e && ((e.tagName === 'INPUT' && /^(text|search|password|email|url|tel|number|)$/i.test(e.type || '')) || e.tagName === 'TEXTAREA' || e.isContentEditable);

@@ -254,6 +254,7 @@
             return false;
         },
         onBack() { if (H && H.C) return H.C.onAction('back'); return this.onAction('back', T.ctx); },
+        levelBack() { return !!(H && H.C && H.C.S.stack.length > 1 && H.C.back(false)); },  // the mouse's Back pops a level (QA Lumen 1, from Arcade)
         async mount(root) {
             const sub = D.params().get('lm');
             if (sub) {  // the home's own lists and Settings: the shared screens

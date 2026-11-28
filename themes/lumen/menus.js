@@ -193,8 +193,9 @@
 
     // ---- the collapsed sidebar: a small glass pill at the top left on every screen; it opens the sidebar ----
     D.mini = (root, label) => {
-        const b = ui.material(el('button', 'lm-mini'), 'bar');
+        const b = D.pointerFocus(ui.material(el('button', 'lm-mini'), 'bar'));  // the pointer's way: a pad opens the sidebar with Back (QA Lumen 1)
         b.type = 'button';
+        b.setAttribute('data-icefin-pointer-only', '');
         b.setAttribute('aria-label', 'Open the sidebar');
         b.append(D.svg('menu'), el('span', 'lm-mini-name', label || here() || 'IceFin Player'));
         b.addEventListener('click', () => { T.ctx.sound('select'); D.sidebar(); });

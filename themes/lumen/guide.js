@@ -61,7 +61,7 @@
     function screen() {
         return {
             onAction(action, ctx) {
-                if (!S || !S.ready) return false;
+                if (!S || (!S.ready && S.menu.indexOf(ctx.focused()) < 0)) return false;  // the tab strip answers while the channels load (QA Lumen 1, from Mosaic)
                 D.sawAction && D.sawAction(action);
                 const f = ctx.focused();
                 if (action === 'menu') { if (S.at && S.at.p && S.at.p.item && !S.at.p.gap && D.liveOptions) { D.liveOptions(S.at.p.item); return true; } return false; }
@@ -148,11 +148,12 @@
                     emptyLabel: 'No information',
                     onFocus(p, ch) { info(p, ch.ch); S.at = { p, ch }; if (!(D.panel && D.panel.isOpen())) D.hints(HINTS); D.screenHints = () => D.hints(HINTS); },
                     onSelect(p, ch) {
-                        if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) { stopPreview(); T.ctx.play({ ids: [ch.id], serverId: c.serverId() }); }
+                        if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) { S.cellBack = { id: ch.id, time: p.start }; stopPreview(); T.ctx.play({ ids: [ch.id], serverId: c.serverId() }); }  // Back from the player: this cell (QA Lumen 1, from Mosaic)
                         else if (D.liveOptions && p.item) D.liveOptions(p.item);
                         else location.hash = `#/details?id=${p.id}&serverId=${c.serverId()}`;
                     }
                 });
+                if (back && back.cell) { const row = S.channels.findIndex((x) => x.id === back.cell.id); if (row >= 0) S.guide.focus(row, Math.max(back.cell.time, Date.now())); }  // Back from the player: its cell (QA Lumen 1, from Mosaic)
                 // a time with nothing listed (a channel without guide data): OK on it now watches the channel, as
                 // it plays whatever the guide knows; a later one says there is nothing listed (QA pre: it did nothing)
                 S.guideEl.addEventListener('click', (ev) => {
@@ -164,7 +165,7 @@
                 });
             },
             unmount() {
-                if (S && S.entryKey && D.keep) { const mi = S.menu.indexOf(E.focused()); D.keep(`guide ${S.entryKey}`, mi >= 0 ? { menu: mi } : null); }
+                if (S && S.entryKey && D.keep) { const mi = S.menu.indexOf(E.focused()); D.keep(`guide ${S.entryKey}`, mi >= 0 ? { menu: mi } : (S.cellBack ? { cell: S.cellBack } : null)); }
                 D.screenHints = null;
                 D.hintsOff();
                 clearTimeout(previewTimer);
