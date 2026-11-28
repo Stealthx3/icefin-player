@@ -240,6 +240,19 @@ the theme. Lessons:
   SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT;
 - read the last lines of the app log of any run that ends early.
 
+**2026-11-28, evening.** Arcade 3, Harbor 3 and Lumen 2 walked on #247 with the split pads. Phase A ends for Arcade and
+Harbor. No crash and no stalled play in any of the 21 runs: #247 and the kit's photo/video queue fix held. Findings fell
+to 38, 12 and 13 to triage (the passes before: 104, 69 and 208). The real ones were a guide cell lost after a play
+(shared kit, Harbor and Mosaic), a Live TV tab lost after a background refresh (Lumen), and a settings rail jump that
+opened the on-screen keyboard (engine, into #250). Walker batch 4 passed its smoke at a walk boundary and went to every
+guest. Lessons:
+- run a pad smoke only at a walk boundary: uinput pads are system-wide with the same IDs, and batch 3's smoke ran beside
+  a walk's xbox shard;
+- run a new lab test on the old build before trusting its verdict on the new one: prefs_hub failed first on two faults of
+  its own (Home is a theme's own page; jellyfin-web draws no Display page without `?userId=`), and on #247 it failed
+  exactly where #250 fixes;
+- a `pkill -f` pattern inside an ssh command matches the ssh's own command line: send a script and run it.
+
 ## Metrics
 
 | Theme | Pass | Walk | Findings (theme + Steam run) | Notes |
@@ -262,6 +275,9 @@ the theme. Lessons:
 | Orbit | 2 | pass 2 | 51 + 7 to triage | the mouse 26 screens (pass 1: 12) |
 | Almanac | 2 | pass 2 | 111 + 23 | 99 + 23 to triage; 108 the walker's |
 | Baseline | 2 | pass 2 | 116 + 24 | 56 + 12 to triage; F1 held 136 of 136 |
+| Arcade | 3 | pass 3 (lab, split pads) | 34 + 4 | 12 to triage, none real; pads together 51 screens (pass 2: 48) |
+| Harbor | 3 | pass 3 (lab, split pads) | 56 + 5 | 12 to triage, 3 real (G1 kit, 2 engine in #250); pads together 48 (pass 2: 32) |
+| Lumen | 2 | pass 2 (lab, split pads) | 53 | 13 to triage, 4 real (T1, 2 engine in #250); pads together 61 (pass 1: 49) |
 
 Walk time: about 6 h a theme serially on the host (2026-11-16), about 85 min in parallel in the lab (D44), about
 45 min expected with the control reused (D47).
