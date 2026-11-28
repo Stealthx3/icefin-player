@@ -297,22 +297,28 @@ def main():
         act("right"); act("enter")
         check("keyboard: arrows move between keys, Enter types through input events",
               js("document.querySelector('.lab-input').value") == "qw" and js("window.labInputEvents") == 2 and start_key == "q", f"{start_key!r} value={js('document.querySelector(\'.lab-input\').value')!r}")
-        for _ in range(4):
-            act("down")
-        for _ in range(5):
-            act("left")
-        sk = okey()
+        # the keys by moving until the one wanted is focused: since #244 the arrows follow the keys' geometry, so a wide key
+        # (Shift) leads up to the letter over its middle, not a fixed column
+        def to_key(test, *dirs, limit=8):
+            for d in dirs:
+                for _ in range(limit):
+                    if test(okey()):
+                        return okey()
+                    act(d)
+            return okey()
+        sk = to_key(lambda k: k.startswith("⇧"), "down", "left")
         act("enter")
-        act("up"); act("enter")
-        check("keyboard: shift types one capital", sk.startswith("⇧") and js("document.querySelector('.lab-input').value") == "qwZ", f"{sk!r} {js('document.querySelector(\'.lab-input\').value')!r}")
+        act("up")
+        letter = okey()
+        act("enter")
+        check("keyboard: shift types one capital", sk.startswith("⇧") and len(letter) == 1 and letter.isalpha()
+              and js("document.querySelector('.lab-input').value") == "qw" + letter.upper(), f"{sk!r} then {letter!r}: {js('document.querySelector(\'.lab-input\').value')!r}")
         before = js("document.querySelector('.lab-input').value")
-        act("down")
-        for _ in range(3):
-            act("right")
-        bk = okey()
+        bk = to_key(lambda k: k == "⌫", "down", "right")
         act("enter")
         check("keyboard: backspace", bk == "⌫" and js("document.querySelector('.lab-input').value") == before[:-1], f"key={bk!r} {js('document.querySelector(\'.lab-input\').value')!r}")
-        act("left"); act("left"); act("enter")
+        to_key(lambda k: k == "&123", "left")
+        act("enter")
         check("keyboard: symbols layout", js("[...document.querySelectorAll('#icefin-osk [data-icefin-key]')].some(k => k.dataset.icefinKey === '@')"))
         act("back")
         check("keyboard: Back closes it and keeps the text", js("!document.getElementById('icefin-osk')") and js("document.querySelector('.lab-input').value") == before[:-1])
