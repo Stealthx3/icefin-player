@@ -1,7 +1,8 @@
 """prefs_hub.py — the engine's settings hub over jellyfin-web's preference pages, in the running app. Lab guests only.
 
-With a bundled theme on, opens Display, Playback, Subtitles and Home preferences one after another (quickly, as a pad
-walking the tabs does), and checks on each:
+With a bundled theme on, opens the preference pages the hub owns (T.ui.settings.prefsRoutes: Display, Playback,
+Subtitles, Controls; Home is the theme's own page where it has one) one after another, quickly as a pad walking the tabs
+does, and checks on each:
   - the hub took the page (data-icefin-prefs-ready names the route);
   - no script error from jellyfin-web's page code ("Cannot read properties of null", "Cannot set properties of null":
     the settings component queried a form moved out of its container, QA Tide B1 / Almanac B1 E1);
@@ -68,10 +69,13 @@ def main():
         js(f"new Promise(r => window.api.theme.setActiveTheme({json.dumps(a.theme)}, '', r))")
         time.sleep(4)
         js(ERRORS_JS)
-        routes = ["mypreferencesdisplay", "mypreferencesplayback", "mypreferencessubtitles", "mypreferenceshome"]
+        owned = js("(window.icefinTheme && window.icefinTheme.ui && window.icefinTheme.ui.settings && window.icefinTheme.ui.settings.prefsRoutes) || []") or []
+        routes = [r for r in ["mypreferencesdisplay", "mypreferencesplayback", "mypreferencessubtitles"] if "#/" + r in owned]
+        check("the hub owns Display, Playback and Subtitles", len(routes) == 3, json.dumps(owned))
         for r in routes:
             js("window.__ph.length = 0; true")
-            js(f"location.hash = '#/{r}'; true")
+            # with the user's id, as every menu links these pages: jellyfin-web draws no Display page without it, stock too
+            js(f"location.hash = '#/{r}?userId=' + window.ApiClient.getCurrentUserId(); true")
             try:
                 page.wait_for(f"document.documentElement.querySelector('[data-icefin-prefs-ready=\"{r}\"]') !== null", timeout=25)
                 ready = True
