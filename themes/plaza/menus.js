@@ -1017,7 +1017,7 @@
         shown(screen) { if (screen.rail) { const x = screen.sort(); screen.rail.hidden = !(x.id === 'name' && x.SortOrder === 'Ascending'); } }
     });
 
-    // Playlists (#/playlists): each as a square of its art with a count; the last cell makes a new one.
+    // Playlists (#/playlists): each as a square of its art with a count; the first cell makes a new one (D51).
     function newPlaylist(F, made) {
         const panel = el('div', 'pz-panel');
         const dim = el('div', 'pz-dim pz-on');
@@ -1067,8 +1067,12 @@
         const base = itemsQuery(withSort(s, q));
         return {
             shape: 'quilt', label: true,
-            // one more cell than the server has: "New playlist", at the end
-            fetch: async (start, limit) => { const r = await base(start, limit); const total = (r.total || 0) + 1; const items = r.items.slice(); if (start + items.length === total - 1 && items.length < limit) items.push({ Id: '', pzNew: true, Name: 'New playlist' }); return { items, total }; },
+            // one more cell than the server has: "New playlist", first, so one press reaches it however many playlists there are (D51)
+            fetch: async (start, limit) => {
+                if (start > 0) { const r = await base(start - 1, limit); return { items: r.items, total: (r.total || 0) + 1 }; }
+                const r = await base(0, Math.max(1, limit - 1));
+                return { items: [{ Id: '', pzNew: true, Name: 'New playlist' }].concat(r.items.slice(0, Math.max(0, limit - 1))), total: (r.total || 0) + 1 };
+            },
             art: (it) => (it.pzNew ? '' : P.posterArt(it, 400)), name: (it) => it.Name,
             decorate: (c, it) => { if (it.pzNew) c.classList.add('pz-cell-new'); else if (it.ChildCount != null) c.append(el('div', 'pz-count', String(it.ChildCount))); },
             focus: (it) => (it.pzNew ? 'New playlist' : `${it.Name} · ${it.ChildCount || 0} items`),
