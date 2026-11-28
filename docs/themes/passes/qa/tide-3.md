@@ -134,16 +134,31 @@ Last automated pass for Tide. What a person should look at on screen and listen 
 ## To recheck after the walker fixes
 
 Each is replayed in the lab on the build with theme commit 7af887c6; tick when it holds.
+Walked in phase B round 1 (`tide-b1.md`, 2026-11-28, second lab guest, main with #244, theme at 99c5d631).
 - [ ] T1: keys, #/livetv?td=guide, ▼ to channel 10, ▶ twice (a later programme), OK, Back: focus is on that programme of
       channel 10. A gap about a day ahead: OK, Back: the same gap. Log the guide's memory before OK and after Back.
+      B1: holds where walked (8BitDo played two channels from Channels and the guide, no back-focus finding on Live
+      TV). Missing: the later-programme and day-ahead gap replay, a person's check.
 - [ ] Coverage: pads and keys reach a season, a song and the four preference pages on #242's follow-up walker (with
       W-Q, W-R and W-T), and no screen is still queued at the end.
+      B1: holds across the four split pads (61 screens, pass 3: 35), not per pad. Missing: now playing, and every run
+      still ended with 13 to 22 screens queued (W-TB1, W-TB2; walker batch 4).
 - [ ] U1: the replay above, and a fix where it hangs.
-- [ ] U2, U3, U4: the replays above.
+      B1: not exercised, no run played a home video. Theme fix 906b7ec0 (a photo plays photos, a video plays alone)
+      removes the trigger; the replay is missing.
+- [x] U2: the settings hub's "Your profile and preferences" is reached by ▼. B1: every run reached
+      `/mypreferencesmenu?icefin=stock` through it.
+- [ ] U3: Item Details dead on the rail. B1: 4 findings (build before #247); fixed by #247 (merged). Missing: a walk on a
+      build with #247 showing it gone.
+- [ ] U4: `innerHTML` null on Subtitles to Playback. B1: upgraded to engine bug E1 (10 + 2 findings; the stock control has
+      none). Fix in PR #250 (not merged yet; a lab check is queued). Missing: the tab replay on a build with #250.
 - [ ] Optional polish: the panel's tabs carry `aria-selected`; the rail's current section carries `aria-current`.
+      B1: not walked.
 - [ ] The open rechecks carried from tide-2.md that need data or a person: the guide's current cell and Left from a long
       programme (data now present), the Watch together row (a group made by another user), the settings focus on return
       by pad (after U2), Favourite and Mark as watched keep focus (by hand), the overlay's focus look on "Play on" (by
       eye), a preference page's saved value after a tab press.
+      B1: not walked; all need a person (listed in `tide-b1.md`, For your review), the saved value after a tab press
+      is E1's check.
 
 Tide's third pass is done; its phase A walks are complete, and its review waits for the end of the automated walks.
