@@ -248,7 +248,7 @@
     }
 
     // ---- Play on and Watch together (PlayOn board): one panel, two sections ----
-    D.playOn = function playOn(tab, item, swap) {
+    D.playOn = function playOn(tab, item, swap, again) {
         const ctx = T.ctx;
         const spec = {
             title: 'Play on · Watch together', path: item ? item.Name : '', hints: [['OK', 'send'], ['L1 R1', 'switch'], ['Back', 'close']],
@@ -278,8 +278,13 @@
                     try { await ctx.setPlayTarget(t.id); D.panel.close(); D.notice(t.kind === 'this' ? 'Playing here' : `Plays on ${t.name}`); } catch (e) { fail(e); }
                 } });
                 body.append(D.sec('This device'), ...here.map(row), D.sec('On your network'));
-                if (!others.length) body.append(D.note('No other devices are on this server right now.'));
-                body.append(...others.map(row), D.row('Look again', { go: () => playOn('play', item, true) }));
+                // Look again says it looked, with the time (from QA Mosaic 3)
+                const at = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+                if (again) body.append(D.note(others.length ? `Looked again at ${at()}.` : `Looked again at ${at()}: no other devices are on this server.`));
+                else if (!others.length) body.append(D.note('No other devices are on this server right now.'));
+                const look = D.row('Look again', { go: () => playOn('play', item, true, true) });
+                body.append(...others.map(row), look);
+                if (again) T.ctx.focus(look);
             }
         };
         if (swap || !D.panel.isOpen()) D.panel.show(spec); else D.panel.push(spec);
