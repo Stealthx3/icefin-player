@@ -24,7 +24,7 @@
     };
     const shuffled = (list) => { const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
     async function shuffleOf(it) {
-        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : { ParentId: it.Id, Limit: 500 });
+        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : it.Type === 'PhotoAlbum' ? { ParentId: it.Id, MediaTypes: 'Photo', Limit: 500 } : { ParentId: it.Id, Limit: 500 });
         if (kids.length) T.ctx.play({ items: shuffled(kids) });
     }
     const streamLabel = (st) => st ? (st.DisplayTitle || [st.Language, st.Codec && st.Codec.toUpperCase(), st.ChannelLayout].filter(Boolean).join(' ')) : '';
@@ -68,7 +68,7 @@
             kids.forEach((k, n) => {
                 const e = D.entry(k, { inSeason: true });
                 if (it.Type === 'MusicAlbum') { e.name = `${k.IndexNumber || n + 1}. ${k.Name}`; e.sub = [(k.Artists || []).join(', ') !== it.AlbumArtist ? (k.Artists || []).join(', ') : '', k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''].filter(Boolean).join(' · '); e.shape = 'icon'; e.icon = 'song'; e.art = ''; }
-                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => { if (k.MediaType === 'Audio') D.notice(`Playing ${k.Name}`); T.ctx.play({ items: kids, startIndex: n }); };  // (QA Tide 1)
+                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => { if (k.MediaType === 'Audio') D.notice(`Playing ${k.Name}`); const q = k.Type === 'Photo' ? kids.filter((x) => x.Type === 'Photo') : kids; T.ctx.play({ items: q, startIndex: q.indexOf(k) }); };  // a photo plays the album's photos only (QA Tide B1, K-MIX: from Mosaic 3)  // (QA Tide 1)
                 e.menu = () => D.itemMenu(k, where);
                 out.push(e);
             });
