@@ -248,8 +248,8 @@
             return [...days.values()].map((g) => ({
                 name: g.date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }), sub: `${g.items.length} ${g.items.length === 1 ? 'item' : 'items'} · ▶ slideshow`,
                 art: D.artOf(g.items[0]), shape: 'square',
-                open: () => ({ title: g.date.toLocaleDateString(), icon: 'photos', load: async () => g.items.map((it) => Object.assign(D.entry(it), { go: () => T.ctx.play({ items: g.items, startIndex: g.items.indexOf(it) }) })) }),
-                play: () => T.ctx.play({ items: g.items })
+                open: () => ({ title: g.date.toLocaleDateString(), icon: 'photos', load: async () => g.items.map((it) => Object.assign(D.entry(it), { go: () => { const same = g.items.filter((x) => (x.MediaType === 'Photo') === (it.MediaType === 'Photo')); T.ctx.play({ items: same, startIndex: same.indexOf(it) }); } })) }),  // a photo plays the day's photos, a video alone (QA Orbit B1, K-MIX: from Mosaic 3)
+                play: () => { const ph = g.items.filter((x) => x.MediaType === 'Photo'); T.ctx.play({ items: ph.length ? ph : g.items }); }
             }));
         },
         empty: { icon: 'photos', title: 'No photos yet' }
