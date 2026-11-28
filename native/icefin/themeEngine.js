@@ -672,6 +672,9 @@
             if (handleAction(action)) { e.preventDefault(); e.stopImmediatePropagation(); }
             return;
         }
+        // The on-screen keyboard over jellyfin-web's page takes the keys while it is up: focus stays in its text field, so
+        // Escape and the arrows went to the page (Escape went back two pages with the keyboard still up; QA Media Center B1, E1)
+        if (!current && document.getElementById('icefin-osk') && handleAction(action)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
         if (!current) {
             const t0 = e.target;
             const typing = t0 && (t0.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t0.tagName));

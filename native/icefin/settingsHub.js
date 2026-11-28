@@ -73,6 +73,7 @@
 .icefin-settings .icefin-pp-host { overflow-y: auto; scrollbar-width: thin; padding: 2vh 2vw 6vh; box-sizing: border-box;
   border-radius: var(--icefin-shape-cardRadius, 0.6em); background: var(--icefin-color-surface); color: var(--icefin-color-text); }
 .icefin-settings .icefin-pp-host form { max-width: none !important; margin: 0 !important; }
+.icefin-settings .icefin-pp-host > .settingsContainer { padding: 0 !important; margin: 0 !important; }
 .icefin-settings .icefin-pp-host button[type=submit] { display: none !important; }
 .icefin-settings .icefin-pp-host select, .icefin-settings .icefin-pp-host input:not([type=checkbox]):not([type=radio]):not([type=range]), .icefin-settings .icefin-pp-host textarea {
   background-color: color-mix(in srgb, var(--icefin-color-surface) 82%, black) !important; color: var(--icefin-color-text) !important; }
@@ -152,7 +153,8 @@
                 b.addEventListener('click', () => {
                     f.scrollIntoView({ block: 'start' });
                     const first = [...f.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null);
-                    if (first) T.ctx.focus(first);
+                    // after the press: a section jump is no move onto a text field, so no keyboard opens (QA Arcade 3)
+                    if (first) setTimeout(() => T.ctx.focus(first), 0);
                 });
                 rail.append(b);
             });
@@ -295,9 +297,11 @@
             if (state.observer) state.observer.disconnect();
             state.observer = null;
             clearTimeout(state.save);
-            if (state.form && state.home && state.home.parent && state.home.parent.isConnected) state.home.parent.insertBefore(state.form, state.home.next && state.home.next.parentNode === state.home.parent ? state.home.next : null);
-            else if (state.form) state.form.remove();
+            const box = state.box || state.form;
+            if (box && state.home && state.home.parent && state.home.parent.isConnected) state.home.parent.insertBefore(box, state.home.next && state.home.next.parentNode === state.home.parent ? state.home.next : null);
+            else if (box) box.remove();
             state.form = null;
+            state.box = null;
         };
         return {
             onAction(action) {
@@ -379,8 +383,14 @@
                 if (!state.up) return;
                 if (!form) { host.append(el('p', 'icefin-s-note', 'This page is not available here.')); root.setAttribute('data-icefin-prefs-ready', '0'); return; }
                 state.form = form;
-                state.home = { parent: form.parentNode, next: form.nextSibling };
-                host.append(form);
+                // The page's settings component renders the form into its own .settingsContainer and fills it later with
+                // element.querySelector(): moving the form alone out of that container left those queries null (classList /
+                // innerHTML errors on Display, Playback, Subtitles in every QA walk, fields left at their defaults that a
+                // change would then save). The container moves with the form (QA Tide B1, Almanac B1: E1)
+                const box = form.closest('.settingsContainer') || form;
+                state.box = box;
+                state.home = { parent: box.parentNode, next: box.nextSibling };
+                host.append(box);
                 form.classList.add('icefin-pp-form');
                 form.querySelectorAll('select').forEach((sel) => { if (window.icefinDropdown) window.icefinDropdown(sel); });
                 // a change saves through the form's own submit, as jellyfin-web's Save button would
@@ -412,7 +422,9 @@
                             // has no wrapper of its own (QA Arcade 2, E1)
                             const first = [...sec.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c))
                                 || [...form.querySelectorAll(FOCUS)].find((c) => c.offsetParent !== null && !rail.contains(c) && (h.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
-                            if (first) T.ctx.focus(first);
+                            // after the press, out of the remote action: a section jump opens no keyboard on a text field there
+                            // (Display's Libraries starts on a number field, QA Arcade 3); OK on the field still opens it
+                            if (first) setTimeout(() => T.ctx.focus(first), 0);
                         });
                         rail.append(b);
                     });

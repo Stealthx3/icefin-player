@@ -881,7 +881,7 @@
         keys.className = 'icefin-osk-keys';
         panel.append(preview, keys);
         document.body.append(panel);
-        osk = { input, panel, keys, preview, layout: 'letters', shift: false, focused: null };
+        osk = { input, panel, keys, preview, layout: 'letters', shift: false, focused: null, route: location.hash.split('?')[0] };
         attr('data-icefin-osk', true);
         oskDraw(null);
         E.sound('navigate');
@@ -937,6 +937,9 @@
         }
         oskPreview();
     }
+    // a new route closes it: it stayed up over the next screens (QA Media Center B1, E1). Not a query change on the same
+    // route: jellyfin-web's search writes ?query= as it types
+    window.addEventListener('hashchange', () => { if (osk && location.hash.split('?')[0] !== osk.route) oskClose(); });
     function oskClose() {
         if (!osk) return;
         const input = osk.input;
