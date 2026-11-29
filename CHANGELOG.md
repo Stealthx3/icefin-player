@@ -4,6 +4,27 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+
+The first stable release. It includes everything since the second alpha, plus the fixes from the QA walks: every bundled theme was walked with keys, the mouse and four controller families in the virtual lab.
+
+### Known limitations
+- Real hardware hasn't been through a beta: HDR on TVs, AV receivers, physical controllers, Steam's Game Mode and Intel GPUs were checked only in the lab or with simulated hardware. `docs/BETA-CHECKLIST.md` lists what to try; please report what you find.
+- Some themes still show jellyfin-web's own pages, restyled, in places their interface doesn't cover, and the QA walks left focus and Back polish open in several themes.
+- 10-bit VA-API video on NVIDIA (through nvidia-vaapi-driver) decodes in copy mode. AMD and Intel are untested on real hardware.
+
+### Fixed (QA walks)
+- A crash in the interface sounds: two audio threads could read the sound mixer at once after an idle output closed.
+- Plays could stall after a home video in the themes that share the photo and video kit (Mosaic, Arcade, Harbor, Lumen): a photo now plays photos, and a video plays on its own.
+- The main menu's Quick access, Switch user and Exit opened the menu again instead of their own panel.
+- Display -> Item Details did nothing in the themed preference pages.
+- The themed preference pages show your saved values (the form kept its settings container, so jellyfin-web fills it).
+- The on-screen keyboard takes key presses instead of the page under it, and closes when you leave the screen; jumping to a settings section no longer opens it.
+- Arrow keys and pads skipped a grid's lower tiles when a focused tile grew past the gap.
+- The mouse's Back button closed a level in Orbit and Almanac instead of leaving the screen.
+- Watch together listed a group's people wrong in Tide, Orbit, Mosaic and Arcade.
+- Many per-theme fixes to focus, Back, the guide, notices and pickers, listed in each theme's pass notes (`docs/themes/passes/`).
+
 ### Removed
 - Spark, Marquee and Plum are left out of the built-in themes for now; they return in a later update. A device that used one of them shows the stock look until another theme is chosen.
 
@@ -107,6 +128,7 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1

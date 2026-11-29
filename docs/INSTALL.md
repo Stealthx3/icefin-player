@@ -3,20 +3,30 @@
 IceFin Player ships as a Flatpak (app ID `io.github.stealthx3.IcefinPlayer`) and runs on Linux, Wayland first. It
 installs alongside Flathub's Jellyfin Desktop: separate app ID, separate settings and data.
 
-> **Status, November 2026:** IceFin Player is in alpha. Install it from the test repository below, or download a bundle
-> from the [releases page](https://github.com/Stealthx3/icefin-player/releases) (the latest alpha, or the rolling
-> *Nightly* build of `main`). Signed `stable` and `nightly` repositories with one-click `.flatpakref`
-> files come later (PLAN 12.1).
+> **Status:** 1.0 is the first stable release. Install it from the `stable` channel below, or download the bundle from
+> the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0).
 
-## Install from the test repository
-The Icesuite test repository is a signed Flatpak remote with the current alpha and test builds of IceFin Player and the other
-Icesuite apps, served by GitHub Pages (<https://stealthx3.github.io/icesuite-test/>). `flatpak update` then keeps
-IceFin Player current.
+## Install from the IceSuite repository
+The IceSuite repository is a signed Flatpak remote served by GitHub Pages (<https://stealthx3.github.io/icesuite-test/>).
+It carries two channels of IceFin Player:
+- **`stable`**: releases only (1.0 and later). Recommended.
+- **`master`** (the default branch): a test build of every change on `main`, for testers.
+
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists icesuite-test https://stealthx3.github.io/icesuite-test/flatpak/icesuite-test.flatpakrepo
-flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer
+flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer//stable
 ```
+One step instead: `flatpak install --user https://stealthx3.github.io/icesuite-test/flatpak/io.github.stealthx3.IcefinPlayer-stable.flatpakref`
+(GNOME Software and KDE Discover open the `.flatpakref` too). `flatpak update` keeps it on its channel.
+
+**Already installed the test builds?** Move to `stable` (settings and sign-in stay):
+```bash
+flatpak uninstall --user io.github.stealthx3.IcefinPlayer
+flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer//stable
+```
+To stay on test builds instead: `flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer` (no branch).
+
 Added the old `icefin-test` remote (`icefin-flatpak-test`, before the repository moved)? Point it at the new address;
 the app, its settings and the trusted key stay:
 ```bash
@@ -24,7 +34,7 @@ flatpak remote-modify --user --url=https://stealthx3.github.io/icesuite-test/fla
 flatpak update --user
 ```
 A build installed from a bundle switches to the remote with
-`flatpak install --user --reinstall icesuite-test io.github.stealthx3.IcefinPlayer`; settings and sign-in stay.
+`flatpak install --user --reinstall icesuite-test io.github.stealthx3.IcefinPlayer//stable`; settings and sign-in stay.
 
 ## Install a bundle
 ```bash

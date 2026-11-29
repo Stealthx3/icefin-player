@@ -47,7 +47,7 @@
         const key = entryKey();
         if (!key || !L || !L.pivotItems) return;
         VIEW_OF.delete(key);
-        VIEW_OF.set(key, { k: L.pivotItems.findIndex((x) => x.classList.contains('on')), filter: L.filter, opts: L.opts, parentId: L.parentId });
+        VIEW_OF.set(key, { k: L.pivotItems.findIndex((x) => x.classList.contains('on')), filter: L.filter, opts: L.opts, parentId: L.parentId, up: L.up });
         if (VIEW_OF.size > 100) VIEW_OF.delete(VIEW_OF.keys().next().value);
     }
 
@@ -88,7 +88,7 @@
         t.addEventListener('click', () => {
             T.ctx.sound('select');
             if (group) { L.filter = { name: it.Name, key: L.pivot.group === 'studios' ? 'StudioIds' : 'GenreIds', id: it.Id }; reload(); return; }
-            if (it.Type === 'Folder' || it.Type === 'PhotoAlbum') { L.parentId = it.Id; reload(); return; }
+            if (it.Type === 'Folder' || it.Type === 'PhotoAlbum') { (L.up = L.up || []).push(L.parentId); L.parentId = it.Id; reload(); return; }  // (QA Media Center B1) a folder is a level for Back
             // a picture: the slide show of its folder from it (viewers.js lays it out). jellyfin-web builds the show from
             // the first item's ParentId, so the item carries it (Fields) and goes alone: without it the show is every
             // item on the server.
@@ -353,6 +353,7 @@
                         L.dir = items.indexOf(p) >= was ? 1 : -1;
                         L.pivot = spec;
                         L.filter = null;
+                        if (L.up && L.up.length) { L.parentId = L.up[0]; L.up = []; }  // (QA Media Center B1) a pivot leaves the folder
                         shiftPivot(pivot, p);
                         reload();
                     });
@@ -370,6 +371,7 @@
                     L.filter = kept.filter || null;
                     L.opts = kept.opts;
                     if (kept.parentId) L.parentId = kept.parentId;
+                    if (kept.up) L.up = kept.up.slice();  // (QA Media Center B1)
                 }
                 grid.dataset.group = L.pivot.group && !L.filter ? '1' : '';
                 crumb.textContent = L.filter ? `${L.filter.name} · ` : '';
@@ -406,8 +408,11 @@
             },
             onBack() {
                 if (L && L.filter) { L.filter = null; reload(); return true; }
+                if (L && L.up && L.up.length) { L.parentId = L.up.pop(); reload(); return true; }  // (QA Media Center B1) up a folder
                 return false;
             },
+            // the mouse's Back goes up a folder too (QA Media Center B1)
+            levelBack() { if (!(L && L.up && L.up.length)) return false; L.parentId = L.up.pop(); reload(); return true; },
             unmount() {
                 if (L) { if (L.io) L.io.disconnect(); L.chrome.stop(); }
                 L = null;

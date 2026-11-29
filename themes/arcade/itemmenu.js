@@ -33,6 +33,8 @@
                     const label = a.dialog && a.id !== 'delete' && a.id !== 'mediaInfo' ? `${a.label}…` : a.label;
                     body.append(D.row(label, { danger: a.danger, go: () => act(a, item, where, m) }));
                 }
+                // an episode's own page, from its series' list or anywhere its options open (QA Arcade 1, from Mosaic)
+                if (item.Type === 'Episode' && item.Id && !location.hash.includes(`id=${item.Id}`)) body.append(el('div', 'ac-rule'), D.row('Open its page', { icon: 'info', go: () => { D.panel.close(); D.details(item.Id); } }));
             }
         });
     }
@@ -246,7 +248,7 @@
     }
 
     // ---- Play on and Watch together (PlayOn board): one panel, two sections ----
-    D.playOn = function playOn(tab, item, swap) {
+    D.playOn = function playOn(tab, item, swap, again) {
         const ctx = T.ctx;
         const spec = {
             title: 'Play on · Watch together', path: item ? item.Name : '', hints: [['OK', 'send'], ['L1 R1', 'switch'], ['Back', 'close']],
@@ -255,14 +257,17 @@
                 if (tab === 'together') {
                     const cur = ctx.syncPlay && ctx.syncPlay.current();
                     if (cur) {
-                        body.append(D.sec('You are in'), D.row(cur.name, { on: true }), D.row('Leave the group', { go: async () => { try { await ctx.syncPlay.leave(); D.panel.close(); D.notice(`Left ${cur.name}`); } catch (e) { fail(e); } } }));
+                        // the group you are in is a line to read, not a control (QA pre: it took focus and OK did nothing)
+                        const inRow = D.row(cur.name, { on: true });
+                        for (const at of ['data-icefin-focus', 'tabindex', 'role']) inRow.removeAttribute(at);
+                        body.append(D.sec('You are in'), inRow, D.row('Leave the group', { go: async () => { try { await ctx.syncPlay.leave(); D.panel.close(); D.notice(`Left ${cur.name}`); } catch (e) { fail(e); } } }));
                         return;
                     }
                     body.append(D.sec('Groups on this server'));
                     let groups = [];
                     try { groups = await ctx.syncPlay.groups(); } catch (e) { groups = []; }
                     if (!groups.length) body.append(D.note('No groups yet.'));
-                    for (const g of groups) body.append(D.row(`Join ${g.name}`, { sub: (g.people || []).join(', '), value: `${(g.people || []).length} watching`, go: async () => { try { await ctx.syncPlay.join(g.id); D.panel.close(); D.notice(`Joined ${g.name}`); } catch (e) { fail(e); } } }));
+                    for (const g of groups) body.append(D.row(`Join ${g.name}`, { sub: (g.names || []).join(', '), value: `${g.people || 0} watching`, go: async () => { try { await ctx.syncPlay.join(g.id); D.panel.close(); D.notice(`Joined ${g.name}`); } catch (e) { fail(e); } } }));
                     body.append(D.row('New group', { icon: 'add', go: async () => { try { await ctx.syncPlay.create(''); D.panel.close(); D.notice('Group started'); } catch (e) { fail(e); } } }));
                     return;
                 }
@@ -273,8 +278,13 @@
                     try { await ctx.setPlayTarget(t.id); D.panel.close(); D.notice(t.kind === 'this' ? 'Playing here' : `Plays on ${t.name}`); } catch (e) { fail(e); }
                 } });
                 body.append(D.sec('This device'), ...here.map(row), D.sec('On your network'));
-                if (!others.length) body.append(D.note('No other devices are on this server right now.'));
-                body.append(...others.map(row), D.row('Look again', { go: () => playOn('play', item, true) }));
+                // Look again says it looked, with the time (from QA Mosaic 3)
+                const at = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+                if (again) body.append(D.note(others.length ? `Looked again at ${at()}.` : `Looked again at ${at()}: no other devices are on this server.`));
+                else if (!others.length) body.append(D.note('No other devices are on this server right now.'));
+                const look = D.row('Look again', { go: () => playOn('play', item, true, true) });
+                body.append(...others.map(row), look);
+                if (again) T.ctx.focus(look);
             }
         };
         if (swap || !D.panel.isOpen()) D.panel.show(spec); else D.panel.push(spec);

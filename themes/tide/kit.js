@@ -286,7 +286,7 @@
         nav.append(b, h);
         // what a pad has keys for and a mouse doesn't: the options (≡), Play on, Watch together, and a screen's own
         const add = (icon, label, go) => { const x = D.el('button', 'td-pnav-btn'); x.type = 'button'; x.append(D.svg(icon), document.createTextNode(` ${label}`)); x.setAttribute('aria-label', label); x.addEventListener('click', () => { T.ctx.sound('select'); go(); }); nav.append(x); return x; };
-        add('reorder', 'Options', () => { if (T.handleAction) T.handleAction('menu'); });
+        add('reorder', 'Options', () => { if (T.handleAction && !T.handleAction('menu')) D.notice('No options here', true); });  // nothing used it (QA Tide 1)
         add('cast', 'Play on', () => D.playOn && D.playOn('play', null));
         add('together', 'Watch together', () => D.playOn && D.playOn('together', null));
         for (const x of (extra || [])) add(x.icon || 'item', x.label, x.go);
@@ -307,6 +307,13 @@
     D.keys = (e) => {
         if (!T.active() || T.active().id !== 'tide' || window.icefinTide !== D) return;
         if (D.framedKeys && D.framedKeys(e)) return;  // the arrows on a framed jellyfin-web page (settings.js)
+        // Tab and Shift+Tab on a column screen step the column as ▼ and ▲ (only its focused entry is a focus target)
+        const C = D.currentColumn;
+        if (e.key === 'Tab' && C && C.S.alive && !isText(e.target) && !(D.panel && D.panel.isOpen()) && T.handleAction) {
+            e.preventDefault();
+            T.handleAction(e.shiftKey ? 'up' : 'down');
+            return;
+        }
         if (e.key !== 'Backspace' && e.key !== 'Escape') return;
         if ((e.key === 'Backspace' && isText(e.target)) || (D.panel && D.panel.isOpen())) return;
         if (document.documentElement.hasAttribute('data-icefin-dashboard') || /^#\/video\b/.test(location.hash)) return;
