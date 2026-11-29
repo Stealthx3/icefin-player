@@ -40,7 +40,8 @@
         inf.append(S.infoTitle, S.infoWhen, S.infoText, el('div', 'mc-note', 'OK tunes a programme on now, or opens one later; the record buttons are on its details.'));
         under.append(S.inset, inf);
         box.append(g, under);
-        S.guide = T.ui.guideGrid(g, {
+        const at = AT_OF.get(entryKey());  // (QA Media Center B1) read before the grid's first focus overwrites it
+        S.guide =T.ui.guideGrid(g, {
             channels: chans.map((ch) => ({ id: ch.Id, name: ch.Name, ch })),
             rows: 7, span: 120,
             async fetch(ids, a, b) {
@@ -55,12 +56,17 @@
                 cell.append(document.createTextNode(p.title));
             },
             emptyLabel: 'No information',
-            onFocus(p, ch) { programmeInfo(p, ch.ch); },
+            onFocus(p, ch) {
+                programmeInfo(p, ch.ch);
+                const k = entryKey();  // (QA Media Center B1) Back lands on this channel and time, not on a same-titled showing
+                if (k && !p.gap) AT_OF.set(k, { row: S.channels.findIndex((x) => x.Id === ch.id), time: p.start });
+            },
             onSelect(p, ch) {
                 if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) T.ctx.play({ ids: [ch.id], serverId: c.serverId() });
                 else if (!p.gap) M.details(p.id);
             }
         });
+        if (at && at.row >= 0) S.guide.focus(at.row, Math.max(at.time, Date.now() - 3 * 36e5));  // (QA Media Center B1)
     }
 
     async function channels(box) {
@@ -153,6 +159,7 @@
     // The tab shown on each history entry: Back from the player (or a programme's details) comes back to it, not to the
     // guide (QA 1: a channel played from Channels came back to the guide). A new visit is a new entry: the guide.
     const TAB_OF = new Map();
+    const AT_OF = new Map();  // (QA Media Center B1) the programme focused on each entry: channel row and start time
     const entryKey = () => (window.navigation && navigation.currentEntry ? navigation.currentEntry.key : '');
 
     window.icefinMediaCenter.register('#/livetv', {
