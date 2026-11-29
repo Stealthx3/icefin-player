@@ -4,12 +4,14 @@ Name=IceFin Player
 GenericName=Media Player
 Comment=Themeable Jellyfin client for the desktop and the living room
 Exec=icefin-player
-Icon=io.github.stealthx3.IcefinPlayer
+Icon=io.github.stealthx3.icefinplayer
 Terminal=false
 Type=Application
-StartupWMClass=io.github.stealthx3.IcefinPlayer
+StartupWMClass=io.github.stealthx3.icefinplayer
 Categories=AudioVideo;Video;Player;TV;
 Keywords=jellyfin;media;htpc;video;tv;
+# the app ID before 1.0 (D53): desktops and software centres follow the rename
+X-Flatpak-RenamedFrom=io.github.stealthx3.IcefinPlayer.desktop;
 
 Actions=DesktopF;DesktopW;TVF;TVW
 

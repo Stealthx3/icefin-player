@@ -3,7 +3,7 @@
   "guest": "lab-icefin-htpcsim",
   "cpus": "0,1",
   "nproc": 4,
-  "app": "flatpak:io.github.stealthx3.IcefinPlayer",
+  "app": "flatpak:io.github.stealthx3.icefinplayer",
   "runs": 2,
   "recorded": "2026-11-13 21:09"
  },

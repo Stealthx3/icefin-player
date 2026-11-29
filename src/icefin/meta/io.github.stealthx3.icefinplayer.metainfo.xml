@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.stealthx3.IcefinPlayer</id>
+  <id>io.github.stealthx3.icefinplayer</id>
   <name>IceFin Player</name>
   <summary>Themeable Jellyfin client for the desktop and the living room</summary>
   <developer id="io.github.stealthx3">
@@ -22,10 +22,14 @@
       by the Jellyfin project.
     </p>
   </description>
+  <!-- the app ID before 1.0 (D53) -->
+  <replaces>
+    <id>io.github.stealthx3.IcefinPlayer</id>
+  </replaces>
   <provides>
     <binary>icefin-player</binary>
   </provides>
-  <launchable type="desktop-id">io.github.stealthx3.IcefinPlayer.desktop</launchable>
+  <launchable type="desktop-id">io.github.stealthx3.icefinplayer.desktop</launchable>
   <categories>
     <category>AudioVideo</category>
     <category>Video</category>

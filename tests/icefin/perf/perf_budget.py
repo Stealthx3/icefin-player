@@ -51,7 +51,7 @@ def within(metric, got, budget):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--app", default="flatpak:io.github.stealthx3.IcefinPlayer")
+    ap.add_argument("--app", default="flatpak:io.github.stealthx3.icefinplayer")
     ap.add_argument("--server", default="jf12")
     ap.add_argument("--port", type=int, default=9253)
     ap.add_argument("--cpus", default="0,1", help="CPUs the app may use (taskset)")

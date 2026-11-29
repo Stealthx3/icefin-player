@@ -11,9 +11,9 @@ stopgap before PLAN 12.1's stable and nightly repositories.
 - `main`: the publisher (`tools/icesuite.py`), the app catalog (`catalog/icefin-player.json`), `config.json`, icons and
   the public key (`keys/icesuite-test.gpg`).
 - `gh-pages`: the generated site, replaced by **one parentless commit** on every publish, so build objects never pile up
-  in history. The Flatpak repository is `flatpak/repo/` (refs `app/io.github.stealthx3.IcefinPlayer/x86_64/master` and
+  in history. The Flatpak repository is `flatpak/repo/` (refs `app/io.github.stealthx3.icefinplayer/x86_64/master` and
   its `.Locale`, each commit and the summary signed), with `flatpak/icesuite-test.flatpakrepo` and
-  `flatpak/io.github.stealthx3.IcefinPlayer.flatpakref`.
+  `flatpak/io.github.stealthx3.icefinplayer.flatpakref`.
 
 ## Signing key
 "Icefin Player test repository", ed25519, fingerprint `532C A3B2 8FBA 72FC 9C9F 369C 1CD5 3BAD 4D48 EB54`, expires
@@ -47,5 +47,19 @@ tools/icesuite.py --site <folder> push
 `push` commits the site as one parentless commit and force-pushes `gh-pages` with a lease: if someone published since
 the `sync`, it refuses instead of overwriting their build (`sync --force`, publish again, push). Pages redeploys in about
 a minute, but clients can see the new build up to 10 minutes late (Pages' cache). Check from a host with
-`flatpak remote-info --user icefin-test io.github.stealthx3.IcefinPlayer` (or `icesuite-test`, the name new installs
+`flatpak remote-info --user icefin-test io.github.stealthx3.icefinplayer` (or `icesuite-test`, the name new installs
 use). The site must stay under 950 MB with no file of 100 MB or more; `check` warns first.
+
+## The app ID move (D53, 28 Nov)
+The app ID changed from `io.github.stealthx3.IcefinPlayer` to `io.github.stealthx3.icefinplayer`. Users of the old ID
+follow it through Flatpak's end-of-life rebase: after the first publish under the new ID, republish the old ID's last
+build with the rebase set (in the guest, on the site's repository, then `check` and push as usual):
+```bash
+flatpak build-commit-from --gpg-sign=<key> --gpg-homedir=$GNUPGHOME \
+  --end-of-life-rebase=io.github.stealthx3.IcefinPlayer=io.github.stealthx3.icefinplayer \
+  --src-repo=<site>/flatpak/repo <site>/flatpak/repo app/io.github.stealthx3.IcefinPlayer/x86_64/master
+flatpak build-update-repo --gpg-sign=<key> --gpg-homedir=$GNUPGHOME <site>/flatpak/repo
+```
+`flatpak update` then offers the new ID and renames `~/.var/app/<old>` to the new one, so settings stay. The desktop
+file's `X-Flatpak-RenamedFrom` and the metainfo's `<replaces>` let desktops and software centres follow. The old ref
+stays until every known install has moved (check one in the lab first).

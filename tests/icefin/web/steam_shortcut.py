@@ -28,7 +28,7 @@ from cdp import Page  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 PKG = os.path.join(REPO, "packaging", "steam")
-NAME, APP_ID = "IceFin Player", "io.github.stealthx3.IcefinPlayer"
+NAME, APP_ID = "IceFin Player", "io.github.stealthx3.icefinplayer"
 OTHER = {"appid": -1234567890, "AppName": "Another Game", "Exe": '"/usr/bin/another-game"', "StartDir": '"/usr/bin/"',
          "icon": "", "ShortcutPath": "", "LaunchOptions": "", "IsHidden": 0, "AllowDesktopConfig": 1, "AllowOverlay": 1,
          "OpenVR": 0, "Devkit": 0, "DevkitGameID": "", "DevkitOverrideAppID": 0, "LastPlayTime": 1763700000,
