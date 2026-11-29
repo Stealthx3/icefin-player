@@ -44,6 +44,12 @@
     <color type="primary" scheme_preference="dark">#06445e</color>
   </branding>
   <releases>
+    <release version="1.0.0" date="2026-11-29" type="stable">
+      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0</url>
+      <description>
+        <p>The first stable release: ten built-in themes, each with its own screens, player controls and preference pages; the Vulkan renderer with HDR output; HDMI audio passthrough with receiver detection; first-class controllers, inside and outside Steam; Add to Steam; in-app diagnostics. Tested in a virtual lab with simulated hardware; real hardware reports are welcome.</p>
+      </description>
+    </release>
     <release version="0.1.0~alpha.2" date="2026-11-12" type="development">
       <url>https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.2</url>
       <description>

@@ -9,7 +9,7 @@
 
 A themeable, HTPC-first Jellyfin client for Linux. IceFin Player is a fork of [Jellyfin Desktop](https://github.com/jellyfin/jellyfin-desktop) (v2.0.0). It adds a full theme engine, improves HDR output and HDMI audio passthrough, a new vulkan renderer layer, applies GPU acceleration to more places to provide for a smoother experience, provides in-app diagnostics of target hardware so you know what your system is capable of before configuring it, first-class controller support, and ships as a Flatpak.
 
-> **Status:** alpha ([v0.1.0-alpha.2](https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.2)). The features are in, tested in the virtual lab; real hardware hasn't been tried by testers yet, and some themes are still being finished. Expect rough edges. Track progress in [`docs/PLAN.md`](docs/PLAN.md).
+> **Status:** 1.0 ([v1.0.0](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0)), the first stable release. It was tested in a virtual lab with simulated hardware; real TVs, receivers and controllers haven't been through a beta yet, so expect rough edges and please report them. Known limitations are in the [changelog](CHANGELOG.md).
 
 ## What it will look like
 
@@ -125,7 +125,15 @@ Issues and pull requests are welcome. See [CONTRIBUTING](.github/CONTRIBUTING.md
 
 ## Installing
 
-Not available yet. Releases will ship as a Flatpak from a signed IceFin Player repository, with Flathub to follow after 1.0.
+IceFin Player ships as a Flatpak from the signed IceSuite repository. The `stable` channel gets releases only:
+
+```bash
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists icesuite-test https://stealthx3.github.io/icesuite-test/flatpak/icesuite-test.flatpakrepo
+flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer//stable
+```
+
+Or download the bundle from the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0). Test builds of `main` stay on the default branch of the same repository. Device approval, controllers, audio and the rest: [`docs/INSTALL.md`](docs/INSTALL.md). Flathub follows later.
 
 ### Adding IceFin Player to Steam
 
