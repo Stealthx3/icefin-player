@@ -25,8 +25,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 PKG = os.path.join(REPO, 'packaging', 'steam')
 HELPER = os.path.join(PKG, 'add_to_steam.py')
 CONFIG = os.path.join(PKG, 'steam-shortcut.json')
-MANIFEST = os.path.join(REPO, 'flatpak', 'io.github.stealthx3.IcefinPlayer.yml')
-APP_ID = 'io.github.stealthx3.IcefinPlayer'
+MANIFEST = os.path.join(REPO, 'flatpak', 'io.github.stealthx3.icefinplayer.yml')
+APP_ID = 'io.github.stealthx3.icefinplayer'
 NAME = 'IceFin Player'
 SIZES = {'capsule-600x900.png': (600, 900), 'header-920x430.png': (920, 430), 'hero-3840x1240.png': (3840, 1240),
          'logo-1280x720.png': (1280, 720), 'icon-256.png': (256, 256)}

@@ -1,7 +1,7 @@
 # Icefin branding (PLAN 1.3, SPEC "Fork, branding and upstream sync").
 # Included from CMakeModules/NameConfiguration.cmake (ICEFIN-HOOK) before Names.cpp is configured, so
 # the binary, data/cache/log directories and socket names all become icefin-player.
-set(ICEFIN_APP_ID io.github.stealthx3.IcefinPlayer)
+set(ICEFIN_APP_ID io.github.stealthx3.icefinplayer)
 set(ICEFIN_DISPLAY_NAME "IceFin Player")
 set(ICEFIN_ORG_DOMAIN stealthx3.github.io)
 set(ICEFIN_USER_AGENT_PRODUCT IcefinPlayer)

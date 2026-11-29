@@ -16,7 +16,7 @@ and Intel import p010 through Mesa; docs/BETA-CHECKLIST.md V1, V2).
 Usage (on the workstation, the lab's servers reached at the guest's address; nothing is built on the host):
   ICEFIN_SERVER_HOST=<lab ip> ICEFIN_JF_DIR=<dir with creds.json> \\
   ICEFIN_FLATPAK_ENV=LIBVA_DRIVER_NAME=nvidia,NVD_BACKEND=direct \\
-  python3 tests/icefin/web/vaapi_import.py --app flatpak:io.github.stealthx3.IcefinPlayer --qpa session
+  python3 tests/icefin/web/vaapi_import.py --app flatpak:io.github.stealthx3.icefinplayer --qpa session
 """
 import argparse, json, os, re, signal, subprocess, sys, tempfile, time
 

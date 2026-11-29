@@ -10,13 +10,13 @@
 Edits shortcuts.vdf only while Steam is NOT running (Steam rewrites the file on exit and would drop the change), and keeps a
 backup next to it (shortcuts.vdf.icefin-qa.bak, first one only) plus a record of what was done in
 ~/.local/share/icefin-walk/steam-shortcut.json. Only the entry named "IceFin Player (QA)" is ever touched.
-The shortcut runs: flatpak run --user [--filesystem=DIR:ro --env=ICEFIN_THEME_PATH=DIR] io.github.stealthx3.IcefinPlayer
+The shortcut runs: flatpak run --user [--filesystem=DIR:ro --env=ICEFIN_THEME_PATH=DIR] io.github.stealthx3.icefinplayer
 --remote-debugging-port=N. Start it with steam://rungameid/<rungameid> (Steam must be running then).
 """
 import argparse, json, os, re, shutil, struct, subprocess, sys, zlib
 
 NAME = "IceFin Player (QA)"
-APP = "io.github.stealthx3.IcefinPlayer"
+APP = "io.github.stealthx3.icefinplayer"
 STATE = os.path.expanduser("~/.local/share/icefin-walk/steam-shortcut.json")
 EXE = '"flatpak"'
 

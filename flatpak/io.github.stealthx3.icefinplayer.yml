@@ -2,8 +2,8 @@
 # Derived from Flathub's org.jellyfin.JellyfinDesktop manifest (github.com/flathub/org.jellyfin.JellyfinDesktop),
 # moved to the Icefin app ID and built from this checkout. MpvQt is built from the external/mpvqt submodule
 # (USE_STATIC_MPVQT). Patched mpv, Vulkan render API, libcec and SDL3 arrive in later phases (3, 5, 7).
-# Build (lab only): flatpak-builder --user --install-deps-from=flathub --force-clean ~/fp-build flatpak/io.github.stealthx3.IcefinPlayer.yml
-app-id: io.github.stealthx3.IcefinPlayer
+# Build (lab only): flatpak-builder --user --install-deps-from=flathub --force-clean ~/fp-build flatpak/io.github.stealthx3.icefinplayer.yml
+app-id: io.github.stealthx3.icefinplayer
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk

@@ -1,6 +1,6 @@
 # Installing IceFin Player
 
-IceFin Player ships as a Flatpak (app ID `io.github.stealthx3.IcefinPlayer`) and runs on Linux, Wayland first. It
+IceFin Player ships as a Flatpak (app ID `io.github.stealthx3.icefinplayer`) and runs on Linux, Wayland first. It
 installs alongside Flathub's Jellyfin Desktop: separate app ID, separate settings and data.
 
 > **Status, November 2026:** IceFin Player is in alpha. Install it from the test repository below, or download a bundle
@@ -15,7 +15,7 @@ IceFin Player current.
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists icesuite-test https://stealthx3.github.io/icesuite-test/flatpak/icesuite-test.flatpakrepo
-flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer
+flatpak install --user icesuite-test io.github.stealthx3.icefinplayer
 ```
 Added the old `icefin-test` remote (`icefin-flatpak-test`, before the repository moved)? Point it at the new address;
 the app, its settings and the trusted key stay:
@@ -24,12 +24,12 @@ flatpak remote-modify --user --url=https://stealthx3.github.io/icesuite-test/fla
 flatpak update --user
 ```
 A build installed from a bundle switches to the remote with
-`flatpak install --user --reinstall icesuite-test io.github.stealthx3.IcefinPlayer`; settings and sign-in stay.
+`flatpak install --user --reinstall icesuite-test io.github.stealthx3.icefinplayer`; settings and sign-in stay.
 
 ## Install a bundle
 ```bash
 flatpak install --user icefin-player.flatpak
-flatpak run io.github.stealthx3.IcefinPlayer
+flatpak run io.github.stealthx3.icefinplayer
 ```
 The KDE runtime it needs comes from Flathub; add Flathub first if you don't have it:
 ```bash
@@ -103,7 +103,7 @@ that can't be shown correctly (Dolby Vision 5 and 8) ask what to do.
 ## Themes
 Client Settings → Theme picks the look: Off (stock), Baseline, Media Center, or a theme you installed. Your choice is
 saved for your user on the server, so it follows you to other IceFin Player devices. To install a theme, put its folder in
-`~/.var/app/io.github.stealthx3.IcefinPlayer/data/icefin-player/themes/`. Installed themes can't run scripts until you
+`~/.var/app/io.github.stealthx3.icefinplayer/data/icefin-player/themes/`. Installed themes can't run scripts until you
 trust them, and their stylesheets can't reach the network (`docs/themes/PACKAGE.md`).
 
 ## Compatibility
