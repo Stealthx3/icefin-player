@@ -24,8 +24,8 @@
     };
     const shuffled = (list) => { const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
     async function shuffleOf(it) {
-        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : { ParentId: it.Id, Limit: 500 });
-        if (kids.length) T.ctx.play({ items: shuffled(kids) });
+        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : it.Type === 'PhotoAlbum' ? { ParentId: it.Id, MediaTypes: 'Photo', Limit: 500 } : { ParentId: it.Id, Limit: 500 });  // photos only (from QA Arcade 2, K-MIX)
+        if (kids.length) { D.notice(`Shuffling ${it.Name}`); T.ctx.play({ items: shuffled(kids) }); }  // says what started (QA Lumen 1, from Mosaic)
     }
     const streamLabel = (st) => st ? (st.DisplayTitle || [st.Language, st.Codec && st.Codec.toUpperCase(), st.ChannelLayout].filter(Boolean).join(' ')) : '';
 
@@ -54,9 +54,9 @@
             out.push(...eps);
         }
         if (it.Type === 'MusicAlbum' || it.Type === 'Playlist' || it.Type === 'BoxSet' || it.Type === 'PhotoAlbum' || it.Type === 'Folder' || it.Type === 'MusicArtist' || it.Type === 'MusicGenre') {
-            out.push({ name: 'Play all', icon: 'play', shape: 'icon', focusFirst: true, okLabel: 'play', go: () => T.ctx.play({ ids: [it.Id], serverId: D.sid() }) });
+            out.push({ name: 'Play all', icon: 'play', shape: 'icon', focusFirst: true, okLabel: 'play', go: () => { D.notice(`Playing ${it.Name}`); T.ctx.play({ ids: [it.Id], serverId: D.sid() }); } });
             out.push({ name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => shuffleOf(it) });
-            if (it.Type !== 'BoxSet' && it.Type !== 'PhotoAlbum' && it.Type !== 'Folder') out.push({ name: 'Instant mix', icon: 'mix', shape: 'icon', go: () => T.ctx.instantMix(it) });
+            if (it.Type !== 'BoxSet' && it.Type !== 'PhotoAlbum' && it.Type !== 'Folder') out.push({ name: 'Instant mix', icon: 'mix', shape: 'icon', go: () => { D.notice(`Instant mix from ${it.Name}`); T.ctx.instantMix(it); } });
         }
         if (it.Type === 'MusicAlbum' || it.Type === 'Playlist' || it.Type === 'BoxSet' || it.Type === 'PhotoAlbum' || it.Type === 'Folder') {
             const kids = await D.items(it.Type === 'MusicAlbum' ? { ParentId: it.Id, SortBy: 'ParentIndexNumber,IndexNumber,SortName', Recursive: true, IncludeItemTypes: 'Audio' }
@@ -66,8 +66,8 @@
                 const e = D.entry(k, { inSeason: true });
                 if (it.Type === 'MusicAlbum') { e.name = `${k.IndexNumber || n + 1}. ${k.Name}`; e.sub = [(k.Artists || []).join(', ') !== it.AlbumArtist ? (k.Artists || []).join(', ') : '', k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''].filter(Boolean).join(' · '); e.shape = 'icon'; e.icon = 'song'; e.art = ''; }
                 // a song is a row of its own (DetailsAlbum board): Play from here, its artist, its length
-                if (k.MediaType === 'Audio') { e.row = `${k.IndexNumber || n + 1} · ${k.Name}`; e.cellName = '▶ Play from here'; e.cellSub = k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''; e.okLabel = 'play from here'; }
-                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => T.ctx.play({ items: kids, startIndex: n });
+                if (k.MediaType === 'Audio') { e.row = `${k.IndexNumber || n + 1} · ${k.Name}`; e.cellName = '▶ Play from here'; e.songCard = true; e.cellSub = k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''; e.okLabel = 'play from here'; }
+                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => { if (k.MediaType === 'Audio') D.notice(`Playing ${k.Name}`); const q = k.Type === 'Photo' ? kids.filter((x) => x.Type === 'Photo') : kids; T.ctx.play({ items: q, startIndex: q.indexOf(k) }); };  // a photo plays the album's photos only (from QA Arcade 2, K-MIX)
                 e.menu = () => D.itemMenu(k, where);
                 out.push(e);
             });
@@ -186,6 +186,7 @@
     function rootLevel(S) {
         const it = S.item;
         return {
+            S,  // the state its entries act on (the item, the chosen version and tracks), for the way back (mount)
             title: it.Name, art: D.artOf(it, 300), round: it.Type === 'Person' || it.Type === 'MusicArtist', initials: (it.Type === 'Person' || it.Type === 'MusicArtist') && !(it.ImageTags || {}).Primary ? it.Name : null,
             icon: D.kindIcon(it.Type), count: false, details: true, pane: it,
             itemsLabel: { MusicAlbum: 'Songs', BoxSet: 'In this collection', Playlist: 'In this playlist', Season: 'Episodes', Folder: 'In this folder', PhotoAlbum: 'In this album', CollectionFolder: 'In this folder' }[it.Type] || 'More', poster: D.artOf(it, 300), headTitle: it.Name,
@@ -212,8 +213,29 @@
     D.register('#/details', {
         async mount(root) {
             const id = D.params().get('id');
-            const me = S = { item: null, C: null, root };
+            const key = `#/details?id=${id}`;
             root.setAttribute('data-lm-screen', 'details');
+            // Back to an item drawn before: it draws at once as it was (the version and tracks chosen, the entry that
+            // opened the next screen focused), and the item is read again behind it (QA pre: nothing had focus while
+            // the item loaded, and Back's focus waited on the server)
+            const saved = D.memory.get(key) && D.memory.get(key).uid === D.uid() ? D.memory.get(key) : null;
+            const was = saved && saved.stack && saved.stack[0] && saved.stack[0].S;
+            if (was && was.item && was.item.Id === id && !['TvChannel', 'Program'].includes(was.item.Type)) {
+                const me = S = was;
+                me.root = root;
+                D.flight = null;
+                me.C = D.columns(root, { root: rootLevel(me), name: 'details', key });
+                root.setAttribute('data-icefin-details-ready', '1');
+                fetchItem(id).then((it) => {
+                    if (S !== me || !it || !me.C) return;
+                    const sig = (x) => JSON.stringify([x.Name, x.UserData, x.ImageTags, x.ChildCount, x.RunTimeTicks]);
+                    const changed = sig(it) !== sig(me.item);
+                    me.item = it;
+                    if (changed && me.C.depth() === 1) me.C.replaceTop(rootLevel(me));
+                }, () => {});
+                return;
+            }
+            const me = S = { item: null, C: null, root };
             let it;
             try { it = await fetchItem(id); } catch (e) { it = null; }
             if (S !== me) return;
@@ -231,7 +253,8 @@
             S = null;
         },
         onAction(a) { return S && S.C ? S.C.onAction(a) : a === 'back' ? false : true; },
-        onBack() { return S && S.C ? S.C.onAction('back') : false; }
+        onBack() { return S && S.C ? S.C.onAction('back') : false; },
+        levelBack() { return !!(S && S.C && S.C.S && S.C.S.stack.length > 1 && S.C.back(false)); }  // the mouse's Back pops a level (QA Lumen 1, from Mosaic)
     });
     D.screenItem = () => (S && S.item) || null;
 })();
