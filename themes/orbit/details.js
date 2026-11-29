@@ -24,7 +24,8 @@
     };
     const shuffled = (list) => { const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
     async function shuffleOf(it) {
-        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : { ParentId: it.Id, Limit: 500 });
+        D.notice(`Shuffling ${it.Name}`);  // say it at once: a long fetch or a song already showing hides the start (QA Orbit 1)
+        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : it.Type === 'PhotoAlbum' ? { ParentId: it.Id, MediaTypes: 'Photo', Limit: 500 } : { ParentId: it.Id, Limit: 500 });
         if (kids.length) T.ctx.play({ items: shuffled(kids) });
     }
     const streamLabel = (st) => st ? (st.DisplayTitle || [st.Language, st.Codec && st.Codec.toUpperCase(), st.ChannelLayout].filter(Boolean).join(' ')) : '';
@@ -39,14 +40,15 @@
         const reading = it.Type === 'Book';
         if (playable) {
             if (pos) out.push({ name: reading ? 'Continue reading' : 'Resume', sub: `from ${D.clockTicks(pos)}${it.RunTimeTicks ? ` · ${D.left(it)}` : ''}`, progress: ud.PlayedPercentage / 100, icon: 'resume', shape: 'icon', okLabel: reading ? 'read' : 'resume', focusFirst: true, go: () => T.ctx.play(playOpts(S, { startPositionTicks: pos })) });
-            out.push({ name: pos ? (reading ? 'From the start' : 'Play from the start') : (reading ? 'Read' : 'Play'), icon: pos ? 'restart' : 'play', shape: 'icon', okLabel: 'play', focusFirst: !pos, go: () => T.ctx.play(playOpts(S, { startPositionTicks: 0 })) });
+            out.push({ name: pos ? (reading ? 'From the start' : 'Play from the start') : (reading ? 'Read' : 'Play'), icon: pos ? 'restart' : 'play', shape: 'icon', okLabel: 'play', focusFirst: !pos, go: () => { if (it.MediaType === 'Audio') D.notice(`Playing ${it.Name}`); T.ctx.play(playOpts(S, { startPositionTicks: 0 })); } });  // a song's Play says so (QA Orbit 3)
         }
         if (it.Type === 'Series') {
             let nu = null;
             try { const r = await Promise.resolve(c().getNextUpEpisodes({ UserId: uid(), SeriesId: it.Id, Limit: 1, Fields: D.FIELDS })); nu = r && r.Items && r.Items[0]; } catch (e) { nu = null; }
             if (nu) out.push(Object.assign(D.entry(nu, { resume: true }), { name: `Next up: S${nu.ParentIndexNumber} · E${nu.IndexNumber}`, sub: nu.Name, okLabel: 'play', focusFirst: true, go: () => D.playItem(nu, true) }));
             const seasons = await D.items({ ParentId: it.Id, IncludeItemTypes: 'Season', SortBy: 'SortName', Recursive: false });
-            for (const s of seasons) out.push(Object.assign(D.entry(s), { asRow: true, open: () => seasonLevel(s, nu) }));
+            for (const s of seasons) out.push(Object.assign(D.entry(s), { asRow: true, open: () => seasonLevel(s, nu),
+                menu: (C) => D.itemMenu(s, { column: C, details: () => D.details(s.Id) }) }));  // ≡ gives the season's own details (QA Orbit 2)
             out.push({ name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => shuffleOf(it) });
         }
         if (it.Type === 'Season') {
@@ -54,9 +56,9 @@
             out.push(...eps);
         }
         if (it.Type === 'MusicAlbum' || it.Type === 'Playlist' || it.Type === 'BoxSet' || it.Type === 'PhotoAlbum' || it.Type === 'Folder' || it.Type === 'MusicArtist' || it.Type === 'MusicGenre') {
-            out.push({ name: 'Play all', icon: 'play', shape: 'icon', focusFirst: true, okLabel: 'play', go: () => T.ctx.play({ ids: [it.Id], serverId: D.sid() }) });
+            out.push({ name: 'Play all', icon: 'play', shape: 'icon', focusFirst: true, okLabel: 'play', go: () => { D.notice(`Playing ${it.Name}`); T.ctx.play({ ids: [it.Id], serverId: D.sid() }); } });  // (QA Orbit 1)
             out.push({ name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => shuffleOf(it) });
-            if (it.Type !== 'BoxSet' && it.Type !== 'PhotoAlbum' && it.Type !== 'Folder') out.push({ name: 'Instant mix', icon: 'mix', shape: 'icon', go: () => T.ctx.instantMix(it) });
+            if (it.Type !== 'BoxSet' && it.Type !== 'PhotoAlbum' && it.Type !== 'Folder') out.push({ name: 'Instant mix', icon: 'mix', shape: 'icon', go: () => { D.notice(`Instant mix from ${it.Name}`); T.ctx.instantMix(it); } });  // (QA Orbit 1)
         }
         if (it.Type === 'MusicAlbum' || it.Type === 'Playlist' || it.Type === 'BoxSet' || it.Type === 'PhotoAlbum' || it.Type === 'Folder') {
             const kids = await D.items(it.Type === 'MusicAlbum' ? { ParentId: it.Id, SortBy: 'ParentIndexNumber,IndexNumber,SortName', Recursive: true, IncludeItemTypes: 'Audio' }
@@ -67,14 +69,14 @@
                 if (it.Type === 'MusicAlbum') { e.name = `${k.IndexNumber || n + 1}. ${k.Name}`; e.sub = [(k.Artists || []).join(', ') !== it.AlbumArtist ? (k.Artists || []).join(', ') : '', k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''].filter(Boolean).join(' · '); e.shape = 'icon'; e.icon = 'song'; e.art = ''; }
                 // a song is a row of its own (DetailsAlbum board): Play from here, its artist, its length
                 if (k.MediaType === 'Audio') { e.row = `${k.IndexNumber || n + 1} · ${k.Name}`; e.cellName = '▶ Play from here'; e.cellSub = k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''; e.okLabel = 'play from here'; }
-                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => T.ctx.play({ items: kids, startIndex: n });
+                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => { if (k.MediaType === 'Audio') D.notice(`Playing ${k.Name}`); const q = k.Type === 'Photo' ? kids.filter((x) => x.Type === 'Photo') : kids; T.ctx.play({ items: q, startIndex: q.indexOf(k) }); };  // a photo plays the album's photos only (QA Orbit B1, K-MIX: from Mosaic 3)  // (QA Orbit 1)
                 e.menu = () => D.itemMenu(k, where);
                 out.push(e);
             });
         }
         if (it.Type === 'MusicArtist') {
             out.push({ name: 'Albums', icon: 'album', shape: 'icon', open: () => D.listLevel('Albums', 'album', { ArtistIds: it.Id, IncludeItemTypes: 'MusicAlbum', SortBy: 'ProductionYear,SortName', SortOrder: 'Descending' }) });
-            out.push({ name: 'Songs', icon: 'song', shape: 'icon', open: () => D.listLevel('Songs', 'song', { ArtistIds: it.Id, IncludeItemTypes: 'Audio' }, { head: D.playAllHead() }) });
+            out.push({ name: 'Songs', icon: 'song', shape: 'icon', open: () => D.listLevel('Songs', 'song', { ArtistIds: it.Id, IncludeItemTypes: 'Audio' }, { head: D.playAllHead(null, it.Name) }) });
             out.push({ name: 'Appears on', icon: 'album', shape: 'icon', open: () => D.listLevel('Appears on', 'album', { ContributingArtistIds: it.Id, IncludeItemTypes: 'MusicAlbum', ExcludeItemIds: it.Id }) });
         }
         if (it.Type === 'Person') {
@@ -157,7 +159,8 @@
         if (first < 0) first = list.findIndex((e) => !(e.UserData || {}).Played);
         return list.map((ep, k) => Object.assign(D.entry(ep, { inSeason: true }), {
             name: `${ep.IndexNumber != null ? `${ep.IndexNumber} · ` : ''}${ep.Name}`, focusFirst: k === Math.max(0, first), okLabel: 'play',
-            go: () => D.playItem(ep, true), open: null, details: () => D.details(ep.Id)
+            go: () => D.playItem(ep, true), open: null, details: () => D.details(ep.Id),
+            menu: (C) => D.itemMenu(ep, { column: C, details: () => D.details(ep.Id) })  // ≡ gives the episode's own details (QA Orbit 2)
         }));
     }
     const seasonLevel = (s, nu) => ({ title: s.Name, icon: 'episodes', art: D.artOf(s), load: () => episodes(s, nu && nu.SeasonId === s.Id ? nu.Id : null) });
@@ -231,7 +234,8 @@
             S = null;
         },
         onAction(a) { return S && S.C ? S.C.onAction(a) : a === 'back' ? false : true; },
-        onBack() { return S && S.C ? S.C.onAction('back') : false; }
+        onBack() { return S && S.C ? S.C.onAction('back') : false; },
+        levelBack() { return !!(S && S.C) && S.C.back(false); }  // the mouse's Back pops a level (QA Orbit 3)
     });
     D.screenItem = () => (S && S.item) || null;
 })();
