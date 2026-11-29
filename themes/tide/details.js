@@ -24,7 +24,7 @@
     };
     const shuffled = (list) => { const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
     async function shuffleOf(it) {
-        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : { ParentId: it.Id, Limit: 500 });
+        const kids = await D.items(it.Type === 'MusicArtist' ? { ArtistIds: it.Id, IncludeItemTypes: 'Audio', Limit: 500 } : it.Type === 'Series' ? { ParentId: it.Id, IncludeItemTypes: 'Episode', Limit: 2000 } : it.Type === 'PhotoAlbum' ? { ParentId: it.Id, MediaTypes: 'Photo', Limit: 500 } : { ParentId: it.Id, Limit: 500 });
         if (kids.length) T.ctx.play({ items: shuffled(kids) });
     }
     const streamLabel = (st) => st ? (st.DisplayTitle || [st.Language, st.Codec && st.Codec.toUpperCase(), st.ChannelLayout].filter(Boolean).join(' ')) : '';
@@ -54,9 +54,12 @@
             out.push(...eps);
         }
         if (it.Type === 'MusicAlbum' || it.Type === 'Playlist' || it.Type === 'BoxSet' || it.Type === 'PhotoAlbum' || it.Type === 'Folder' || it.Type === 'MusicArtist' || it.Type === 'MusicGenre') {
-            out.push({ name: 'Play all', icon: 'play', shape: 'icon', focusFirst: true, okLabel: 'play', go: () => T.ctx.play({ ids: [it.Id], serverId: D.sid() }) });
-            out.push({ name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => shuffleOf(it) });
-            if (it.Type !== 'BoxSet' && it.Type !== 'PhotoAlbum' && it.Type !== 'Folder') out.push({ name: 'Instant mix', icon: 'mix', shape: 'icon', go: () => T.ctx.instantMix(it) });
+            // a notice on music presses, as Media Center (QA Tide 1); videos open the player anyway
+            const music = it.Type === 'MusicAlbum' || it.Type === 'MusicArtist' || it.Type === 'MusicGenre' || (it.Type === 'Playlist' && it.MediaType === 'Audio');
+            const say = (text) => { if (music) D.notice(text); };
+            out.push({ name: 'Play all', icon: 'play', shape: 'icon', focusFirst: true, okLabel: 'play', go: () => { say(`Playing ${it.Name}`); T.ctx.play({ ids: [it.Id], serverId: D.sid() }); } });
+            out.push({ name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => { say(`Shuffling ${it.Name}`); return shuffleOf(it); } });
+            if (it.Type !== 'BoxSet' && it.Type !== 'PhotoAlbum' && it.Type !== 'Folder') out.push({ name: 'Instant mix', icon: 'mix', shape: 'icon', go: () => { say(`Instant mix from ${it.Name}`); return T.ctx.instantMix(it); } });
         }
         if (it.Type === 'MusicAlbum' || it.Type === 'Playlist' || it.Type === 'BoxSet' || it.Type === 'PhotoAlbum' || it.Type === 'Folder') {
             const kids = await D.items(it.Type === 'MusicAlbum' ? { ParentId: it.Id, SortBy: 'ParentIndexNumber,IndexNumber,SortName', Recursive: true, IncludeItemTypes: 'Audio' }
@@ -65,7 +68,7 @@
             kids.forEach((k, n) => {
                 const e = D.entry(k, { inSeason: true });
                 if (it.Type === 'MusicAlbum') { e.name = `${k.IndexNumber || n + 1}. ${k.Name}`; e.sub = [(k.Artists || []).join(', ') !== it.AlbumArtist ? (k.Artists || []).join(', ') : '', k.RunTimeTicks ? D.clockTicks(k.RunTimeTicks) : ''].filter(Boolean).join(' · '); e.shape = 'icon'; e.icon = 'song'; e.art = ''; }
-                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => T.ctx.play({ items: kids, startIndex: n });
+                if (k.MediaType === 'Audio' || k.Type === 'Photo') e.go = () => { if (k.MediaType === 'Audio') D.notice(`Playing ${k.Name}`); const q = k.Type === 'Photo' ? kids.filter((x) => x.Type === 'Photo') : kids; T.ctx.play({ items: q, startIndex: q.indexOf(k) }); };  // a photo plays the album's photos only (QA Tide B1, K-MIX: from Mosaic 3)  // (QA Tide 1)
                 e.menu = () => D.itemMenu(k, where);
                 out.push(e);
             });
@@ -234,6 +237,7 @@
                 const ghost = el('div', 'td-e-thumb has-art');
                 ghost.style.backgroundImage = flight.art;
                 Object.assign(ghost.style, { position: 'fixed', left: `${flight.rect.left}px`, top: `${flight.rect.top}px`, width: `${flight.rect.width}px`, height: `${flight.rect.height}px`, transform: 'none' });
+                ghost.setAttribute('data-icefin-layer', '');  // over Tide's screens (the engine hides the rest of <body>)
                 document.body.append(ghost);
                 slot.style.opacity = '0';
                 D.fly(ghost, slot.getBoundingClientRect(), 360, () => { ghost.remove(); slot.style.opacity = ''; });
@@ -249,7 +253,8 @@
             S = null;
         },
         onAction(a) { return S && S.C ? S.C.onAction(a) : a === 'back' ? false : true; },
-        onBack() { return S && S.C ? S.C.onAction('back') : false; }
+        onBack() { return S && S.C ? S.C.onAction('back') : false; },
+        levelBack() { return !!(S && S.C && S.C.back(false)); }  // the mouse's Back pops a column (QA Tide 1)
     });
     D.screenItem = () => (S && S.item) || null;
 })();
