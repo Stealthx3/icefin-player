@@ -11,7 +11,7 @@ namespace Icefin::Gpu
 // mpv "hwdec" value for a hardwareDecoding setting value (unknown values -> auto-safe). Auto takes the copy path
 // (auto-copy-safe) wherever zero-copy frames are known to show a blank picture with sound, and logs why:
 //  - an NVIDIA GPU while Qt Quick runs on OpenGL: NVDEC's zero-copy CUDA frames reach mpv's OpenGL renderer as a
-//    blank picture there (RTX 4090, Plasma Wayland, Flatpak, 2026-11-09);
+//    blank picture there (NVIDIA workstation, Plasma Wayland, Flatpak, 2026-11-09);
 //  - Qt's OpenGL on GLX (xcb, so X11 and Gamescope's XWayland): mpv's VA-API interop needs EGL; without it AMD showed a
 //    black picture with sound in Gamescope. applyGlEnv() asks for EGL; this covers EGL failing or the user's xcb_glx.
 // An explicit decoder choice (VA-API, NVDEC, Vulkan) is kept.
@@ -29,10 +29,10 @@ QString glIntegration();
 // mpv "gpu-hwdec-interop" value for the render context (set before it's created). An explicit VA-API choice loads
 // the VA-API interop up front without probing, as mpv's --gpu-hwdec-interop=vaapi does: the probing load-all (Auto)
 // skips a driver mpv thinks emulated, such as nvidia-vaapi-driver, so a user who picks VA-API on NVIDIA got
-// software decoding (RTX 4090, Flatpak, 2026-11-11). Everything else stays "auto" (load all, probing).
+// software decoding (NVIDIA workstation, Flatpak, 2026-11-11). Everything else stays "auto" (load all, probing).
 QString interopFor(const QString& setting);
 // A hardwareDecoding change made while a video plays waits for the next load: switching mpv's decoder under the
-// running render path left the picture white (RTX 4090, OpenGL, 2026-11-09). PlayerComponent::queueMedia opens a
+// running render path left the picture white (NVIDIA workstation, OpenGL, 2026-11-09). PlayerComponent::queueMedia opens a
 // HwdecLoadScope around its settings refresh, so a load always applies the setting.
 struct HwdecLoadScope
 {

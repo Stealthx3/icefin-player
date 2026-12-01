@@ -34,7 +34,7 @@ struct DisplayInfo
 
 // Classify an output description from wp_color_manager_v1. HDR when the transfer function is PQ or HLG, or when the
 // output has luminance headroom over its reference white (max at least 1.5x reference): KWin describes an HDR output
-// as gamma22 / bt2020 with max 800, reference 200 (RTX 4090 ultrawide, 2026-11-09), and an SDR one as max = reference.
+// as gamma22 / bt2020 with max 800, reference 200 (the workstation's NVIDIA GPU and monitor, 2026-11-09), and an SDR one as max = reference.
 DisplayInfo::Hdr hdrForTransfer(const QString& tf, int maxLuminance = -1, int referenceLuminance = -1);
 
 // What the window's surface says it holds (5.5).

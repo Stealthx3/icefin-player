@@ -34,7 +34,7 @@ Wayland, with the transparency the single-surface design needs.
 (DMA-BUF into Vulkan). Re-run this spike on AMD, Intel and NVIDIA in the hardware lab (1.10 (HTPC tier)) before Phase 5 ships;
 a failure there is driver-specific and is handled by the OpenGL fallback (SPEC routing table), not a design no-go.
 
-**On the GPU (HTPC, 2026-11-09).** AMD RX 9070 XT, RADV (Flatpak Mesa 26.2.5), run inside Icefin's installed Flatpak
+**On the GPU (HTPC, 2026-11-09).** AMD GPU, RADV (Flatpak Mesa 26.2.5), run inside Icefin's installed Flatpak
 (`flatpak run --command=…`, the app's own Qt 6.11.3 and WebEngine), page rendered and transparent over QML on all four:
 
 | Session | QPA | Vulkan | OpenGL |
@@ -158,7 +158,7 @@ has `VkLayer_FROG_gamescope_wsi` in `/usr/share/vulkan/implicit_layer.d`, but a 
 then the spike runs unattended in game mode. The SPEC's install guide should list the extension for Steam Deck /
 Bazzite users either way.
 
-_2026-11-09 (the user's workstation, RTX 4090; details under 2.8)._ The HDR part ran in a nested Gamescope 3.16 with
+_2026-11-09 (the user's workstation, NVIDIA; details under 2.8)._ The HDR part ran in a nested Gamescope 3.16 with
 `--hdr-enabled` and Flathub's `VulkanLayer.gamescope` 3.16.31 installed: inside Icefin's Flatpak, with
 `ENABLE_GAMESCOPE_WSI=1`, the WSI layer offers `HDR10_ST2084` on 10-bit formats and Qt Quick gets an HDR10 swapchain;
 without the layer it falls back to SDR. Steam's game-mode UI in the same nested Gamescope launched Icefin as a non-Steam
@@ -217,7 +217,7 @@ kernel for `/dev/uinput`.
 
 _2026-11-09 · `src/icefin/spikes/2.8-nvidia-hdr/` (`build.sh` builds `vkcolorspaces` (2.3), `vkcs_xcb`, `cmprobe` (2.3)
 and `qtswapchain` against the Flatpak SDK in the lab guest; `run.sh` and `run-gamescope.sh` run them inside Icefin's
-installed Flatpak) · the user's workstation: RTX 4090, NVIDIA 595.99.02 (Flatpak `GL.nvidia-595-99-02`), KWin 6.6.6
+installed Flatpak) · the workstation (NVIDIA, proprietary driver, its Flatpak GL extension), KWin 6.6.6
 Wayland on Ubuntu 26.04, HDR on for an ultrawide (BT.2020, 800 nits, reference white 200); Gamescope 3.16.20 nested on
 that desktop with `--hdr-enabled`, Flathub's `VulkanLayer.gamescope` 3.16.31_
 
