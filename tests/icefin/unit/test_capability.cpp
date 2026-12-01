@@ -123,6 +123,10 @@ private Q_SLOTS:
     sdr.hdrOutput = false;
     QCOMPARE(rendererSummary(snapshot(sdr)), QString("Vulkan (compositor, SDR output)"));
     QCOMPARE(rendererSummary(snapshot(openGl())), QString("OpenGL (fallback)"));
+    Inputs glx = openGl();
+    glx.gl = "glx";
+    QCOMPARE(rendererSummary(snapshot(glx)), QString("OpenGL (fallback, GLX: hardware frames copied)"));
+    QCOMPARE(snapshot(glx).value("renderer").toMap().value("gl").toString(), QString("glx"));
     Inputs failed = openGl();
     failed.vulkanFallback = "no device";
     QCOMPARE(rendererSummary(snapshot(failed)), QString("OpenGL (fallback: Vulkan failed: no device)"));
