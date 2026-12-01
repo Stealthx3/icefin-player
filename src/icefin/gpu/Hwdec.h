@@ -9,10 +9,23 @@
 namespace Icefin::Gpu
 {
 // mpv "hwdec" value for a hardwareDecoding setting value (unknown values -> auto-safe). Auto takes the copy path
-// (auto-copy-safe) on an NVIDIA GPU while Qt Quick runs on OpenGL: NVDEC's zero-copy CUDA frames reach mpv's OpenGL
-// renderer as a blank picture there (RTX 4090, Plasma Wayland, Flatpak, 2026-11-09). An explicit NVDEC choice is kept.
+// (auto-copy-safe) wherever zero-copy frames are known to show a blank picture with sound, and logs why:
+//  - an NVIDIA GPU while Qt Quick runs on OpenGL: NVDEC's zero-copy CUDA frames reach mpv's OpenGL renderer as a
+//    blank picture there (RTX 4090, Plasma Wayland, Flatpak, 2026-11-09);
+//  - Qt's OpenGL on GLX (xcb, so X11 and Gamescope's XWayland): mpv's VA-API interop needs EGL; without it AMD showed a
+//    black picture with sound in Gamescope. applyGlEnv() asks for EGL; this covers EGL failing or the user's xcb_glx.
+// An explicit decoder choice (VA-API, NVDEC, Vulkan) is kept.
 QString hwdecFor(const QString& setting);
-QString hwdecFor(const QString& setting, bool nvidiaOnOpenGl);
+QString hwdecFor(const QString& setting, bool autoNeedsCopy);
+// Before QApplication (ICEFIN-HOOK in main.cpp): EGL instead of GLX for Qt's xcb OpenGL contexts, unless the user set
+// QT_XCB_GL_INTEGRATION. mpv's VA-API interop through the render API needs EGL. Measured on the HTPC under Gamescope's
+// XWayland (PLAN 4.5, #27): zero-copy vaapi with EGL. Lost once to a stale-branch merge (#18), which showed as a
+// black picture with sound on AMD in Gamescope; hwdec_setting.py now checks the app runs EGL on xcb. Qt tries GLX
+// next if EGL can't start. No effect on Wayland or on the Vulkan path.
+void applyGlEnv();
+// The OpenGL window system Qt Quick's contexts use: "egl", "glx", or empty (Vulkan, no context yet, or another
+// platform). Read from Qt's global share context, which Qt WebEngine creates before the window.
+QString glIntegration();
 // mpv "gpu-hwdec-interop" value for the render context (set before it's created). An explicit VA-API choice loads
 // the VA-API interop up front without probing, as mpv's --gpu-hwdec-interop=vaapi does: the probing load-all (Auto)
 // skips a driver mpv thinks emulated, such as nvidia-vaapi-driver, so a user who picks VA-API on NVIDIA got

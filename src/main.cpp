@@ -14,6 +14,7 @@
 #include "icefin/theme/ThemeScheme.h"  // ICEFIN-HOOK: icefin-theme: scheme registration (PLAN 8.3)
 #include "icefin/gpu/WebGpuStatus.h"  // ICEFIN-HOOK: web GPU buffers switch (PLAN 4.3)
 #include "icefin/render/VulkanDevice.h"  // ICEFIN-HOOK: renderer choice and the shared Vulkan device (PLAN 5.1)
+#include "icefin/gpu/Hwdec.h"  // ICEFIN-HOOK: EGL on xcb (PLAN 4.5)
 #include <qtwebenginecoreglobal.h>
 #include <QtWebEngineCore/QWebEngineProfile>
 #include <QErrorMessage>
@@ -499,6 +500,7 @@ int main(int argc, char *argv[])
 
     Icefin::Theme::registerScheme();  // ICEFIN-HOOK: icefin-theme: scheme, before WebEngine starts (PLAN 8.3)
     Icefin::Gpu::applyWebEngineEnv();  // ICEFIN-HOOK: QTWEBENGINE_FORCE_USE_GBM=0 when turned off in settings (PLAN 4.3)
+    Icefin::Gpu::applyGlEnv();  // ICEFIN-HOOK: EGL on xcb so mpv's VA-API interop works in Gamescope (PLAN 4.5)
     QtWebEngineQuick::initialize();
     QApplication app(newArgc, newArgv);
     Icefin::Render::chooseGraphicsApi();  // ICEFIN-HOOK: Vulkan or the OpenGL fallback, before the window exists (PLAN 5.1)

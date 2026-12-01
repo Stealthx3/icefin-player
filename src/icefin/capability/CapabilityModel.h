@@ -27,6 +27,7 @@ struct Inputs
   bool vulkanVideoPath = false;  // this build has the Vulkan video path (patched libmpv)
   bool vulkanUsable = false;     // a usable Vulkan GPU exists (probed; only matters on OpenGL)
   QString vulkanFallback;        // why this start is on OpenGL after a Vulkan failure (5.7), or empty
+  QString gl;                    // Gpu::glIntegration(): "egl", "glx" (zero-copy VA-API unavailable) or empty
   QVariantMap compositor;        // CompositorState::toMap()
   bool hdrOutput = false;        // vulkanHdrOutput(): HDR10 out and the surface says so
   QVariantMap display;           // DisplayInfo::toMap()
