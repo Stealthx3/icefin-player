@@ -52,7 +52,7 @@ jobs:
           path: dl
           merge-multiple: true
       - name: Weston 16 cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/weston-16
           key: weston16-ubuntu-24.04-${{ hashFiles('tests/icefin/hdr/build-weston.sh') }}
