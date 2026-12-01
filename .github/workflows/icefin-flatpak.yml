@@ -80,7 +80,7 @@ jobs:
             --rows hdr-idle,hdr-hdr10,hdr-hlg,sdr-display,hdr-off
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hdr-protocol-logs
           path: /tmp/icefin-hdrproto-*
