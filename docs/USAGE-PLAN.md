@@ -1,35 +1,38 @@
 # Usage Plan — Icefin Player
-_Standard: TOKEN-USAGE-OPTIMIZATION-STANDARD v1 · Created 2026-11-07_
+_Standard: TOKEN-USAGE-OPTIMIZATION-STANDARD v1.3 · Created 2026-11-07_
+_Plan: Claude Max · weekly reset Wednesday ~21:00 Pacific · project share per IceSuite/SUITE-USAGE-PLAN.md_
 
-> **Retired 2026-11-09 (D20):** the user dropped the usage-plan requirement. Kept as history; not updated any more.
+> **Retired 2026-11-09 (D20), back in force 2026-12-03:** the owner asked for every IceSuite repo to follow v1.3 of the standard, so this plan is kept up to date again.
 
 The main thread runs on whatever model the user picks (Opus today). It makes the design calls and
 does the hard debugging. Mechanical and well-specified work is handed to pinned agents.
 
 ## Routing (A)
-| Task type | Tier | Why |
-|---|---|---|
-| Upstream inventory ("where does X live", hook points, call sites) | haiku | read-only, only the conclusion matters |
-| Build/test runs in the lab, log triage | haiku | run and report failures only |
-| Boilerplate: branding renames, manifests, CI YAML, settings pages | sonnet | clear template, little ambiguity |
-| Feature implementation in `src/icefin/`, `native/icefin/`, `qml/icefin/` | sonnet | default build work |
-| Clone-theme packages (Phase 9) once the engine capabilities exist | sonnet | layout and token data from captures |
-| Spikes 2.1–2.8, renderer and HDR design (Phase 5), router (6.2) | opus | novel, expensive to reverse |
-| Audio passthrough/ELD/reservation logic (Phase 3) | opus → sonnet | opus designs, sonnet implements |
-| Patched libmpv Vulkan render API (5.2) | opus | cross-project C, subtle lifetimes |
-| Theme trust levels, log redaction, security review (11.2) | opus | security-sensitive |
-| Rebase onto upstream (10.1), conflict resolution | opus | many modules at once |
-| Docs, plan ticks, progress page, journal | haiku / main thread | scripted (`progress.mjs`) |
-| Frontier tier | not planned | only if opus fails a spike twice; log it below |
+Project default effort (`.claude/settings.json` → `effortLevel`): medium. Planning, reviews and audits run high; executing planned work medium; mechanical steps low (§3.1).
+
+| Task type | Tier | Effort | Why |
+|---|---|---|---|
+| Upstream inventory ("where does X live", hook points, call sites) | haiku | low | read-only, only the conclusion matters |
+| Build/test runs in the lab, log triage | haiku | low | run and report failures only |
+| Boilerplate: branding renames, manifests, CI YAML, settings pages | sonnet | medium | clear template, little ambiguity |
+| Feature implementation in `src/icefin/`, `native/icefin/`, `qml/icefin/` | sonnet | medium | default build work |
+| Clone-theme packages (Phase 9) once the engine capabilities exist | sonnet | medium | layout and token data from captures |
+| Spikes 2.1–2.8, renderer and HDR design (Phase 5), router (6.2) | opus | high | novel, expensive to reverse |
+| Audio passthrough/ELD/reservation logic (Phase 3) | opus → sonnet | high → medium | opus designs, sonnet implements |
+| Patched libmpv Vulkan render API (5.2) | opus | high | cross-project C, subtle lifetimes |
+| Theme trust levels, log redaction, security review (11.2) | opus | high | security-sensitive |
+| Rebase onto upstream (10.1), conflict resolution | opus | high | many modules at once |
+| Docs, plan ticks, progress page, journal | haiku / main thread | low | scripted (`progress.mjs`) |
+| Frontier tier | not planned | high | only if opus fails a spike twice; log it below |
 
 ## Agents (B)
 Defined in `.claude/agents/`.
-| Agent | Model | Tools | Used for |
-|---|---|---|---|
-| scout | haiku | Read, Grep, Glob | locating upstream code, hook points, dependency audits |
-| runner | haiku | Bash (only `scripts/lab.sh`) | builds and tests in the lab; returns ≤ 30 lines of failures |
-| implementer | sonnet | Read, Edit, Write, Grep, Glob | scoped edits to named files from a settled design |
-| reviewer | opus | Read, Grep, Glob, Bash (git diff) | unanchored review of a diff against a SPEC section |
+| Agent | Model | Effort | Tools | Used for |
+|---|---|---|---|---|
+| scout | haiku | low | Read, Grep, Glob | locating upstream code, hook points, dependency audits |
+| runner | haiku | low | Bash (only `scripts/lab.sh`) | builds and tests in the lab; returns ≤ 30 lines of failures |
+| implementer | sonnet | medium | Read, Edit, Write, Grep, Glob | scoped edits to named files from a settled design |
+| reviewer | opus | high | Read, Grep, Glob, Bash (git diff) | unanchored review of a diff against a SPEC section |
 
 No more than 3 parallel agents per step. Parallel implementers are allowed only when they touch different feature branches.
 
@@ -48,6 +51,8 @@ No more than 3 parallel agents per step. Parallel implementers are allowed only 
 Watch list for future tools: summarizing Flatpak build logs, and diffing jellyfin-web device profiles.
 
 ## Pacing (D)
+Per §6.1: one L or two S/M sessions per 5-hour window; checkpoint (commit, tick, handoff note) at about 80% of a window. The weekly rules (project work to ~80% of the weekly limit, cut usage past ~70% with more than two days to reset) apply after the owner's 2–9 Dec usage check; budgets are suspended until then.
+
 | Session | Covers | Size | Checkpoint |
 |---|---|---|---|
 | 1 | Bootstrap, standards, 1.2–1.6 scaffolding, first lab build | L | Phase 1 tasks ticked, progress page live |
@@ -70,6 +75,7 @@ Long builds (Qt WebEngine Flatpak) run in the background in the lab. When one fi
 - 2026-11-07: restack.sh written (task 1.2); the stack gained an `icefin/infra` bottom layer.
 - 2026-11-09: Virtual AV tier (D18): nested client with the `hda-hdmi-sink` QEMU device; audio rows run there first, the HTPC confirms.
 - 2026-11-08: stacked branches retired for trunk-based `main` (D17); restack.sh removed. Progress script also writes the README bar (`docs/progress/progress-bar.svg`).
+- 2026-12-03 — adopted v1.3
 
 ## Handoff
 - 2026-11-07 (S2b): Phase 1 done except 1.9 (hardware lab, needs passthrough OK). Spikes 2.1, 2.2, 2.3, 2.7 done (docs/SPIKES.md); 2.4, 2.5, 2.6, 2.8 need hardware; 2.9 waits on them. Stack tip `icefin/main` = `icefin/theme`; lower layers frozen until a force push is approved (BRANCHES.md).

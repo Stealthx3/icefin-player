@@ -21,7 +21,7 @@ Copies of the user's ai-assets master folder (its path is in the git-ignored `CL
 
 ## Working setup
 - Build/test only via scripts/lab.sh (see docs/LAB.md). Guests are watchable in virt-manager (`lab-icefin-main`).
-- Agents: `.claude/agents/` (scout, runner, implementer, reviewer). The usage plan is dropped (D20).
+- Agents: `.claude/agents/` (scout, runner, implementer, reviewer), with model and effort set. Usage: `docs/USAGE-PLAN.md` per `TOKEN-USAGE-OPTIMIZATION-STANDARD.md` (v1.3, back in force 2026-12-03; D20 retired it before).
 - Theme passes (D29, D31): `docs/themes/PIPELINE.md`, driven by `scripts/icefin/theme-pass.sh` (one theme at a time; walks and theme tests on the workstation's installed Icefin, updated first).
 - QA process log (D47): `docs/qa/QA-PROCESS-LOG.md`. Add a dated entry after every QA session and whenever the process changes; fold lessons that hold into its Guide. It is the guide for future QA projects.
 - Progress page: https://claude.ai/artifact/7SXtcWsFr8pe21DfQ4T7TU (`node scripts/progress.mjs`, then `node scripts/pii-scan.mjs scan docs/progress/index.html`, then republish to the same URL after each task).
