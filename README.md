@@ -130,7 +130,7 @@ IceFin Player ships as a Flatpak from the signed IceSuite repository. The `stabl
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists icesuite-test https://stealthx3.github.io/icesuite-test/flatpak/icesuite-test.flatpakrepo
-flatpak install --user icesuite-test io.github.stealthx3.IcefinPlayer//stable
+flatpak install --user icesuite-test io.github.stealthx3.icefinplayer//stable
 ```
 
 Or download the bundle from the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0). Test builds of `main` stay on the default branch of the same repository. Device approval, controllers, audio and the rest: [`docs/INSTALL.md`](docs/INSTALL.md). Flathub follows later.
