@@ -56,8 +56,8 @@ Raw results: `docs/baseline/*.json` (from `tests/icefin/web/session_play.py`). C
 
 ## Hardware rows (task 1.10, HTPC tier)
 
-_Measured 2026-11-09 00:10–01:40 Pacific, unattended, on the HTPC (D16): Bazzite 45, kernel 7.2, AMD RX 9070 XT
-(RADV / radeonsi, VA-API), Hisense 55005N on HDMI-A-2 (3840×2160), Denon AVR-S660H on the TV's eARC. Icefin 0.1.0
+_Measured 2026-11-09 00:10–01:40 Pacific, unattended, on the HTPC (D16): Bazzite 45, kernel 7.2, AMD GPU
+(RADV / radeonsi, VA-API), a 4K TV on HDMI-A-2 (3840×2160), an AV receiver on the TV's eARC. Icefin 0.1.0
 Flatpak from `main` @ `6f069d7` (upstream behaviour: Phases 3, 5 and 6 aren't merged yet). Raw files: `build-htpc/`
 (not committed)._
 

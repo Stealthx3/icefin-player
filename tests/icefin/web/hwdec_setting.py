@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """hwdec_setting.py — Icefin's hardware decoding choices in the running app (PLAN 4.2). Lab guests only.
 
+Checks that the app's OpenGL runs on EGL under xcb (X11 and Gamescope's XWayland): mpv's VA-API interop needs it,
+and without it AMD showed a black picture with sound in Gamescope (#27, lost once to a stale-branch merge in #18).
 Checks that Client Settings → Video → Hardware Decoding offers Icefin's six choices (default Auto), and that an
 upstream value saved before Icefin (enabled / disabled) is migrated to Auto / Off the first time it's applied.
 With --server: a change made while a video plays waits for the next load (switching mpv's decoder under the running
@@ -36,6 +38,10 @@ def main():
     try:
         page = Page(a.port, timeout=90)
         page.wait_for("!!window.api && !!window.api.settings", timeout=90)
+        r = page.eval("new Promise(r => window.api.router.capabilities(m => r(m)))") or {}
+        ren = r.get("renderer") or {}
+        if ren.get("api") == "opengl":
+            check("OpenGL on xcb runs on EGL (VA-API zero-copy in Gamescope)", ren.get("gl") == "egl", f"gl={ren.get('gl')!r}")
         get = lambda: page.eval("new Promise(r => window.api.settings.value('video', 'hardwareDecoding', r))")
         put = lambda v: page.eval("new Promise(r => window.api.settings.setValue('video', 'hardwareDecoding', %s, () => r(true)))" % json.dumps(v))
         desc = page.eval("new Promise(r => window.api.settings.settingDescriptions(r))")

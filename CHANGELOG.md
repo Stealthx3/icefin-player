@@ -4,6 +4,9 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+- Video in Gamescope (Steam's game mode) on AMD and Intel shows its picture again instead of a black screen with sound: the app's OpenGL runs on EGL under X11 again, as in 0.1.0-alpha.1, so hardware decoding stays zero-copy. If EGL can't start, Auto now decodes in copy mode rather than showing a black picture.
+
 ### Removed
 - Spark, Marquee and Plum are left out of the built-in themes for now; they return in a later update. A device that used one of them shows the stock look until another theme is chosen.
 

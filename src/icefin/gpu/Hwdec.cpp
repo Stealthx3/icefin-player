@@ -4,6 +4,8 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
+#include <QOpenGLContext>
 #include <QMap>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
@@ -37,13 +39,45 @@ QString hwdecFor(const QString& setting)
 {
   static const bool nvidia = hasNvidiaGpu();
   const bool openGl = QQuickWindow::graphicsApi() != QSGRendererInterface::Vulkan;
-  const QString v = hwdecFor(setting, nvidia && openGl);
-  if (nvidia && openGl && v == "auto-copy-safe" && setting != "copy")
-    qInfo() << "Icefin hwdec: Auto uses copy mode on NVIDIA with the OpenGL renderer (zero-copy shows a blank picture there)";
+  const bool glx = openGl && glIntegration() == "glx";
+  const QString v = hwdecFor(setting, (nvidia && openGl) || glx);
+  static bool logged = false;  // hwdecFor runs on every settings refresh: say why once
+  if (v == "auto-copy-safe" && setting != "copy" && !logged) {
+    logged = true;
+    if (nvidia && openGl)
+      qInfo() << "Icefin hwdec: Auto uses copy mode on NVIDIA with the OpenGL renderer (zero-copy shows a blank picture there)";
+    if (glx)
+      qInfo() << "Icefin hwdec: Auto uses copy mode: Qt's OpenGL runs on GLX, where mpv's VA-API interop is missing"
+                 " (zero-copy shows a black picture there; QT_XCB_GL_INTEGRATION=xcb_egl avoids it)";
+  }
   return v;
 }
 
-QString hwdecFor(const QString& setting, bool nvidiaOnOpenGl)
+void applyGlEnv()
+{
+  if (!qEnvironmentVariableIsSet("QT_XCB_GL_INTEGRATION")) qputenv("QT_XCB_GL_INTEGRATION", "xcb_egl");
+}
+
+QString glIntegration()
+{
+  if (QQuickWindow::graphicsApi() == QSGRendererInterface::Vulkan) return QString();
+  QOpenGLContext* c = QOpenGLContext::globalShareContext();
+  if (!c) return QString();
+#if QT_CONFIG(egl)
+  if (c->nativeInterface<QNativeInterface::QEGLContext>()) return "egl";
+#endif
+#if QT_CONFIG(xcb_glx_plugin)
+  if (c->nativeInterface<QNativeInterface::QGLXContext>()) return "glx";
+#endif
+  // Fall back to the platform's own report where the native interfaces aren't built in.
+  if (QGuiApplication::platformName() == "xcb") {
+    const QByteArray v = qgetenv("QT_XCB_GL_INTEGRATION");
+    return v == "xcb_glx" ? QString("glx") : QString();
+  }
+  return QString();
+}
+
+QString hwdecFor(const QString& setting, bool autoNeedsCopy)
 {
   static const QMap<QString, QString> map{
     {"auto", "auto-safe"}, {"vaapi", "vaapi"}, {"nvdec", "nvdec"}, {"vulkan", "vulkan"},
@@ -52,7 +86,7 @@ QString hwdecFor(const QString& setting, bool nvidiaOnOpenGl)
     {"enabled", "auto-safe"}, {"osx_compat", "auto-safe"}, {"disabled", "no"},
   };
   const QString v = map.value(setting, "auto-safe");
-  return (nvidiaOnOpenGl && v == "auto-safe") ? QString("auto-copy-safe") : v;
+  return (autoNeedsCopy && v == "auto-safe") ? QString("auto-copy-safe") : v;
 }
 
 QString interopFor(const QString& setting)
