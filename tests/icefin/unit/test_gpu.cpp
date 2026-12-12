@@ -106,6 +106,18 @@ private slots:
     card("card1", "0x10de\n");
     QVERIFY(hasNvidiaGpu(root.path()));
   }
+  // EGL on xcb (PLAN 4.5, #27): lost once to a stale-branch merge (#18), which showed as a black picture with sound on
+  // AMD in Gamescope. hwdec_setting.py checks the running app; this checks the default and that the user's value wins.
+  void glEnvDefaultsToEgl()
+  {
+    qunsetenv("QT_XCB_GL_INTEGRATION");
+    applyGlEnv();
+    QCOMPARE(qgetenv("QT_XCB_GL_INTEGRATION"), QByteArray("xcb_egl"));
+    qputenv("QT_XCB_GL_INTEGRATION", "xcb_glx");  // the user's choice wins
+    applyGlEnv();
+    QCOMPARE(qgetenv("QT_XCB_GL_INTEGRATION"), QByteArray("xcb_glx"));
+    qunsetenv("QT_XCB_GL_INTEGRATION");
+  }
   void migration()
   {
     QCOMPARE(migratedSetting("enabled"), QString("auto"));

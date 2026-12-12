@@ -10,7 +10,7 @@ Type=Application
 StartupWMClass=io.github.stealthx3.icefinplayer
 Categories=AudioVideo;Video;Player;TV;
 Keywords=jellyfin;media;htpc;video;tv;
-# the app ID before 1.0 (D53): desktops and software centres follow the rename
+# the app ID before 1.0 (D54): desktops and software centres follow the rename
 X-Flatpak-RenamedFrom=io.github.stealthx3.IcefinPlayer.desktop;
 
 Actions=DesktopF;DesktopW;TVF;TVW

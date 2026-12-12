@@ -50,7 +50,7 @@ a minute, but clients can see the new build up to 10 minutes late (Pages' cache)
 `flatpak remote-info --user icefin-test io.github.stealthx3.icefinplayer` (or `icesuite-test`, the name new installs
 use). The site must stay under 950 MB with no file of 100 MB or more; `check` warns first.
 
-## The app ID move (D53, 28 Nov)
+## The app ID move (D54, 28 Nov)
 The app ID changed from `io.github.stealthx3.IcefinPlayer` to `io.github.stealthx3.icefinplayer`. Users of the old ID
 follow it through Flatpak's end-of-life rebase: after the first publish under the new ID, republish the old ID's last
 build with the rebase set (in the guest, on the site's repository, then `check` and push as usual):

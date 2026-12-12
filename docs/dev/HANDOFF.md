@@ -38,8 +38,8 @@
 
 ## HTPC tier (D16): connected 2026-11-08
 - HTPC (address in the git-ignored `docs/LAB.local.md`), user `htpc`, Bazzite 45 `bazzite-deck` (game mode by default; Plasma via desktop mode), kernel 7.2.
-- AMD RX 9070 XT (Navi 48) on `card1-HDMI-A-2` → Hisense 55005N TV. The Denon AVR-S660H is on the TV's eARC/ARC
-  (user, 2026-11-08), so the HTPC sees the TV's ELD (HISENSE): AC-3, E-AC-3, DTS, DTS-HD and LPCM, but no TrueHD.
+- AMD GPU on `card1-HDMI-A-2` → the TV. The AV receiver is on the TV's eARC/ARC
+  (user, 2026-11-08), so the HTPC sees the TV's ELD: AC-3, E-AC-3, DTS, DTS-HD and LPCM, but no TrueHD.
   Passthrough rows are limited to what the TV forwards. TrueHD can't be bitstreamed on this setup, so the
   per-track decision should send PCM, which is the expected result. Check DTS-HD MA on the receiver's display. A
   receiver in the HDMI chain would be needed for the TrueHD row.

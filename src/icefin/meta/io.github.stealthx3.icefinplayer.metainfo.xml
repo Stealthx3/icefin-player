@@ -22,7 +22,7 @@
       by the Jellyfin project.
     </p>
   </description>
-  <!-- the app ID before 1.0 (D53) -->
+  <!-- the app ID before 1.0 (D54) -->
   <replaces>
     <id>io.github.stealthx3.IcefinPlayer</id>
   </replaces>

@@ -7,6 +7,9 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 ### Changed (app ID)
 - The app ID is now lowercase, `io.github.stealthx3.icefinplayer` (was `io.github.stealthx3.IcefinPlayer`), as every IceSuite Flatpak's is. Installs from the test repository move over on the next `flatpak update` (Flatpak asks, then renames the app's data folder, so settings and sign-in stay). Overrides made with `flatpak override` for the old ID (Steam's access, for example) need running again, and a Steam shortcut added before the move is replaced by adding it again from Client Settings → Steam.
 
+### Fixed
+- Video in Gamescope (Steam's game mode) on AMD and Intel shows its picture again instead of a black screen with sound: the app's OpenGL runs on EGL under X11 again, as in 0.1.0-alpha.1, so hardware decoding stays zero-copy. If EGL can't start, Auto now decodes in copy mode rather than showing a black picture.
+
 ### Removed
 - Spark, Marquee and Plum are left out of the built-in themes for now; they return in a later update. A device that used one of them shows the stock look until another theme is chosen.
 
