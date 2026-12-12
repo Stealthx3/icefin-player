@@ -3,10 +3,11 @@
 
 Actions go down the controller path (inputPlugin.js: the theme engine first, then jellyfin-web's inputManager), as a
 pad or remote sends them. In every theme:
-  - the item menu ("More options" on the details screen, an action sheet) opens over the themed screen;
+  - the item menu ("More options" on the details screen: jellyfin-web's action sheet, or the theme's own menu) opens
+    over the themed screen;
   - Down moves focus inside the menu, not on the screen behind it; the focused item is filled with the theme's focus
     colour; Back closes the menu;
-  - the menu sits on the theme's raised surface with its corner radius.
+  - the menu sits on the theme's surface (its corners are the theme's choice and only reported).
 Then once over video: the audio-track menu takes Down and Back the same way. A themed details screen's More options
 opens jellyfin-web's item menu over its own details page; the first press puts focus in a menu that has none.
 Usage: python3 dialogs_controller.py --app ~/build-mpv/src/icefin-player --server jf12 --out ~/rdlg
@@ -22,12 +23,16 @@ from cdp import Page  # noqa: E402
 
 PAD = r"""(a => { const remap = {enter: 'select'}; if (window.icefinTheme && window.icefinTheme.handleAction(a)) return 'theme';
   window.icefinInputManager.handleCommand(remap[a] || a, {}); return 'jellyfin-web'; })"""
-SHEET = r"""(() => { const d = [...document.querySelectorAll('.dialogContainer .dialog')].find(x => x.getClientRects().length && !x.closest('#icefin-theme-root'));
+# The open menu: jellyfin-web's action sheet, or a menu the theme draws itself (a visible role=dialog outside
+# jellyfin-web's dialog container, e.g. Media Center's side panel in the engine's overlay host since 9.60).
+MENU = r"""([...document.querySelectorAll('.dialogContainer .dialog')].find(x => x.getClientRects().length && !x.closest('#icefin-theme-root'))
+  || [...document.querySelectorAll('[role=dialog]')].find(x => x.getClientRects().length && !x.closest('.dialogContainer')))"""
+SHEET = r"""(() => { const d = """ + MENU + r""";
   if (!d) return null; const a = document.activeElement; const cs = getComputedStyle(d); const fs = a && d.contains(a) ? getComputedStyle(a) : null;
   const tok = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const n = [...document.querySelectorAll('.dialogContainer .dialog')].filter(x => x.getClientRects().length).length;
+  const n = [...document.querySelectorAll('.dialogContainer .dialog, [role=dialog]:not(.dialogContainer *)')].filter(x => x.getClientRects().length).length;
   return JSON.stringify({n, active: a ? a.tagName + '.' + (a.className || '').toString().split(' ').slice(0, 2).join('.') : '', inside: !!(a && d.contains(a)), text: a ? (a.textContent || '').trim().slice(0, 30) : '', focusBg: fs ? fs.backgroundColor : '',
-    surface: cs.backgroundColor, radius: cs.borderTopLeftRadius, tokFocus: tok('--icefin-color-focus'), tokRadius: tok('--icefin-shape-cardRadius')}); })()"""
+    surface: cs.backgroundColor, image: cs.backgroundImage, own: !d.closest('.dialogContainer'), radius: cs.borderTopLeftRadius, tokFocus: tok('--icefin-color-focus'), tokRadius: tok('--icefin-shape-cardRadius')}); })()"""
 
 
 def rgb(hexstr):
@@ -91,7 +96,7 @@ def main():
             opened = js("(() => { const b = [...document.querySelectorAll('#icefin-theme-root .icefin-d-btn')].find(b => /More options/i.test(b.textContent)) "
                         "|| [...document.querySelectorAll('.btnMoreCommands')].find(b => b.getClientRects().length); if (!b) return false; b.click(); return true; })()")
             try:
-                page.wait_for("[...document.querySelectorAll('.dialogContainer .dialog')].some(x => x.getClientRects().length && !x.closest('#icefin-theme-root'))", timeout=25)
+                page.wait_for(f"!!{MENU}", timeout=25)
             except Exception:  # noqa: BLE001
                 check(f"{tid}: More options opens the item menu", False, f"button={opened}")
                 continue
@@ -104,13 +109,15 @@ def main():
             time.sleep(0.25)
             s2 = sheet()
             moved = s1 and s2 and s1["inside"] and s2["inside"] and s1["text"] != s2["text"]
-            check(f"{tid}: More options opens jellyfin-web's item menu, and Down moves focus inside it", bool(moved), f"{r1}; {s0 and s0['text']} -> {s1 and s1['text']} -> {s2 and s2['text']}; dialogs {s1 and s1['n']}, active {s1 and s1['active']}")
+            check(f"{tid}: More options opens the item menu ({'the theme' if s1 and s1['own'] else 'jellyfin-web'}'s), and Down moves focus inside it", bool(moved), f"{r1}; {s0 and s0['text']} -> {s1 and s1['text']} -> {s2 and s2['text']}; dialogs {s1 and s1['n']}, active {s1 and s1['active']}")
             tf = rgb(s2["tokFocus"]) if s2 else None
             fb = s2["focusBg"] if s2 else ""
             filled = bool(tf) and fb.replace(" ", "").startswith(f"rgb({tf[0]},{tf[1]},{tf[2]}")
             check(f"{tid}: the focused item is filled with the theme's focus colour", filled, f"{fb} vs {s2 and s2['tokFocus']}")
-            check(f"{tid}: the menu sits on the theme's surface with its radius", bool(s2) and s2["radius"] not in ("", "0px") and "0, 0, 0, 0" not in s2["surface"],
-                  f"{s2 and s2['surface']} radius {s2 and s2['radius']}")
+            # The theme paints the menu (a colour or a gradient); its corners are the theme's choice (Almanac, Mosaic and
+            # Tide draw square menus by their boards), so the radius is reported, not judged.
+            check(f"{tid}: the menu sits on the theme's surface", bool(s2) and ("0, 0, 0, 0" not in s2["surface"] or s2["image"] not in ("", "none")),
+                  f"{s2 and s2['surface']} {s2 and s2['image'][:40]} radius {s2 and s2['radius']}")
             open(os.path.join(a.out, f"{tid}-menu.png"), "wb").write(base64.b64decode(page.send("Page.captureScreenshot", format="png")["data"]))
             pad("back")
             time.sleep(0.8)
