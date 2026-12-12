@@ -18,7 +18,7 @@ gate. The short answers:
 
 ## 1. Did the shared device hold on AMD, NVIDIA and Intel?
 
-**NVIDIA RTX 4090** (driver 595.99.02, KWin 6.6 Wayland, the Flatpak): yes, across the whole path.
+**the workstation's NVIDIA GPU** (proprietary driver, KWin 6.6 Wayland, the Flatpak): yes, across the whole path.
 
 - **UI:** Qt Quick renders on Icefin's shared device with 13 extensions (5.1).
 - **Video:** mpv renders into it through gpu-next (5.3), with zero-copy NVDEC through Icefin's mpv `0006` (#62). SDR and 4K HDR10 play clean under Khronos validation.
@@ -62,7 +62,7 @@ The two gaps the matrix found are fixed (#70):
 1. **mpv's render options were ignored.** The backend we carry used libplacebo's defaults. Icefin's mpv `0007` maps mpv's options as `vo_gpu_next` does.
 2. **A linear SDR target made libplacebo treat the display as HDR.** Black came out lifted and HLG got the wrong display gamma. For an SDR display, mpv now renders to stock's target and the compositor decodes it.
 
-On the RTX 4090, the compositor's picture matches the old direct path to within 0.2/255.
+On the workstation's NVIDIA GPU, the compositor's picture matches the old direct path to within 0.2/255.
 
 Not covered:
 

@@ -8,6 +8,7 @@
 #include <QQuickWindow>
 #include <QSGRendererInterface>
 #include "icefin/gpu/HardwareComponent.h"
+#include "icefin/gpu/Hwdec.h"
 #include "icefin/render/Compositing.h"
 #include "icefin/render/HdrCapabilityProbe.h"
 #include "icefin/render/RouterComponent.h"
@@ -54,6 +55,7 @@ QVariantMap snapshot(const Inputs& in)
                              {"videoPath", sys.renderer == Renderer::Vulkan},
                              {"vulkanAvailable", sys.vulkanAvailable},
                              {"vulkanFallback", in.vulkanFallback},
+                             {"gl", in.gl},
                              {"compositor", in.compositor},
                              {"hdrOutput", in.hdrOutput}}},
     {"display", in.display},
@@ -101,7 +103,8 @@ QString rendererSummary(const QVariantMap& s)
   const QVariantMap r = s.value("renderer").toMap();
   if (r.value("api") != "vulkan") {
     const QString why = r.value("vulkanFallback").toString();
-    return why.isEmpty() ? QString("OpenGL (fallback)") : "OpenGL (fallback: Vulkan failed: " + why + ")";
+    const QString glx = r.value("gl") == "glx" ? QString(", GLX: hardware frames copied") : QString();
+    return why.isEmpty() ? "OpenGL (fallback" + glx + ")" : "OpenGL (fallback: Vulkan failed: " + why + glx + ")";
   }
   const QVariantMap c = r.value("compositor").toMap();
   QStringList parts;
@@ -156,6 +159,7 @@ Inputs CapabilityModel::gather() const
   in.vulkanRenderer = QQuickWindow::graphicsApi() == QSGRendererInterface::Vulkan;
   in.vulkanVideoPath = vulkanVideoPath();
   in.vulkanFallback = vulkanFallbackReason();
+  in.gl = Gpu::glIntegration();
   in.vulkanUsable = in.vulkanRenderer || (in.vulkanVideoPath && vulkanUsable());
   in.compositor = compositorState().toMap();
   in.hdrOutput = vulkanHdrOutput();

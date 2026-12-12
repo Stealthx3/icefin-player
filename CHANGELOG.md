@@ -4,7 +4,7 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-11-29
+## [1.0.0] - 2026-12-12
 
 The first stable release. It includes everything since the second alpha, plus the fixes from the QA walks: every bundled theme was walked with keys, the mouse and four controller families in the virtual lab.
 
@@ -12,6 +12,9 @@ The first stable release. It includes everything since the second alpha, plus th
 - Real hardware hasn't been through a beta: HDR on TVs, AV receivers, physical controllers, Steam's Game Mode and Intel GPUs were checked only in the lab or with simulated hardware. `docs/BETA-CHECKLIST.md` lists what to try; please report what you find.
 - Some themes still show jellyfin-web's own pages, restyled, in places their interface doesn't cover, and the QA walks left focus and Back polish open in several themes.
 - 10-bit VA-API video on NVIDIA (through nvidia-vaapi-driver) decodes in copy mode. AMD and Intel are untested on real hardware.
+
+### Fixed
+- Video in Gamescope (Steam's game mode) on AMD and Intel shows its picture again instead of a black screen with sound: the app's OpenGL runs on EGL under X11 again, as in 0.1.0-alpha.1, so hardware decoding stays zero-copy. If EGL can't start, Auto now decodes in copy mode rather than showing a black picture.
 
 ### Fixed (QA walks)
 - A crash in the interface sounds: two audio threads could read the sound mixer at once after an idle output closed.
