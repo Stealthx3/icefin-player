@@ -19,7 +19,7 @@
     const items = (r) => (r && r.Items) || [];
     const fail = (e) => { console.error('tide: live tv', e); D.notice('That didn’t work', true); };
 
-    const watch = (ch) => T.ctx.play({ ids: [ch.Id || ch.ChannelId], serverId: D.sid() });
+    const watch = (ch) => { if (G && G.file) G.file(); return T.ctx.play({ ids: [ch.Id || ch.ChannelId], serverId: D.sid() }); };  // (QA Tide 3: files the guide's cell first)
     const chanEntry = (ch) => {
         const p = ch.CurrentProgram;
         const s = p ? Date.parse(p.StartDate) : 0, e = p ? Date.parse(p.EndDate) : 0;
@@ -150,9 +150,11 @@
             chans.sort((a, b) => (parseFloat(a.ChannelNumber) || 1e9) - (parseFloat(b.ChannelNumber) || 1e9) || String(a.Name).localeCompare(b.Name));
             root.setAttribute('data-td-guide', String(chans.length));
             if (!chans.length) { box.append(el('div', 'td-empty-title', 'This server has no Live TV channels')); return; }
+            const gkey = () => 'guide|' + ((window.navigation && navigation.currentEntry && navigation.currentEntry.key) || location.hash);
+            const gm = D.memory.get(gkey());
             me.guide = ui.guideGrid(box, {
                 channels: chans.map((ch) => ({ id: ch.Id, name: ch.Name, ch })),
-                rows: 7, span: 120, focus: true,
+                rows: 7, span: 120, focus: true, selectGaps: true,  // a gap between programmes can be chosen (QA Tide 1)
                 async fetch(ids, a, b) {
                     const res = await Promise.resolve(c().getLiveTvPrograms({ UserId: uid(), ChannelIds: ids.join(','), MinEndDate: iso(a), MaxStartDate: iso(b), EnableImages: false, EnableUserData: false, SortBy: 'StartDate', EnableTotalRecordCount: false, Limit: 2000 }));
                     return items(res).map((p) => ({ id: p.Id, channelId: p.ChannelId, start: Date.parse(p.StartDate), end: Date.parse(p.EndDate), title: p.Name, item: p }));
@@ -169,9 +171,14 @@
                     if (!p.gap) cell.append(el('div', 'td-gp-time', `${hm(p.start)}–${hm(p.end)}${p.item && p.item.TimerId ? ' · ● recording' : ''}`));
                 },
                 emptyLabel: 'No information',
-                onFocus() { D.hints([['OK', 'watch or record'], ['≡', 'options'], ['▲ ▼', 'channels'], ['◀ ▶', 'time'], ['Back', '']]); },
+                // the focused cell is noted; watch() files it (channel id and start) under this history entry (QA Tide 3)
+                onFocus(p, ch) { me.at = { id: ch.id, start: p.start, end: p.end }; D.hints([['OK', 'watch or record'], ['≡', 'options'], ['▲ ▼', 'channels'], ['◀ ▶', 'time'], ['Back', '']]); },
                 onSelect(p, ch) { if (p.gap || !p.id || p.start > Date.now()) { if (p.id && !p.gap) programmeOptions(p.id, ch.ch); else watch(ch.ch); return; } programmeOptions(p.id, ch.ch); }
             });
+            me.file = () => { if (me.at) D.memory.set(gkey(), me.at); };
+            // Back from the player: the played channel's row (grid row = index in all channels) at the programme's start, or now if it has ended (QA Tide 3)
+            const gr = gm && gm.id ? chans.findIndex((x) => x.Id === gm.id) : -1;
+            if (gr >= 0) me.guide.focus(gr, gm.end > Date.now() ? gm.start : Date.now());
             D.hints([['OK', 'watch or record'], ['≡', 'options'], ['▲ ▼', 'channels'], ['◀ ▶', 'time'], ['Back', '']]);
         },
         unmount() { if (G) { if (G.C) G.C.stop(); if (G.stop) G.stop(); } G = null; D.hintsOff(); },
@@ -184,6 +191,7 @@
             if (a === 'back') { T.ctx.sound('back'); T.ctx.navigate('#/livetv'); return true; }
             return false;
         },
-        onBack() { return G && G.C ? G.C.onAction('back') : false; }
+        onBack() { return G && G.C ? G.C.onAction('back') : false; },
+        levelBack() { return !!(G && G.C && G.C.back(false)); }  // the mouse's Back pops a column (QA Tide 1)
     });
 })();

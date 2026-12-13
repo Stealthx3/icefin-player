@@ -120,12 +120,13 @@
         return lv;
     };
     // Play all and Shuffle at the top of a drill-down's column (checklist 1.3)
-    D.playAllHead = (q) => (list) => (list.length ? [
-        { name: 'Play all', icon: 'play', shape: 'icon', go: () => T.ctx.play({ items: list.slice(0, 500) }), okLabel: 'play' },
-        { name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => { const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } T.ctx.play({ items: s.slice(0, 500) }); }, okLabel: 'shuffle' }
+    // the notices say what started, with the level's title (QA Orbit 1)
+    D.playAllHead = (q, title) => (list) => (list.length ? [
+        { name: 'Play all', icon: 'play', shape: 'icon', go: () => { D.notice(`Playing ${title || 'all'}`); T.ctx.play({ items: list.slice(0, 500) }); }, okLabel: 'play' },
+        { name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => { D.notice(`Shuffling ${title || 'all'}`); const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } T.ctx.play({ items: s.slice(0, 500) }); }, okLabel: 'shuffle' }
     ] : []);
     // A genre, studio or person's items (#/list's keys, checklist 1.3)
-    D.dropLevel = (title, icon, q, o) => D.listLevel(title, icon, Object.assign({ IncludeItemTypes: 'Movie,Series,MusicAlbum,MusicVideo,Video,Book' }, q), Object.assign({ head: D.playAllHead(q) }, o || {}));
+    D.dropLevel = (title, icon, q, o) => D.listLevel(title, icon, Object.assign({ IncludeItemTypes: 'Movie,Series,MusicAlbum,MusicVideo,Video,Book' }, q), Object.assign({ head: D.playAllHead(q, title) }, o || {}));
     D.folderLevel = (it) => D.listLevel(it.Name, D.kindIcon(it.Type), { ParentId: it.Id, Recursive: false, SortBy: 'IsFolder,SortName' }, { sortable: true });
     D.groupLevel = (title, icon, fetch, toLevel) => ({
         title, icon, letters: true,
@@ -202,7 +203,7 @@
             out.push(folder(albums),
                 folder(D.groupLevel('Artists', 'person', async () => { const r = await Promise.resolve(c().getAlbumArtists(uid(), { ParentId: view.Id, SortBy: 'SortName', Fields: FIELDS })); return (r && r.Items) || []; },
                     (a) => D.artistLevel(a))),
-                folder(D.listLevel('Songs', 'song', { ParentId: view.Id, IncludeItemTypes: 'Audio' }, { head: D.playAllHead() })),
+                folder(D.listLevel('Songs', 'song', { ParentId: view.Id, IncludeItemTypes: 'Audio' }, { head: D.playAllHead(null, 'Songs') })),
                 folder(D.listLevel('Playlists', 'playlists', { IncludeItemTypes: 'Playlist', MediaTypes: 'Audio' }, { head: () => [D.newPlaylistEntry()] })),
                 folder(genresMusic(view)), folder(latestLevel(view, 'MusicAlbum')), folder(favLevel(view, 'MusicAlbum,Audio,MusicArtist', albums)));
         } else if (t === 'livetv') {
@@ -231,7 +232,7 @@
     const genresMusic = (view) => D.groupLevel('Genres', 'genre',
         async () => { const r = await c().getJSON(c().getUrl('MusicGenres', { ParentId: view.Id, UserId: uid(), SortBy: 'SortName' })); return (r && r.Items) || []; },
         (g) => D.dropLevel(g.Name, 'genre', { GenreIds: g.Id, ParentId: view.Id, IncludeItemTypes: 'MusicAlbum' }));
-    D.artistLevel = (a) => D.listLevel(a.Name, 'person', { ArtistIds: a.Id, IncludeItemTypes: 'MusicAlbum', SortBy: 'ProductionYear,SortName', SortOrder: 'Descending' }, { head: D.playAllHead() });
+    D.artistLevel = (a) => D.listLevel(a.Name, 'person', { ArtistIds: a.Id, IncludeItemTypes: 'MusicAlbum', SortBy: 'ProductionYear,SortName', SortOrder: 'Descending' }, { head: D.playAllHead(null, a.Name) });
     // Photos and home videos grouped by day (PhotosBooks board): days are entries; a day opens its photos and videos
     D.daysLevel = (view) => ({
         title: 'Days', icon: 'schedule',
@@ -247,8 +248,8 @@
             return [...days.values()].map((g) => ({
                 name: g.date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }), sub: `${g.items.length} ${g.items.length === 1 ? 'item' : 'items'} · ▶ slideshow`,
                 art: D.artOf(g.items[0]), shape: 'square',
-                open: () => ({ title: g.date.toLocaleDateString(), icon: 'photos', load: async () => g.items.map((it) => Object.assign(D.entry(it), { go: () => T.ctx.play({ items: g.items, startIndex: g.items.indexOf(it) }) })) }),
-                play: () => T.ctx.play({ items: g.items })
+                open: () => ({ title: g.date.toLocaleDateString(), icon: 'photos', load: async () => g.items.map((it) => Object.assign(D.entry(it), { go: () => { const same = g.items.filter((x) => (x.MediaType === 'Photo') === (it.MediaType === 'Photo')); T.ctx.play({ items: same, startIndex: same.indexOf(it) }); } })) }),  // a photo plays the day's photos, a video alone (QA Orbit B1, K-MIX: from Mosaic 3)
+                play: () => { const ph = g.items.filter((x) => x.MediaType === 'Photo'); T.ctx.play({ items: ph.length ? ph : g.items }); }
             }));
         },
         empty: { icon: 'photos', title: 'No photos yet' }
