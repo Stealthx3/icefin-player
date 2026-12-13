@@ -71,8 +71,15 @@ class App:
 
     def sign_in(self):
         p = self.page
-        if p.eval("typeof tryConnect === 'function' && document.getElementById('address') !== null"):
-            p.eval(f"document.getElementById('address').value = '{self.srv.base}'; document.getElementById('connect-form').requestSubmit(); true")
+        # Wait for the connect page or a remembered server: checking once raced the app's start (the decoder self-test,
+        # 4.1, makes the first page later), so the connect step was skipped and the run timed out on every try.
+        connect = "typeof tryConnect === 'function' && document.getElementById('address') !== null"
+        p.wait_for(f"({connect}) || (typeof window.ApiClient !== 'undefined' && !!window.ApiClient.serverAddress())", timeout=90)
+        if p.eval(connect):
+            # A remembered server (the second renderer's run) can leave the connect page between the check and the
+            # submit: then there is nothing to fill in.
+            p.eval(f"(() => {{ const a = document.getElementById('address'), f = document.getElementById('connect-form'); if (!a || !f) return false; "
+                   f"a.value = '{self.srv.base}'; f.requestSubmit(); return true; }})()")
             time.sleep(5)
             p.reconnect()
         p.wait_for("typeof window.ApiClient !== 'undefined' && !!window.ApiClient.serverAddress()", timeout=90)
@@ -170,7 +177,16 @@ def main():
         for renderer in ("opengl", "vulkan"):
             app = App(a, srv, cred, binary, cfgdir, renderer, renderer=renderer)
             app.sign_in()
-            on = app.page.eval("new Promise(r => window.api.router.capabilities(c => r(c.renderer.api)))")
+            for _ in range(5):  # the page may still reload once after sign-in ("Promise was collected")
+                try:
+                    on = app.page.eval("new Promise(r => window.api.router.capabilities(c => r(c.renderer.api)))")
+                    break
+                except RuntimeError as e:
+                    if "collected" not in str(e):
+                        raise
+                    time.sleep(3)
+                    app.page.reconnect()
+                    app.page.wait_for("!!window.api && !!window.ApiClient && !!window.ApiClient.accessToken()", timeout=60)
             check(f"{renderer}: running on {renderer}", on == renderer, f"capabilities say {on}")
             if renderer == "vulkan":
                 path = "no Vulkan video path" not in app.text()
