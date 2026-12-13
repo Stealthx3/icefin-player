@@ -61,7 +61,7 @@
     function screen() {
         return {
             onAction(action, ctx) {
-                if (!S || !S.ready) return false;
+                if (!S || (!S.ready && S.menu.indexOf(ctx.focused()) < 0)) return false;  // the tab strip answers while the channels load (QA Lumen 1, from Mosaic)
                 D.sawAction && D.sawAction(action);
                 const f = ctx.focused();
                 if (action === 'menu') { if (S.at && S.at.p && S.at.p.item && !S.at.p.gap && D.liveOptions) { D.liveOptions(S.at.p.item); return true; } return false; }
@@ -83,7 +83,9 @@
                 root.setAttribute('data-al', 'guide');
                 root.setAttribute('data-lm-screen', 'guide');
                 D.pointerNav(root);
-                S = { client: T.ctx.apiClient(), root, menu: [], ready: false, zone: 'guide', menuIndex: 0 };
+                S = { client: T.ctx.apiClient(), root, menu: [], ready: false, zone: 'guide', menuIndex: 0, entryKey: D.entryKey ? D.entryKey() : '' };
+                // Back from a tab's page (Channels, Schedule, Series) returns to that tab, not the grid (QA pre)
+                const back = D.kept ? D.kept(`guide ${S.entryKey}`) : null;
                 const top = el('div', 'lm-top');
                 const inf = el('div', 'lm-info');
                 S.clock = el('div', 'lm-clock');
@@ -124,6 +126,7 @@
                 const chans = ((res && res.Items) || []).sort((a, b) => (parseFloat(a.ChannelNumber) || 1e9) - (parseFloat(b.ChannelNumber) || 1e9) || String(a.Name).localeCompare(b.Name));
                 S.ready = true;
                 root.setAttribute('data-lm-ready', String(chans.length));
+                if (back && back.menu != null && S.menu[back.menu]) { S.menuIndex = back.menu; focusMenu(); }
                 if (!chans.length) {
                     S.guideEl.append(el('div', 'lm-empty', 'This server has no Live TV channels.'));
                     focusMenu();
@@ -134,6 +137,7 @@
                     channels: S.channels,
                     rows: ROWS,
                     span: SPAN,
+                    focus: !(back && back.menu != null && S.menu[back.menu]),
                     async fetch(ids, a, b) {
                         const r = await c.getLiveTvPrograms({ UserId: uid, ChannelIds: ids.join(','), MinEndDate: iso(a), MaxStartDate: iso(b), Fields: 'Overview',
                             EnableImages: false, EnableUserData: false, SortBy: 'StartDate', EnableTotalRecordCount: false, Limit: 2000 });
@@ -144,13 +148,24 @@
                     emptyLabel: 'No information',
                     onFocus(p, ch) { info(p, ch.ch); S.at = { p, ch }; if (!(D.panel && D.panel.isOpen())) D.hints(HINTS); D.screenHints = () => D.hints(HINTS); },
                     onSelect(p, ch) {
-                        if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) { stopPreview(); T.ctx.play({ ids: [ch.id], serverId: c.serverId() }); }
+                        if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) { S.cellBack = { id: ch.id, time: p.start }; stopPreview(); T.ctx.play({ ids: [ch.id], serverId: c.serverId() }); }  // Back from the player: this cell (QA Lumen 1, from Mosaic)
                         else if (D.liveOptions && p.item) D.liveOptions(p.item);
                         else location.hash = `#/details?id=${p.id}&serverId=${c.serverId()}`;
                     }
                 });
+                if (back && back.cell) { const row = S.channels.findIndex((x) => x.id === back.cell.id); if (row >= 0) S.guide.focus(row, Math.max(back.cell.time, Date.now())); }  // Back from the player: its cell (QA Lumen 1, from Mosaic)
+                // a time with nothing listed (a channel without guide data): OK on it now watches the channel, as
+                // it plays whatever the guide knows; a later one says there is nothing listed (QA pre: it did nothing)
+                S.guideEl.addEventListener('click', (ev) => {
+                    const cell = ev.target.closest && ev.target.closest('.icefin-guide-gap');
+                    if (!cell || !cell.guideProgramme || !cell.guideChannel) return;
+                    const p = cell.guideProgramme, ch = cell.guideChannel;
+                    if (p.start <= Date.now() && p.end > Date.now() && T.ctx.canPlay()) { T.ctx.sound('select'); stopPreview(); T.ctx.play({ ids: [ch.id], serverId: c.serverId() }); }
+                    else D.notice(`Nothing is listed on ${ch.name} then`, true);
+                });
             },
             unmount() {
+                if (S && S.entryKey && D.keep) { const mi = S.menu.indexOf(E.focused()); D.keep(`guide ${S.entryKey}`, mi >= 0 ? { menu: mi } : (S.cellBack ? { cell: S.cellBack } : null)); }
                 D.screenHints = null;
                 D.hintsOff();
                 clearTimeout(previewTimer);

@@ -53,6 +53,21 @@
                 setTimeout(wait, 250);
             });
         }
+        // (QA Media Center B1) A track row plays from that row with no notice: say it once a different song plays here.
+        // Capture phase: the row's own handler drops a lifted row before the click reaches this one.
+        d.addEventListener('click', (e) => {
+            const row = e.target.closest && e.target.closest('.icefin-d-track');
+            if (!row || d.querySelector('[data-icefin-moving]')) return;
+            const now = () => { try { const np = T.ctx.nowPlaying(); return np && np.item && np.item.MediaType === 'Audio' ? np.item : null; } catch (err) { return null; } };
+            const was = (now() || {}).Id;
+            const t0 = Date.now();
+            const wait = () => {
+                const it = now();
+                if (it && it.Id !== was && !/^#\/(video|queue)\b/.test(location.hash)) { M.notice(`Playing ${it.Name}`, false, true); return; }
+                if (d.isConnected && Date.now() - t0 < 8000) setTimeout(wait, 250);
+            };
+            setTimeout(wait, 250);
+        }, true);
         const clock = M.el('div', 'mc-clock');
         d.append(clock);
         root.mcClock = M.clock(clock);

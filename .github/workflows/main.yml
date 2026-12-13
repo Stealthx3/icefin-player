@@ -10,7 +10,7 @@ jobs:
   build-mac:
     runs-on: macos-13
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install dependencies
@@ -51,7 +51,7 @@ jobs:
   build-macarm64:
     runs-on: macos-14
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install dependencies
@@ -81,11 +81,11 @@ jobs:
   build-win64-legacy:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install Qt 6
-      uses: jurplel/install-qt-action@v3
+      uses: jurplel/install-qt-action@v4  # ICEFIN-HOOK: dependabot action bump
       with:
         version: "6.8.0"
         arch: "win64_msvc2019_64"
@@ -127,7 +127,7 @@ jobs:
   build-win64:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install Qt 6
@@ -173,7 +173,7 @@ jobs:
   build-win32:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install Qt 6
@@ -223,7 +223,7 @@ jobs:
         tag: [plucky, oracular, noble, jammy]
     runs-on: "ubuntu-latest"
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install dependencies
@@ -253,7 +253,7 @@ jobs:
       run: |
         gpg --batch --yes --delete-secret-keys ${{ secrets.DEBIAN_SIGNING_KEY_ID }}
     - name: Upload artifacts to repository server
-      uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
+      uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0  # ICEFIN-HOOK: dependabot action bump
       with:
         host: "${{ secrets.REPO_HOST }}"
         username: "${{ secrets.REPO_USER }}"
@@ -296,7 +296,7 @@ jobs:
         tag: [bookworm, trixie]
     runs-on: "ubuntu-latest"
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
       with:
         submodules: recursive
     - name: Install dependencies
@@ -326,7 +326,7 @@ jobs:
       run: |
         gpg --batch --yes --delete-secret-keys ${{ secrets.DEBIAN_SIGNING_KEY_ID }}
     - name: Upload artifacts to repository server
-      uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
+      uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0  # ICEFIN-HOOK: dependabot action bump
       with:
         host: "${{ secrets.REPO_HOST }}"
         username: "${{ secrets.REPO_USER }}"

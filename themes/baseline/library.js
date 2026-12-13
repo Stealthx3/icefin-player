@@ -39,7 +39,7 @@
         const prev = ibtn('arrow_back', 'Previous', () => { st.start = Math.max(0, st.start - PAGE); load(); });
         const next = ibtn('arrow_forward', 'Next', () => { st.start += PAGE; load(); });
         const all = () => st.items;
-        const playAll = (shuffle) => { const q = Object.assign({}, query(), { StartIndex: 0, Limit: 300, SortBy: shuffle ? 'Random' : st.sort }); B.items(q).then((r) => { if (r.Items.length) T.ctx.play({ items: r.Items }); }); };
+        const playAll = (shuffle) => { const q = Object.assign({}, query(), { StartIndex: 0, Limit: 300, SortBy: shuffle ? 'Random' : st.sort }); B.items(q).then((r) => { if (r.Items.length) B.playWith({ items: r.Items }); }); };
         const parts = [paging, prev, next];
         if (o.icons) {
             if (o.playAll !== false) parts.push(ibtn('play_arrow', 'Play All', () => playAll(false)), ibtn('shuffle', 'Shuffle', () => playAll(true)));
@@ -192,6 +192,23 @@
             }
         });
     }
+
+    // Up from the grid's first row reaches the toolbar (Sort by, Filter, More), the nearest control across (QA Baseline 3)
+    B.onAction((a, ctx) => {
+        if (a !== 'up') return false;
+        const f = ctx.focused && ctx.focused();
+        const g = f && f.classList.contains('bl-card') && f.closest('.bl-items-grid');
+        const first = g && g.querySelector('.bl-card');
+        if (!first || f.offsetTop !== first.offsetTop) return false;
+        const bar = g.parentElement.querySelector('.bl-toolbar');
+        const x = f.getBoundingClientRect().left;
+        const near = (e) => Math.abs(e.getBoundingClientRect().left - x);
+        const t = bar && [...bar.querySelectorAll('[data-icefin-focus]')].filter((e) => !e.hidden && e.getClientRects().length).sort((p, q) => near(p) - near(q))[0];
+        if (!t) return false;
+        T.ctx.focus(t);
+        T.ctx.sound('focus');
+        return true;
+    });
 
     // ---- #/list: a folder (a library without tabs, a collection, playlists), a genre's, a studio's, a person's items ----
     let LS = null;

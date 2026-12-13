@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cdp import Page  # noqa: E402
 
-APP = "io.github.stealthx3.IcefinPlayer"
+APP = "io.github.stealthx3.icefinplayer"
 REMOTE = "icefin-test"
 STATE = os.path.expanduser("~/.local/share/icefin-walk")
 LOCK = os.path.join(STATE, "host.lock")
