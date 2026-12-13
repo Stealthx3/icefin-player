@@ -145,5 +145,18 @@ Judged:
   playing; budget, 6): the same four as in re-walk 2, each reached in passes 1 and 2. The walks run 60 minutes from
   here (`walk_parallel.py`, D47's reused control pays for it); Media Center's next walk is round 1's.
 
+## Rechecks
+
+Phase B round 1 (`media-center-b1.md`, 60-minute runs, the main lab guest):
+- [x] The Steam run's Back from a Live TV tile ending on "Close IceFin Player?" with a channel connecting over it:
+      round 1's Steam run and the four split pads spent about 12 minutes on Live TV; no broken-back ended on that
+      dialog, no obscured finding, and every native play reached `playing`.
+- [ ] The classic home's book cards with no focus look: no keys or pad run reached Media Center's Classic home (the
+      mouse did, and it doesn't judge focus looks), and the Media Center runs raised no such finding. Missing: a keys
+      or pad run on the Classic home, in round 2.
+- [ ] Required screens at 40 minutes (a Live TV library, a song, an artist, now playing): not closed. At 60 minutes
+      the pads together still miss 9 required screens (the walker's coverage, batch 4); an artist and now playing are
+      among them. Missing: round 2 with batch 4.
+
 Media Center's third pass is done: every finding is fixed or judged above. The real mouse Back button and the pad's
 reach on a book's buttons were checked in the lab (media-center-pre.md).

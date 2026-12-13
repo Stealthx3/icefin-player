@@ -72,6 +72,16 @@
         head.append(el('div', 'or-panel-title', spec.title || ''));
         const body = el('div', 'or-panel-body');
         level.append(head, body);
+        // a level under the top one shows beside it: a click there goes back to it and does what was clicked (pointer-first,
+        // QA pre as Harbor: its rows looked live and did nothing)
+        level.addEventListener('click', (ev) => {
+            if (!level.classList.contains('or-level-under') || !host) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            while (stack.length > 1 && stack[stack.length - 1].el !== level) D.panel.pop();
+            const row = ev.target.closest && ev.target.closest('[data-icefin-focus]');
+            if (row && level.contains(row)) { T.ctx.focus(row); row.click(); }
+        }, true);
         if (how === 'replace' && stack.length) { const old = box.lastElementChild; if (old) old.remove(); stack.pop(); }
         const under = box.lastElementChild;
         if (under && how === 'push') {
@@ -220,6 +230,8 @@
         for (const [id, label] of list) {
             const b = D.focusable(el('button', 'or-ptab' + (id === at ? ' on' : ''), label));
             b.type = 'button';
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-selected', String(id === at));  // the shown tab (QA Orbit 2)
             b.addEventListener('click', () => { if (id !== at) pick(id); });
             t.append(b);
         }

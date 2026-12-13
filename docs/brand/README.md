@@ -15,7 +15,7 @@ Elsewhere in the repo:
 
 | Path | Used for |
 | --- | --- |
-| `src/icefin/resources/icon.svg` | Scalable app icon (flat cut): installed as `io.github.stealthx3.IcefinPlayer.svg` and used as the window icon |
+| `src/icefin/resources/icon.svg` | Scalable app icon (flat cut): installed as `io.github.stealthx3.icefinplayer.svg` and used as the window icon |
 | `src/icefin/icons/hicolor/` | 16–512 px PNG icons and the symbolic icon, installed by `src/icefin/IcefinInstallLinux.cmake` |
 | `packaging/steam/*.png` | The five Steam images from the kit's `deployment/steam/` (names unchanged), installed in the Flatpak for Add to Steam (D43, `docs/standards/STEAM-SHORTCUT-STANDARD.md`); they moved here from `docs/brand/steam/` |
 

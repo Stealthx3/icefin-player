@@ -31,7 +31,7 @@ jobs:
           submodules: recursive
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
         with:
-          manifest-path: flatpak/io.github.stealthx3.IcefinPlayer.yml
+          manifest-path: flatpak/io.github.stealthx3.icefinplayer.yml
           bundle: icefin-player-${{ github.sha }}.flatpak
           run-tests: true
           cache-key: flatpak-builder-${{ hashFiles('flatpak/*.yml') }}
@@ -120,7 +120,7 @@ jobs:
           Install (needs the Flathub remote; the KDE 6.11 runtime comes with it):
 
               flatpak install --user ./icefin-player-x86_64.flatpak
-              flatpak run io.github.stealthx3.IcefinPlayer"
+              flatpak run io.github.stealthx3.icefinplayer"
           gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
           gh release create nightly --prerelease --target "$GITHUB_SHA" --title "Nightly (${short})" --notes "$notes" \
             icefin-player-x86_64.flatpak icefin-player-x86_64.flatpak.sha256
