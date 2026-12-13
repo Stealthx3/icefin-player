@@ -83,8 +83,9 @@
         } else {
             b.append(thumb(e, 'ms-card-art'));
             const tx = el('span', 'ms-card-tx');
-            tx.append(el('span', 'ms-card-name', e.cellName || e.name || ''));
-            const sub = e.cellSub != null ? e.cellSub : e.sub;
+            // a song's card carries its name over "Play from here" (QA Mosaic 3, T7)
+            tx.append(el('span', 'ms-card-name', e.songCard ? e.row : (e.cellName || e.name || '')));
+            const sub = e.songCard ? [e.cellName.replace(/^▶ /, ''), e.cellSub].filter(Boolean).join(' · ') : (e.cellSub != null ? e.cellSub : e.sub);
             if (sub) tx.append(el('span', 'ms-card-sub', sub));
             const line = e.line || (e.item && e.item.Overview) || '';
             if (line) tx.append(el('span', 'ms-card-line', line.replace(/\s+/g, ' ')));
@@ -191,7 +192,8 @@
                 lastRow = e.row;
                 const b = o.mode === 'grid' ? tileEl(e, o.kind) : rowEl(e);
                 b.addEventListener('click', () => { V.at = k; o.activate(e, b); });
-                b.addEventListener('mouseenter', () => { if (document.documentElement.getAttribute('data-ms-input') !== 'pointer' || V.at === k) return; V.at = k; V.focus(true); });
+                // only a pointer that moves takes focus; content moving under a resting one doesn't (QA Mosaic 1)
+                b.addEventListener('mousemove', (ev) => { if (!(ev.movementX || ev.movementY) || V.at === k) return; V.at = k; V.focus(true); });
                 inner.append(b);
                 els.push(b);
             }
@@ -332,7 +334,7 @@
     D.columns = function (rootEl, opts) {
         const key = opts.key || location.hash.split('?')[0];
         const saved = opts.fresh ? null : D.memory.get(key);
-        const S = { key, rootEl, stack: saved ? saved.stack : [opts.root], entries: [], loading: 0, alive: true, barIndex: saved ? saved.barIndex : (opts.root.at || 0), zone: 'main', tabAt: 0 };
+        const S = { key, rootEl, stack: saved ? saved.stack : [opts.root], entries: [], loading: 0, alive: true, barIndex: saved ? saved.barIndex : (opts.root.at || 0), backTab: saved ? saved.backTab : null, zone: 'main', tabAt: 0 };  // backTab: the tab that left the screen (QA Mosaic 2)
         rootEl.setAttribute('data-ms-screen', opts.name || 'browse');
         rootEl.classList.add('ms-screen');
         const ttl = el('div', 'ms-ttl');
@@ -345,13 +347,19 @@
         const mark = el('div', 'ms-mark');
         rootEl.append(ttl, tabs, stage, mark);
         const clock = D.clock(rootEl);
-        D.pointerNav(rootEl, () => C.back(true), opts.nav);
+        // the pointer's Back is the pad's: a level back, else the screen's own way out (as Arcade's QA pre: at a screen's
+        // first level it did nothing)
+        D.pointerNav(rootEl, () => C.onAction('back'), opts.nav);
         stage.addEventListener('wheel', (ev) => { ev.preventDefault(); C.onAction(ev.deltaY > 0 ? 'down' : 'up'); }, { passive: false });
 
         const top = () => S.stack[S.stack.length - 1];
         const isBar = () => !!top().bar;
         const cur = () => (isBar() ? top().bar[Math.max(0, Math.min(S.barIndex, top().bar.length - 1))] : top());
-        function save() { D.memory.set(key, { stack: S.stack, barIndex: S.barIndex }); }
+        function save() {
+            D.memory.delete(key);
+            D.memory.set(key, { stack: S.stack, barIndex: S.barIndex, backTab: S.backTab });
+            if (D.memory.size > 60) D.memory.delete(D.memory.keys().next().value);  // capped, oldest first (QA Mosaic 1)
+        }
 
         // the level shown in the panels: a level marked tabs (a library's root) whose entries are all folders shows the
         // chosen folder's level under its tabs
@@ -391,6 +399,7 @@
             if (e && (e.open || e.go || (e.item && !e.synthetic))) h.push(['OK', e.okLabel || (e.open ? 'open' : (e.item ? (e.item.Type === 'TvChannel' ? 'watch' : 'details') : 'select'))]);
             if (e && !e.synthetic && (e.play || (e.item && D.playable(e.item)))) h.push(['▶', 'play']);
             if (e && !e.synthetic && (e.menu || e.item)) h.push(['≡', 'options']);
+            else if (deck && cur().pane) h.push(['≡', 'options']);
             else if (content && content.sortable) h.push(['≡', 'sort and filter']);
             if (deck && deck.panels.length > 1) h.push(['◀ ▶', 'panels']);
             if (tabEls.length) h.push(['L1 R1', 'sections']);
@@ -497,6 +506,8 @@
                 const h = el('button', 'ms-dk-head', (p.title || '').toLowerCase());
                 h.type = 'button';
                 h.tabIndex = -1;
+                h.setAttribute('role', 'tab');  // the pointer's way; a pad changes panels with ◀ ▶ (QA Mosaic 1)
+                h.setAttribute('data-icefin-pointer-only', '');
                 h.addEventListener('click', () => deckGo(i));
                 row.append(h);
             });
@@ -526,6 +537,9 @@
                     const b = el('button', 'ms-tab' + (k === si ? ' on' : ''), s.item.Name || s.name);
                     b.type = 'button';
                     b.tabIndex = -1;
+                    b.setAttribute('role', 'tab');  // the pointer's way; a pad uses LB RB (QA Mosaic 1)
+                    b.setAttribute('aria-selected', String(k === si));
+                    b.setAttribute('data-icefin-pointer-only', '');
                     b.addEventListener('click', () => { T.ctx.sound('navigate'); fillPanel(p, k).then(() => { if (deck && deck.panels[deck.at] === p) focusDeck(true); }); });
                     p.tabsEl.append(b);
                 });
@@ -558,11 +572,26 @@
                 return;
             }
             // the overview's actions as white tiles two across; every other section a strip of white cards
-            p.view = makeView(p.body, entries, { mode: 'grid', kind: p.front ? 'action' : 'card', letters: false, activate: (e, b) => { deckGo(deck.panels.indexOf(p), true); C.activate(e, b); },
+            p.view = makeView(p.body, entries, { mode: 'grid', kind: p.front ? 'action' : 'card', letters: false, activate: (e, b) => { deckGo(deck.panels.indexOf(p), true); keepAt(p); C.activate(e, b); },
                 onFocus: (e) => { hintsFor(e); if (opts.onFocus) opts.onFocus(e, C); } });
             const ff = p.front ? Math.max(0, entries.findIndex((e) => e.focusFirst)) : (p.focusAt || 0);
-            p.view.at = Math.max(0, Math.min(entries.length - 1, p.memo != null ? p.memo : ff));
+            const kept = (cur().deckMemo || {})[deck.panels.indexOf(p)];
+            p.view.at = Math.max(0, Math.min(entries.length - 1, p.memo != null ? p.memo : kept != null ? kept : ff));
             p.view.draw();
+            // the panel on show loaded after the deck was drawn (Back to details left on Albums, Songs, Cast and crew): it
+            // takes the focus now, or nothing would have it (ported from Harbor's QA pre)
+            if (deck.panels[deck.at] === p && S.zone !== 'tabs') {
+                const f = T.ctx.focused && T.ctx.focused();
+                if (!f || !f.isConnected || !p.el.contains(f)) focusDeck(true);
+            }
+        }
+        // the entry a panel was left on, kept in its level so Back to these details finds it again (ported from Harbor's
+        // QA pre: kept on the panel only, it was lost when the deck was drawn anew)
+        function keepAt(p) {
+            if (!p || !p.view || !deck) return;
+            p.memo = p.view.at;
+            const lv = cur();
+            (lv.deckMemo || (lv.deckMemo = {}))[deck.panels.indexOf(p)] = p.view.at;
         }
         function place(how) {
             const n = deck.panels.length;
@@ -576,7 +605,7 @@
             deck.count.textContent = '';
             if (deck.heads) {
                 const hs = [...deck.heads.children];
-                hs.forEach((h, k) => h.classList.toggle('on', k === deck.at));
+                hs.forEach((h, k) => { h.classList.toggle('on', k === deck.at); h.setAttribute('aria-selected', String(k === deck.at)); });
                 const off = hs[deck.at] ? hs[deck.at].offsetLeft - (hs[0] ? hs[0].offsetLeft : 0) : 0;
                 deck.heads.style.transform = `translateX(${-off}px)`;
             }
@@ -594,8 +623,7 @@
         function deckGo(i, quiet) {
             if (deck && deck.panels[i] && deck.panels[i].empty) { const d = i > deck.at ? 1 : -1; let k = i; while (deck.panels[k] && deck.panels[k].empty) k += d; i = k; }
             if (!deck || i < 0 || i >= deck.panels.length) return false;
-            const p0 = deck.panels[deck.at];
-            if (p0.view) p0.memo = p0.view.at;
+            keepAt(deck.panels[deck.at]);
             if (i === deck.at) return true;
             deck.at = i;
             place();
@@ -647,7 +675,9 @@
             if (opts.onLevel) opts.onLevel(lv, C);
             if (lv.details) deckOpen(lv, entries, how);
             else browse(content, entries, how);
-            if (S.zone === 'tabs' && tabEls.length) focusTab(S.tabAt, true);
+            if (D.songBack && D.songBack()) S.zone = 'main';  // Back from the queue: the song line (QA Mosaic 2)
+            else if (S.backTab != null && tabEls[S.backTab]) { const b = S.backTab; S.backTab = null; focusTab(b, true); }  // Back from the tab that left (QA Mosaic 2)
+            else if (S.zone === 'tabs' && tabEls.length) focusTab(S.tabAt, true);
             else S.zone = 'main';
             rootEl.setAttribute('data-ms-ready', String(S.stack.length));
             rootEl.setAttribute('data-ms-count', String(entries.length));
@@ -669,11 +699,18 @@
             if (ti >= 0) { S.zone = 'tabs'; S.tabAt = ti; return; }
             if (deck) {
                 const i = deck.panels.findIndex((p) => p.el && p.el.contains(f));
-                if (i >= 0 && i !== deck.at) { deck.at = i; place(); V = deck.panels[i].view; }
+                if (i >= 0 && i !== deck.at) { deck.at = i; cur().deckAt = i; place(); V = deck.panels[i].view; }  // Back returns to the panel focused (QA Mosaic 1)
             }
             if (V && V.sync(f)) S.zone = 'main';
         }
         function remember() { if (V && content && !deck) content.pos = V.at; }
+        // a tab that leaves the screen (Live TV's Guide) is passed over by ◀ ▶, not clicked; OK on it still opens it (QA Mosaic 1)
+        function passTab(n) {
+            const t = isBar() && top().bar[n];
+            if (!t || !t.leaves) return false;
+            S.tabAt = n; T.ctx.focus(tabEls[n]); T.ctx.sound('focus'); hintsFor(null);
+            return true;
+        }
 
         const C = {
             S, rootEl,
@@ -686,6 +723,7 @@
                 if (i < 0 || i >= top().bar.length) { T.ctx.sound('error'); return true; }
                 remember();
                 const dir = i > S.barIndex ? 'r' : 'l';
+                if (top().bar[i] && top().bar[i].leaves) { S.backTab = i; save(); }  // Back returns to the tab that left (QA Mosaic 2)
                 S.barIndex = i;
                 T.ctx.sound('navigate');
                 const z = S.zone;
@@ -723,10 +761,11 @@
             replaceTop(level) {
                 const old = top();
                 level.pos = old.pos; level.deckAt = deck ? deck.at : old.deckAt;
+                level.deckMemo = old.deckMemo;  // the places in each panel stay (QA Mosaic 1)
                 S.stack[S.stack.length - 1] = level;
                 return C.redraw('none');
             },
-            refocus() { if (S.alive && V && !(T.ctx.focused && T.ctx.focused())) V.focus(true); },
+            refocus(force) { if (S.alive && V && (force || !(T.ctx.focused && T.ctx.focused()))) V.focus(true); },  // force: the song line just hid (QA Mosaic 3, F-SL)
             reload() { const lv = content || cur(); lv.reload = true; if (lv !== cur()) { /* a folder tab's level */ } return show('none'); },
             activate(e, d) {
                 if (!e) return;
@@ -742,19 +781,21 @@
                     if (a === 'left' || a === 'right') {
                         const n = S.tabAt + (a === 'right' ? 1 : -1);
                         if (n < 0 || n >= tabEls.length) { T.ctx.sound('error'); return true; }
+                        if (passTab(n)) return true;
                         tabEls[n].click();
                         return true;
                     }
-                    if (a === 'down') { S.zone = 'main'; if (V) V.focus(); return true; }
+                    // (QA Mosaic 1) ▼ from the tabs of an empty list reaches its button
+                    if (a === 'down') { S.zone = 'main'; if (V) V.focus(); else { const w = rootEl.querySelector('.ms-main .ms-empty .ms-btn'); if (w) T.ctx.focus(w); else T.ctx.sound('error'); } return true; }
                     if (a === 'up') { T.ctx.sound('error'); return true; }
-                    if (a === 'step_backward' || a === 'step_forward') { const n = S.tabAt + (a === 'step_forward' ? 1 : -1); if (n >= 0 && n < tabEls.length) tabEls[n].click(); else T.ctx.sound('error'); return true; }
+                    if (a === 'step_backward' || a === 'step_forward') { const n = S.tabAt + (a === 'step_forward' ? 1 : -1); if (n >= 0 && n < tabEls.length) { if (!passTab(n)) tabEls[n].click(); } else T.ctx.sound('error'); return true; }
                     if (a !== 'back' && a !== 'menu') return false;  // OK: the engine clicks the tab
                 }
                 if (['up', 'down', 'left', 'right'].includes(a)) {
                     if (deck) {
                         const p = deck.panels[deck.at];
                         const r = p.view ? p.view.move(a) : a;
-                        if (r === true) { p.memo = p.view.at; return true; }
+                        if (r === true) { keepAt(p); return true; }
                         if (r === 'left' || r === 'right') { if (!deckGo(deck.at + (r === 'right' ? 1 : -1))) T.ctx.sound('error'); return true; }
                         if (r === 'up' && p.tabsEl) { T.ctx.sound('error'); return true; }
                         T.ctx.sound('error');
@@ -785,12 +826,14 @@
                     const lv = cur();
                     if (lv.onBack) return lv.onBack(C) !== false;
                     if (top().onBack) return top().onBack(C) !== false;
-                    if (opts.leave !== false) { T.ctx.sound('back'); if (history.length > 1) history.back(); else T.ctx.navigate('#/home'); return true; }
+                    if (typeof opts.leave === 'function' ? opts.leave() : opts.leave !== false) { T.ctx.sound('back'); if (history.length > 1) history.back(); else T.ctx.navigate('#/home'); return true; }
                     return false;
                 }
                 if (a === 'menu') {
                     const e = C.entry();
-                    if (deck && (!e || e.synthetic) && cur().pane && D.itemMenu) { D.itemMenu(cur().pane, {}); return true; }  // an empty panel: the item's own menu
+                    // an empty panel, or an action with no options of its own (Play all, Shuffle): the item's own menu (QA pre:
+                    // the pointer's Options did nothing there)
+                    if (deck && (!e || e.synthetic || (!e.menu && !e.item)) && cur().pane && D.itemMenu) { D.itemMenu(cur().pane, {}); return true; }
                     if (!e || e.synthetic) { if (content && content.sortable && D.sortPanel) { D.sortPanel(C); return true; } return false; }
                     if (e.menu) { e.menu(C); return true; }
                     if (e.item && D.itemMenu) { D.itemMenu(e.item, { column: C }); return true; }
@@ -835,7 +878,8 @@
             },
             unmount() { if (C) C.stop(); C = null; if (spec.unmounted) spec.unmounted(); },
             onAction(a) { return C ? C.onAction(a) : false; },
-            onBack() { return C ? C.onAction('back') : false; }
+            onBack() { return C ? C.onAction('back') : false; },
+            levelBack() { return !!(C && C.S.stack.length > 1 && C.back(false)); }  // the mouse's Back pops a level (QA Mosaic 1)
         }, spec.beforeSignIn ? { beforeSignIn: true } : {}));
     };
 
