@@ -10,7 +10,7 @@ image on that device (5.3). Proven in spike 2.2 (`docs/SPIKES.md`).
 | mpv | `v0.42.0`, `https://github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz`, sha256 `bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd` |
 | libplacebo (the patches need ≥ 7.387) | `v7.387.0`, commit `275f7dea27924cdd34ab2e6c20e448b6bc4fab65` |
 
-Both pins match the Flatpak manifest (`flatpak/io.github.stealthx3.IcefinPlayer.yml`); bump them together.
+Both pins match the Flatpak manifest (`flatpak/io.github.stealthx3.icefinplayer.yml`); bump them together.
 
 | Patch | Author | Origin |
 |---|---|---|
