@@ -60,6 +60,7 @@ flatpak build-commit-from --gpg-sign=<key> --gpg-homedir=$GNUPGHOME \
   --src-repo=<site>/flatpak/repo <site>/flatpak/repo app/io.github.stealthx3.IcefinPlayer/x86_64/master
 flatpak build-update-repo --gpg-sign=<key> --gpg-homedir=$GNUPGHOME <site>/flatpak/repo
 ```
-`flatpak update` then offers the new ID and renames `~/.var/app/<old>` to the new one, so settings stay. The desktop
+`flatpak update` then installs the new ID in place of the old one, and the new app's first start moves
+`~/.var/app/<old>` to the new ID (leaving a link at the old path), so settings stay. Checked in the lab on 12 Dec. The desktop
 file's `X-Flatpak-RenamedFrom` and the metainfo's `<replaces>` let desktops and software centres follow. The old ref
 stays until every known install has moved (check one in the lab first).
