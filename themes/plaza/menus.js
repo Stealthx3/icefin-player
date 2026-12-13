@@ -638,7 +638,7 @@
             dayOf();
             if (head) new MutationObserver(dayOf).observe(head, { attributes: true, attributeFilter: ['data-start'] });
         }
-        function show(id, focus) {
+        function show(id, focus, page) {
             tabNow = id;
             if (grid) { grid.destroy(); grid = null; }
             if (guide) { guide.stop(); guide = null; }
@@ -647,18 +647,18 @@
             F.root.setAttribute('data-pz-tab', id);
             F.hints(id === 'guide' ? 'Ⓐ Watch · ▲▼ Channels · ◀▶ Time' : 'Ⓐ Select · ≡ Details · ◀▶ Page');
             if (id === 'guide') showGuide(focus);
-            else grid = pageGrid(F.body, Object.assign({ frame: F, takeFocus: focus }, tabs[id]()));
+            else grid = pageGrid(F.body, Object.assign({ frame: F, takeFocus: focus, page }, tabs[id]()));  // page: Back lands on the page it was left on (QA Plaza B1)
         }
         const screen = {
             mount(root) {
                 ui.pointerFirst(true);
                 F = frame(root, { view: 'livetv', kind: 'livetv', name: 'Live TV' });
                 F.hash = location.hash;
-                const back = comeBack && comeBack.at === history.length && comeBack.hash === location.hash ? comeBack.tab : null;
+                const back = comeBack && comeBack.at === history.length && comeBack.hash === location.hash ? comeBack : null;
                 comeBack = null;
-                const first = P.params().get('pztab') === 'guide' ? 'guide' : back || 'channels';
+                const first = P.params().get('pztab') === 'guide' ? 'guide' : back ? back.tab : 'channels';
                 F.setTabs([{ id: 'channels', label: 'Channels' }, { id: 'guide', label: 'Guide' }, { id: 'recordings', label: 'Recordings' }, { id: 'schedule', label: 'Schedule' }], first, (id) => show(id, false));
-                show(first, true);
+                show(first, true, back ? back.page : 0);
             },
             onAction(a, ctx) {
                 P.sawAction();
@@ -671,7 +671,7 @@
             onBack() { goBack(); return true; },
             unmount() {
                 // the route has changed already: leaving for a video or a details page keeps the tab for the way back
-                comeBack = F && /^#\/(video|details)\b/.test(location.hash) ? { tab: tabNow, at: history.length, hash: F.hash } : null;
+                comeBack = F && /^#\/(video|details)\b/.test(location.hash) ? { tab: tabNow, page: grid ? grid.page : 0, at: history.length, hash: F.hash } : null;
                 if (guide) guide.stop(); if (F) F.stop(); ui.pointerFirst(false); F = null; grid = null; guide = null; guideEl = null;
             }
         };
@@ -1017,7 +1017,7 @@
         shown(screen) { if (screen.rail) { const x = screen.sort(); screen.rail.hidden = !(x.id === 'name' && x.SortOrder === 'Ascending'); } }
     });
 
-    // Playlists (#/playlists): each as a square of its art with a count; the last cell makes a new one.
+    // Playlists (#/playlists): each as a square of its art with a count; the first cell makes a new one (D51).
     function newPlaylist(F, made) {
         const panel = el('div', 'pz-panel');
         const dim = el('div', 'pz-dim pz-on');
@@ -1067,8 +1067,12 @@
         const base = itemsQuery(withSort(s, q));
         return {
             shape: 'quilt', label: true,
-            // one more cell than the server has: "New playlist", at the end
-            fetch: async (start, limit) => { const r = await base(start, limit); const total = (r.total || 0) + 1; const items = r.items.slice(); if (start + items.length === total - 1 && items.length < limit) items.push({ Id: '', pzNew: true, Name: 'New playlist' }); return { items, total }; },
+            // one more cell than the server has: "New playlist", first, so one press reaches it however many playlists there are (D51)
+            fetch: async (start, limit) => {
+                if (start > 0) { const r = await base(start - 1, limit); return { items: r.items, total: (r.total || 0) + 1 }; }
+                const r = await base(0, Math.max(1, limit - 1));
+                return { items: [{ Id: '', pzNew: true, Name: 'New playlist' }].concat(r.items.slice(0, Math.max(0, limit - 1))), total: (r.total || 0) + 1 };
+            },
             art: (it) => (it.pzNew ? '' : P.posterArt(it, 400)), name: (it) => it.Name,
             decorate: (c, it) => { if (it.pzNew) c.classList.add('pz-cell-new'); else if (it.ChildCount != null) c.append(el('div', 'pz-count', String(it.ChildCount))); },
             focus: (it) => (it.pzNew ? 'New playlist' : `${it.Name} · ${it.ChildCount || 0} items`),
