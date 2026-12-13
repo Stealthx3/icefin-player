@@ -121,8 +121,8 @@
     };
     // Play all and Shuffle at the top of a drill-down's column (checklist 1.3)
     D.playAllHead = (q) => (list) => (list.length ? [
-        { name: 'Play all', icon: 'play', shape: 'icon', go: () => T.ctx.play({ items: list.slice(0, 500) }), okLabel: 'play' },
-        { name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => { const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } T.ctx.play({ items: s.slice(0, 500) }); }, okLabel: 'shuffle' }
+        { name: 'Play all', icon: 'play', shape: 'icon', go: () => { D.notice('Playing all'); T.ctx.play({ items: list.slice(0, 500) }); }, okLabel: 'play' },  // says what started (QA Harbor 1, from Mosaic)
+        { name: 'Shuffle', icon: 'shuffle', shape: 'icon', go: () => { D.notice('Shuffling'); const s = list.slice(); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } T.ctx.play({ items: s.slice(0, 500) }); }, okLabel: 'shuffle' }
     ] : []);
     // A genre, studio or person's items (#/list's keys, checklist 1.3)
     D.dropLevel = (title, icon, q, o) => D.listLevel(title, icon, Object.assign({ IncludeItemTypes: 'Movie,Series,MusicAlbum,MusicVideo,Video,Book' }, q), Object.assign({ head: D.playAllHead(q) }, o || {}));
@@ -247,8 +247,8 @@
             return [...days.values()].map((g) => ({
                 name: g.date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }), sub: `${g.items.length} ${g.items.length === 1 ? 'item' : 'items'} · ▶ slideshow`,
                 art: D.artOf(g.items[0]), shape: 'square',
-                open: () => ({ title: g.date.toLocaleDateString(), icon: 'photos', load: async () => g.items.map((it) => Object.assign(D.entry(it), { go: () => T.ctx.play({ items: g.items, startIndex: g.items.indexOf(it) }) })) }),
-                play: () => T.ctx.play({ items: g.items })
+                open: () => ({ title: g.date.toLocaleDateString(), icon: 'photos', load: async () => g.items.map((it) => Object.assign(D.entry(it), { go: () => { const same = g.items.filter((x) => (x.MediaType === 'Photo') === (it.MediaType === 'Photo')); T.ctx.play({ items: same, startIndex: same.indexOf(it) }); } })) }),  // a photo plays photos, a video plays alone (from QA Arcade 2, K-MIX)
+                play: () => { const ph = g.items.filter((x) => x.MediaType === 'Photo'); T.ctx.play({ items: ph.length ? ph : g.items }); }
             }));
         },
         empty: { icon: 'photos', title: 'No photos yet' }

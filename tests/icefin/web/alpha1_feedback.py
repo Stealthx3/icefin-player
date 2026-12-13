@@ -169,9 +169,9 @@ def main():
         time.sleep(1.5)
 
         # ---- the overlay lane in the player controls ----
-        # jellyfin-web's controls: Plaza (and Media Center) draw their own player (9.44, 9.45), so these steps and the
-        # size steps run under Baseline, which keeps them.
-        js("new Promise(r => window.api.theme.setActiveTheme('baseline', '', r))")
+        # jellyfin-web's controls: every bundled theme now draws its own player (Plaza and Media Center since 9.44 and
+        # 9.45, Baseline since its own pass), so these steps and the size steps run on stock (no theme), which keeps them.
+        js("new Promise(r => window.api.theme.setActiveTheme('', '', r))")
         time.sleep(2)
         clip = js("window.ApiClient.getItems(window.ApiClient.getCurrentUserId(), {IncludeItemTypes: 'Movie', Recursive: true, searchTerm: 'SDR H264 AAC', Limit: 1}).then(r => r.Items[0].Id)")
         js(f"window.icefinPlaybackManager.play({{ids: ['{clip}'], serverId: window.ApiClient.serverId()}}); true")
@@ -240,7 +240,9 @@ def main():
         js("document.querySelector('.skip-button').remove(); window.icefinPlaybackManager.stop(); true")
         time.sleep(2)
 
-        # ---- Live TV: the connecting dialog ----
+        # ---- Live TV: the connecting dialog (the engine's, under a theme: back to Baseline) ----
+        js("new Promise(r => window.api.theme.setActiveTheme('baseline', '', r))")
+        time.sleep(2)
         chan = js("window.ApiClient.getLiveTvChannels({UserId: window.ApiClient.getCurrentUserId(), Limit: 1}).then(r => (r.Items[0] || {}).Id || null)")
         if chan:
             js("location.hash = '#/home'; true")

@@ -121,7 +121,7 @@ def main():
     ap.add_argument("--src", default=f"{HOME}/src-matrix")
     ap.add_argument("--build", default=f"{HOME}/build-matrix")
     ap.add_argument("--build-av", default=f"{HOME}/build-matrix-av")
-    ap.add_argument("--flatpak", default="io.github.stealthx3.IcefinPlayer")
+    ap.add_argument("--flatpak", default="io.github.stealthx3.icefinplayer")
     ap.add_argument("--groups", default="unit,app,theme,av,hdr")
     ap.add_argument("--only", help="comma-separated test names")
     ap.add_argument("--skip", default="")
