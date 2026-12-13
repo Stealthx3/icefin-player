@@ -76,7 +76,10 @@ class App:
         connect = "typeof tryConnect === 'function' && document.getElementById('address') !== null"
         p.wait_for(f"({connect}) || (typeof window.ApiClient !== 'undefined' && !!window.ApiClient.serverAddress())", timeout=90)
         if p.eval(connect):
-            p.eval(f"document.getElementById('address').value = '{self.srv.base}'; document.getElementById('connect-form').requestSubmit(); true")
+            # A remembered server (the second renderer's run) can leave the connect page between the check and the
+            # submit: then there is nothing to fill in.
+            p.eval(f"(() => {{ const a = document.getElementById('address'), f = document.getElementById('connect-form'); if (!a || !f) return false; "
+                   f"a.value = '{self.srv.base}'; f.requestSubmit(); return true; }})()")
             time.sleep(5)
             p.reconnect()
         p.wait_for("typeof window.ApiClient !== 'undefined' && !!window.ApiClient.serverAddress()", timeout=90)
