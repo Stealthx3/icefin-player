@@ -1,0 +1,13 @@
+# Icefin: unmarked lines in upstream files, through forkkit's shared workflow (icesuite fork markers, the port
+# of scripts/icefin/hook-count.sh). Runs beside icefin-hooks until main's required check moves from `hooks` to
+# `markers / markers` (the owner's step); then icefin-hooks' hook-count step goes.
+name: markers
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  markers:
+    uses: Stealthx3/icesuite-forkkit/.github/workflows/fork-markers.yml@v1.0.0
+    permissions: { contents: read }
