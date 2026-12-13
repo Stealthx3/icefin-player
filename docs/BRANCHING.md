@@ -27,7 +27,7 @@ The old stacked layer branches (`icefin/base`, `icefin/infra` … `icefin/theme`
 Rebasability comes from where code lives, not from branches:
 
 - Icefin code lives only in `src/icefin/`, `native/icefin/`, `qml/icefin/`, `external/mpv/`, `flatpak/` and `themes/`.
-- Upstream files get small hooks marked `ICEFIN-HOOK: <reason>`. `scripts/icefin/hook-count.sh` and the `icefin-hooks` check enforce this.
+- Upstream files get small hooks marked `ICEFIN-HOOK: <reason>`. `scripts/icefin/hook-count.sh` and the `icefin-hooks` check enforce this, and so does `markers` (forkkit's `icesuite fork markers`, set in `.icesuite.json`), which takes over as the required check once the owner moves it from `hooks` to `markers / markers`.
 - The hook check's base is the newest upstream commit already merged into `main`, computed from the `upstream/master` mirror, so it moves forward by itself after each upstream merge.
 - Exempt from the hook rule: `README.md`, which Icefin replaces wholesale with upstream credited inside. Deleted upstream files are not checked; upstream's issue templates were replaced this way.
 
@@ -38,7 +38,7 @@ that, only changes a Jellyfin server API update needs are adopted, by hand (a ch
 branch), not by merging releases. The steps below are kept for reference.
 
 
-1. Watch the daily `icefin-upstream-canary` run, which test-merges `upstream/master` into `main` and fails on conflicts.
+1. Watch the daily `icefin-upstream-canary` run (forkkit's shared `fork-canary.yml`), which test-merges `upstream/master` into `main` and fails on conflicts.
 2. For a release, for example `v2.1.0`:
    ```sh
    git fetch upstream --no-tags 'refs/tags/v2.1.0:refs/tags/upstream/v2.1.0'
