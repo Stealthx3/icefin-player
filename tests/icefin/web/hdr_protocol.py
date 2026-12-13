@@ -22,7 +22,7 @@ Flatpak with the GL.default runtime extension, the lab's Jellyfin servers with m
 make-hdr-media.sh's films.
 In CI (5.10) there are no lab servers: --media DIR serves a folder of clips over local HTTP instead, found by the
 same names (tests/icefin/hdr/make-ci-clips.sh makes HDR10 and HLG clips with make-media.sh's metadata).
-Usage: python3 hdr_protocol.py [--server jf12 | --media DIR] [--app io.github.stealthx3.IcefinPlayer] [--rows hdr-idle,hdr-hdr10]
+Usage: python3 hdr_protocol.py [--server jf12 | --media DIR] [--app io.github.stealthx3.icefinplayer] [--rows hdr-idle,hdr-hdr10]
 """
 import argparse, functools, glob, http.server, json, os, re, signal, subprocess, sys, tempfile, threading, time, urllib.parse
 
@@ -57,7 +57,7 @@ ROWS = {
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", default="jf12")
-    ap.add_argument("--app", default="io.github.stealthx3.IcefinPlayer")
+    ap.add_argument("--app", default="io.github.stealthx3.icefinplayer")
     ap.add_argument("--port", type=int, default=9242)
     ap.add_argument("--rows", default=",".join(ROWS))
     ap.add_argument("--media", help="a folder of clips served over local HTTP instead of a Jellyfin server (CI)")
