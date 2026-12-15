@@ -162,6 +162,23 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   `matrix.py --profiles public [--player icefin --app APP]` (ELD rows; Icefin's decision per sink and codec, about
   40 minutes). To regenerate: a sparse checkout of the collection (`Digital/<vendor>/` for TV, receiver and soundbar
   makers) and `edid_profiles.py write <checkout>`.
+- **Decision parity (the 2.0 plan, D57):** `tests/icefin/avsim/decisions/v1.0.0.json` records what 1.0 decided: the
+  audio decision on the lab's sinks and the 40 public ones with the stream each receiver captured, and the picture
+  path per range and renderer. A later build is compared with it:
+  ```bash
+  # in the guest, on the build to judge
+  scripts/icefin/lab-matrix.py --src SRC --build DIR --build-av DIR --only avsim-icefin,avsim-public,routing_rows --out OUT
+  # anywhere
+  python3 tests/icefin/avsim/decisions.py compare tests/icefin/avsim/decisions/v1.0.0.json OUT \
+    --intended tests/icefin/avsim/decisions/intended.json
+  ```
+  **Regression (exit 1):** a different decision, output, captured stream, fallback step or picture path, a row that
+  fails its own test, or a recorded row that didn't run. **Intended difference:** the same kind of change, but listed
+  in `intended.json` with its row, field, exact old and new values, the reason, and the decision (D-number) or PR that
+  made it; it goes in the same PR as the change. An entry that matches nothing fails too. **Wording:** only the
+  reason's or the ELD summary's text changed; reported to be read, never a failure. The record itself is never edited
+  to make a comparison pass. It covers an SDR display only: HDR output is `hdr_protocol.py` and `gamescope_hdr.py`.
+  Self-test: `python3 tests/icefin/avsim/test_decisions.py`.
 - **Run:**
   ```
   scripts/lab.sh run 'bash tests/icefin/avsim/avsim.sh build'     # once, ~10 min
