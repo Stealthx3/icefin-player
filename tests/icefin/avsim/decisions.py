@@ -8,9 +8,13 @@ parity; D57). It holds, per row of the lab matrix:
                            and the stream the receiver captured (rate, channels, non-PCM bit, HBR, burst types)
   icefin/standby..., unplug, fallback-*, hotplug-reread    the same where there is one, and the fallback steps taken
   picture/<renderer>/<range>                               the router's path, the capability prompt, the play method
+                           (routing_rows.py: real plays on an SDR display)
+  display/<display>        what HdrCapabilityProbe says of each lab display (HDR or not, transfer function, primaries,
+                           luminances) and the output that follows (display_decisions.py)
+  picture/<display>/<range>  the router's path on that display, every VideoRangeType
 
   In the lab guest, on the build to judge:
-    scripts/icefin/lab-matrix.py --src SRC --build DIR --build-av DIR --only avsim-icefin,avsim-public,routing_rows --out OUT
+    scripts/icefin/lab-matrix.py --src SRC --build DIR --build-av DIR --only avsim-icefin,avsim-public,routing_rows,display_decisions --out OUT
   Then (anywhere):
     decisions.py compare decisions/v1.0.0.json OUT [--intended decisions/intended.json]
     decisions.py record OUT [OUT...] --version 1.0.0 --commit SHA -o decisions/v1.0.0.json
@@ -28,7 +32,7 @@ An intended entry that matches nothing is an error too, so the list can't hide a
 import argparse, fnmatch, json, os, re, sys
 
 FORMAT = 1
-WORDING = {"reason", "eld"}
+WORDING = {"reason", "eld", "error"}
 # Linux doesn't set the HDMI pin up while the ELD is invalid, so these keep the previous stream's state (icefin.py).
 PIN_STATE = {"icefin/standby-bitstream": ("channels", "non_pcm", "hbr")}
 LINE = re.compile(r"-> (?P<out>.+?)(?: \((?P<reason>.*)\))? ELD: (?P<eld>.*)$")
@@ -86,10 +90,10 @@ def read(paths):
     files = []
     for p in paths:
         if os.path.isdir(p):
-            found = [os.path.join(p, n) for n in ("avsim-icefin.log", "avsim-public.log", "routing_rows.log")]
+            found = [os.path.join(p, n) for n in ("avsim-icefin.log", "avsim-public.log", "routing_rows.log", "display_decisions.log")]
             found = [f for f in found if os.path.exists(f)]
             if not found:
-                sys.exit(f"decisions: no avsim-icefin, avsim-public or routing_rows log in {p}")
+                sys.exit(f"decisions: no decision logs (avsim-icefin, avsim-public, routing_rows, display_decisions) in {p}")
             files += found
         else:
             files.append(p)
@@ -105,6 +109,7 @@ def read(paths):
                     raw.append(json.loads(l))
         new = {("icefin/public-hotplug-reread" if r["row"] == "icefin/hotplug-reread" and any("/public/" in x["row"] for x in raw)
                 else r["row"]): audio_row(r) for r in raw if r["row"].startswith("icefin/")}
+        new.update({r["row"]: {k: v for k, v in r.items() if k != "row"} for r in raw if r["row"].startswith(("display/", "picture/"))})
         new.update(picture_rows(text))
         for k, v in new.items():
             if k in rows and rows[k] != v:

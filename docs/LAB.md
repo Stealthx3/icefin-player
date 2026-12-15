@@ -163,11 +163,13 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   40 minutes). To regenerate: a sparse checkout of the collection (`Digital/<vendor>/` for TV, receiver and soundbar
   makers) and `edid_profiles.py write <checkout>`.
 - **Decision parity (the 2.0 plan, D57):** `tests/icefin/avsim/decisions/v1.0.0.json` records what 1.0 decided: the
-  audio decision on the lab's sinks and the 40 public ones with the stream each receiver captured, and the picture
-  path per range and renderer. A later build is compared with it:
+  audio decision on the lab's sinks and the 40 public ones with the stream each receiver captured; the picture path of
+  real plays on an SDR display; and, per lab display (KWin, X11, Weston and Gamescope, HDR and SDR), what the HDR
+  probe reads and the path it leads to for every range (`display_decisions.py`). A later build is compared with it:
   ```bash
   # in the guest, on the build to judge
-  scripts/icefin/lab-matrix.py --src SRC --build DIR --build-av DIR --only avsim-icefin,avsim-public,routing_rows --out OUT
+  scripts/icefin/lab-matrix.py --src SRC --build DIR --build-av DIR \
+    --only avsim-icefin,avsim-public,routing_rows,display_decisions --out OUT
   # anywhere
   python3 tests/icefin/avsim/decisions.py compare tests/icefin/avsim/decisions/v1.0.0.json OUT \
     --intended tests/icefin/avsim/decisions/intended.json
@@ -177,7 +179,9 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   in `intended.json` with its row, field, exact old and new values, the reason, and the decision (D-number) or PR that
   made it; it goes in the same PR as the change. An entry that matches nothing fails too. **Wording:** only the
   reason's or the ELD summary's text changed; reported to be read, never a failure. The record itself is never edited
-  to make a comparison pass. It covers an SDR display only: HDR output is `hdr_protocol.py` and `gamescope_hdr.py`.
+  to make a comparison pass. Not in it: KWin's
+  own HDR description (the router's unit tests hold that rule) and the films' metadata on the surface
+  (`hdr_protocol.py`, `gamescope_hdr.py`).
   Self-test: `python3 tests/icefin/avsim/test_decisions.py`.
 - **Run:**
   ```
