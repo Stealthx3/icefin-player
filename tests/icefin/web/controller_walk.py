@@ -32,13 +32,24 @@ WALK_JS = r"""
     },
     key(e) {
       const path = [];
-      for (let n = e; n && n !== document.body && path.length < 7; n = n.parentElement) {
+      // (QA Orbit 2, W-O) a guide cell is named by its channel and programme, not its DOM row: the grid draws a window of rows,
+      // so the same cell comes up at another row after the player and Back
+      const gc = e.guideChannel, gp = e.guideProgramme;
+      const named = !!(gc && gc.id);
+      if (named) path.push('guide:' + gc.id + ':' + ((gp && (gp.id || gp.start || gp.StartDate)) || ''));
+      for (let n = e; !named && n && n !== document.body && path.length < 7; n = n.parentElement) {
         // anchored at the nearest ancestor with an id: a reload that shifts the root's index among body's children keeps every key (QA Tide 2)
         if (n !== e && n.id) { path.unshift('#' + n.id); break; }
         let i = 0, s = n; while ((s = s.previousElementSibling)) i++;
         path.unshift(n.tagName.toLowerCase() + ':' + i);
       }
-      return path.join('>') + '|' + (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      // (QA Orbit 3, W-V) a live tile reads "<channel> · <programme> ... until 5:30": the programme rolls over, the channel stays its name
+      // (QA Arcade 1, W-V) an account button reads "You: choose a server", then "<user> on <server name>; choose a
+      // server" once the name is known: one key, so a pad's press finds it again
+      // (QA Media Center B1, W-MC-6) a <select> by its name, not its option text: one select whose options changed counted twice
+      const sel = e.tagName === 'SELECT' ? (e.getAttribute('aria-label') || e.getAttribute('name') || e.id || (e.labels && e.labels[0] ? e.labels[0].textContent : '') || '') : '';
+      const lab = (sel || e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').replace(/^(\d+ ·) .*$/, '$1').replace(/^.*[;:] choose a server$/i, 'account; choose a server').slice(0, 40);
+      return path.join('>') + '|' + lab;
     },
     sig(e) {
       const cls = (n) => [...(n && n.classList || [])].filter((c) => !STATE.test(c)).sort().join('.');
@@ -79,8 +90,9 @@ WALK_JS = r"""
 # "Watched ✓" / "Played ✓": a theme's played switch once on (QA Almanac 1: the mouse un-marked a show and a film);
 # the whole label only: an item's label may end "· watched ✓" (QA Orbit 1); Baseline's reads plain "Watched" (QA Baseline 1)
 DANGER = re.compile(r"sign ?out|log ?out|delete|remove|erase|\bclear\b|forget|\breset\b|restart|shut ?down|uninstall|disconnect|"
-                    r"mark (as )?(un)?played|mark (as )?(un)?watched|^\s*(watched|played)( ?✓)?\s*$|favou?rite|\b(un|dis)?likes?d?\b|rating|cancel|\brecord\b|rename|"
-                    r"edit (metadata|images|subtitles)|identify|refresh metadata|switch user|change server|select server|"
+                    # (QA Mosaic 2, W-HEAD) "Favourites" (a place: a home tile, a library's tab) is not the favourite toggle; "Add to favourites" stays out
+                    r"mark (as )?(un)?played|mark (as )?(un)?watched|^\s*(watched|played)( ?✓)?\s*$|favou?rite(?!s\b)|add to favou?rites|\b(un|dis)?likes?d?\b|rating|cancel|\brecord\b|rename|"
+                    r"edit (metadata|images|subtitles|details)|identify|refresh metadata|switch user|change server|select server|"
                     r"add server|quick connect|password|\bpin\b|download|\bsync(play)?\b|delete", re.I)
 # short words are whole words ("skipping" has a pin, "Recordings" is a place, "Synced" a state) (QA Mosaic 1)
 REQUIRED = [("Home", r"^/home$"), ("a library", r"^/(movies|tv|music|list|livetv|books|photos|musicvideos|homevideos)"),
