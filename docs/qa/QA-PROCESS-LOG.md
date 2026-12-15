@@ -66,6 +66,8 @@ What a QA effort on this kind of app needs, as learned here. Each point names th
   about half of it (2026-11-27, passes 2).
 - Give a walker change one full walk, with a look at its first minutes, before it merges; a rule that only logs at
   first shows whether it would misfire (2026-11-27: the in-place opener check, 97 false openers a run on Mosaic).
+- A walker change merges only after a full walk shows coverage up on every input, not just on the theme it was written
+  for (2026-11-27: #242 helped Orbit and Almanac and cost Baseline half its pad screens).
 - Every walker fix is found by tracing a finding to its cause, and is re-checked by the next walk.
 
 **Triage**
@@ -73,12 +75,22 @@ What a QA effort on this kind of app needs, as learned here. Each point names th
 - Trace every new finding before fixing anything; most are the walker's, and the real ones are often not where the
   finding points (2026-11-26: a "dead" Instant mix was a missing notice; dead player controls were another run's
   channel).
+- A finding blamed on the walker is replayed by hand before it is closed as walker (2026-11-27: Mosaic's unreachable
+  tiles were an engine bug).
+- Per-app volume in the sound server is the first thing to check when an app is silent (2026-11-27).
 - Carry judged findings forward (`tests/icefin/web/qa-judged.json`): a walk lists only what is new (D47: 100 to 45).
 - Close every recheck with evidence from a walk, or keep it open with what is missing. A recheck left unticked hid a
   real bug for ten days (2026-11-26, plan review: the pad never reached a book's Add to favorites).
 - Check a fix made on one unit's branch on every unit that shares the code (2026-11-26: the Watch together fix reached
   six themes' branches and missed four), and check each unit's branch for work stranded on side branches before its
   walk (2026-11-26: three themes' pre-walk fixes sat on branches with no PR for nine days).
+
+- Before any walk can end, queue the next one on its guest (2026-11-28: the lab sat idle 18 hours overnight).
+- An extra app run beside a walk on the same guest (a test, a replay) sees the walk's virtual pads, because uinput is
+  system-wide. Give it SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 (2026-11-28: a capabilities test
+  "failed" ten checks this way).
+- When a run ends early, read the last lines of its app log before blaming the walker (2026-11-28: a malloc abort led
+  to the sound mixer's thread race).
 
 **Verification and release**
 - Check a fix with a targeted replay in the lab (`tests/icefin/web/debug_seq.py`), and let the next pass be the full
@@ -189,6 +201,58 @@ whole-word rule) and every later screen waited out a reconnect; a run now ends a
 the hour before adding minutes; check a new walker rule against every theme's labels; give a walker change one full
 walk with an early look before it merges.
 
+**2026-11-27: passes 3 (Tide, Almanac, Orbit), Mosaic 2, a third guest.** Walker #242's first walks: Orbit's mouse
+reached 58 screens (26 before), Almanac's pads and keys 37 (21 to 22), failed direct tries fell from 18 to 2.4 minutes
+and the "All ›" thrash from 13 to 4. But Baseline's pads fell from 29 to 16 screens: a direct try for every letter of
+stock's A to Z jump list (up to 30 s each, 68 a run). Fixed (one letter stands for the list), and Baseline pass 3 walks
+again as #242's check. Mosaic 2 found a real engine bug that pass 1 had blamed on the walker: the arrows' beam took any
+overlap and broke ties by page order, so a focused tile scaled past the grid gap sent Right up a row and pads never
+reached the home's lower tiles (36 findings). Fixed in #244 and checked in the lab by a replay of the same presses on
+both builds. Every themed screen with in-place levels needs the engine's levelBack hook for the mouse's Back: Orbit and
+Almanac lacked it (13 mouse broken-backs); the walks decide per theme. The mouse reached the metadata editor through
+Media info's Details tab and toggled field locks (unsaved); the walker now stays out of the item editor. A third lab
+guest (8 cores, 16 GB, a copy of the second) walked at the same pace as two: in the first 12 minutes, pads made 371 to
+376 presses against 356, keys 416 to 427 against 483. Outside the walks, IceFin on the workstation was near silent
+because PipeWire had saved its stream at 13% (-53 dB); the app was fine. The user does the human reviews once the
+automated walks are finished. Lessons: a walker change needs a full walk on every input before it merges; replay a
+finding blamed on the walker before closing it; check the sound server's per-app volume before the app.
+
+**2026-11-27 and 28: the pause, the resume, five walks triaged, the decisions asked at once.** The user paused all
+development (the guests shut down mid-walk), then resumed it the same day: the cut-off walks (Plaza phase B round 1,
+Mosaic 3, Lumen 1) ran again from scratch, with Arcade 2 and Harbor 2 queued behind them. They finished overnight, and
+the lab then sat idle for about 18 hours with nothing queued. The user asked for every open decision at once and
+answered five (D48 to D52): the four pad families split the screens, reviews happen on the installed app after the
+walks, Harbor's tiles open their own library screens, Plaza's New playlist comes first, and Steam and Gamescope get a
+host walk plus beta rows. D48 had been answered the day before and never built; it was built and walked the same
+morning. Triage found:
+- a shared-kit queue that mixed photos and videos, the trigger of the stalled plays after a home video;
+- an engine overlay that unmounted the one being opened (the main menu's Quick access, 26 findings);
+- Item Details, which the scroll spy un-marked;
+- the stock frame bar's Left and Right picking a card under the bar.
+
+A short smoke walk of the new walker aborted the app with heap corruption. The UI sound mixer was read by two audio
+threads at once, after an idle sink closed and a new one opened. It was fixed in #247, the likely cause of the
+earlier unexplained segfault too. Plaza's phase B coverage fell to about 30 screens because of five walker faults, not
+the theme. Lessons:
+- queue the next walk on every guest before the current one can end;
+- build an answered decision when it is answered;
+- an extra app run beside a walk on the same guest sees the walk's virtual pads, so give it
+  SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT;
+- read the last lines of the app log of any run that ends early.
+
+**2026-11-28, evening.** Arcade 3, Harbor 3 and Lumen 2 walked on #247 with the split pads. Phase A ends for Arcade and
+Harbor. No crash and no stalled play in any of the 21 runs: #247 and the kit's photo/video queue fix held. Findings fell
+to 38, 12 and 13 to triage (the passes before: 104, 69 and 208). The real ones were a guide cell lost after a play
+(shared kit, Harbor and Mosaic), a Live TV tab lost after a background refresh (Lumen), and a settings rail jump that
+opened the on-screen keyboard (engine, into #250). Walker batch 4 passed its smoke at a walk boundary and went to every
+guest. Lessons:
+- run a pad smoke only at a walk boundary: uinput pads are system-wide with the same IDs, and batch 3's smoke ran beside
+  a walk's xbox shard;
+- run a new lab test on the old build before trusting its verdict on the new one: prefs_hub failed first on two faults of
+  its own (Home is a theme's own page; jellyfin-web draws no Display page without `?userId=`), and on #247 it failed
+  exactly where #250 fixes;
+- a `pkill -f` pattern inside an ssh command matches the ssh's own command line: send a script and run it.
+
 ## Metrics
 
 | Theme | Pass | Walk | Findings (theme + Steam run) | Notes |
@@ -211,6 +275,9 @@ walk with an early look before it merges.
 | Orbit | 2 | pass 2 | 51 + 7 to triage | the mouse 26 screens (pass 1: 12) |
 | Almanac | 2 | pass 2 | 111 + 23 | 99 + 23 to triage; 108 the walker's |
 | Baseline | 2 | pass 2 | 116 + 24 | 56 + 12 to triage; F1 held 136 of 136 |
+| Arcade | 3 | pass 3 (lab, split pads) | 34 + 4 | 12 to triage, none real; pads together 51 screens (pass 2: 48) |
+| Harbor | 3 | pass 3 (lab, split pads) | 56 + 5 | 12 to triage, 3 real (G1 kit, 2 engine in #250); pads together 48 (pass 2: 32) |
+| Lumen | 2 | pass 2 (lab, split pads) | 53 | 13 to triage, 4 real (T1, 2 engine in #250); pads together 61 (pass 1: 49) |
 
 Walk time: about 6 h a theme serially on the host (2026-11-16), about 85 min in parallel in the lab (D44), about
 45 min expected with the control reused (D47).

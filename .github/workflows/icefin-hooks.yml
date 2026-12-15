@@ -1,4 +1,6 @@
-# Icefin: count ICEFIN-HOOK lines in upstream files and fail on unmarked edits (PLAN 1.4).
+# Icefin: the repository's own checks (theme engine lint, theme data, the Steam shortcut). Unmarked lines in
+# upstream files are checked by markers.yml (forkkit's icesuite fork markers), the required `markers / markers`;
+# scripts/icefin/hook-count.sh stays for local runs (PLAN 1.4).
 name: icefin-hooks
 
 on:
@@ -14,13 +16,9 @@ jobs:
   hooks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7  # ICEFIN-HOOK: dependabot action bump
         with:
           fetch-depth: 0
-      - name: Fetch the upstream mirror
-        run: git fetch --quiet origin upstream/master:refs/remotes/origin/upstream/master
-      - name: Count and check hooks
-        run: scripts/icefin/hook-count.sh --summary "$GITHUB_STEP_SUMMARY"
       - name: Theme engine stays theme-agnostic
         run: scripts/icefin/theme-lint.sh
       - name: Theme colour contrast (every theme, preset and scheme)

@@ -18,6 +18,8 @@
 
     async function menu(ref, where) {
         let m;
+        const own = where && where.details;  // a season's or episode's own details page, first in its options (QA Orbit 2)
+        if (own) { where = Object.assign({}, where); delete where.details; }
         try { m = await I.menu(ref, where || {}); } catch (e) { fail(e); return; }
         if (!m.actions.length) { D.notice('Nothing to do with this item', true); return; }
         const item = m.item;
@@ -26,6 +28,7 @@
             hints: [['OK', 'choose'], ['Back', 'close']],
             render(body) {
                 if (where && where.sortWith && D.sortRow) body.append(D.sortRow(where.sortWith), el('div', 'or-rule'));
+                if (own) body.append(D.row('Go to details', { go: () => { D.panel.close(); own(); } }), el('div', 'or-rule'));  // (QA Orbit 2)
                 let group = null;
                 for (const a of m.actions) {
                     if (group !== null && a.group !== group) body.append(el('div', 'or-rule'));
@@ -262,7 +265,7 @@
                     let groups = [];
                     try { groups = await ctx.syncPlay.groups(); } catch (e) { groups = []; }
                     if (!groups.length) body.append(D.note('No groups yet.'));
-                    for (const g of groups) body.append(D.row(`Join ${g.name}`, { sub: (g.people || []).join(', '), value: `${(g.people || []).length} watching`, go: async () => { try { await ctx.syncPlay.join(g.id); D.panel.close(); D.notice(`Joined ${g.name}`); } catch (e) { fail(e); } } }));
+                    for (const g of groups) body.append(D.row(`Join ${g.name}`, { sub: (g.names || []).join(', '), value: `${g.people || 0} watching`, go: async () => { try { await ctx.syncPlay.join(g.id); D.panel.close(); D.notice(`Joined ${g.name}`); } catch (e) { fail(e); } } }));
                     body.append(D.row('New group', { icon: 'add', go: async () => { try { await ctx.syncPlay.create(''); D.panel.close(); D.notice('Group started'); } catch (e) { fail(e); } } }));
                     return;
                 }

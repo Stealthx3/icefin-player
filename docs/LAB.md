@@ -18,6 +18,7 @@ _Standard: VM-LAB-STANDARD v1.2 · Created 2026-11-07_
 |---|---|---|---|---|---|
 | lab-icefin-main | vm | lab-base-debian13 | 12 / 24 GB, 80 GB disk (raised from 8 / 16 GB for parallel walks, D44) | native + Flatpak builds, unit tests, Jellyfin servers | clean, provisioned, servers |
 | lab-icefin-qa2 | vm | clone of lab-icefin-main (D47) | 10 / 20 GB, 80 GB disk | a second QA walk in parallel; test-repo Flatpak builds | none (virt-clone drops them) |
+| lab-icefin-qa3 | vm | clone of lab-icefin-qa2 | 8 / 16 GB, 80 GB disk | a third QA walk in parallel | none (virt-clone drops them) |
 | lab-icefin-htpcsim | vm | lab-base-debian13 | 4 / 6 GB, 40 GB disk | stand-in HTPC (`lab.htpcsim.env`, `tests/icefin/htpc/sim-provision.sh`) | clean, provisioned |
 
 Sized above the 2/4 default: Qt WebEngine/QML builds and flatpak-builder with the KDE SDK need it.
@@ -34,6 +35,10 @@ about 15 minutes for 80 GB). Three things the clone needs that aren't obvious:
   boot (a walk otherwise waits for the server without a word), and `livetv.py` to move the guide to now.
 - Its `~/icesuite-site` is a copy of the original's, behind the published site: `icesuite.py sync` first; where sync
   refuses, `git checkout -f -B gh-pages origin/gh-pages && git clean -fd` in it (the published site is the truth).
+
+A third guest, `lab-icefin-qa3`, was made the same way on 2026-11-27, copied from `lab-icefin-qa2` while qa2 was shut
+down. Its MAC swap was done by a script: give the clone the original's MAC, boot, change the netplan MAC, hostname,
+machine-id and SSH host keys, power off, restore its MAC. Each guest needs `servers.sh up` after boot.
 
 ## Jellyfin servers (PLAN 1.7, inside lab-icefin-main)
 - `tests/icefin/servers/servers.sh up|down|status|reset`: rootless podman, config in `tests/icefin/servers/servers.json`.
@@ -76,7 +81,7 @@ workstation ──ssh──> HTPC (Bazzite, the TV session's user)
   substreams and the IEC958 non-audio bit (bitstream vs PCM). What only eyes and ears can confirm (the TV's HDR
   badge, the receiver's Atmos light) is asked of the user with a phone alert.
 - **The HTPC stays the user's.** Only per-user state: Flatpak `--user` (app, remote `icefin-lab`, runtimes),
-  `~/.local/share/icefin-lab`, `~/.var/app/io.github.stealthx3.IcefinPlayer`. No rpm-ostree, no sudo, no system
+  `~/.local/share/icefin-lab`, `~/.var/app/io.github.stealthx3.icefinplayer`. No rpm-ostree, no sudo, no system
   config. `clean` resets the app's profile; `uninstall` removes all of it (runtimes stay until `flatpak --user uninstall --unused`).
 - **House rules:** `play`, `probe`, `deploy` and `session` refuse during `HTPC_QUIET_HOURS` or while
   `HTPC_BUSY_PROCS` run (default: a Steam game). `HTPC_FORCE=1` overrides, only on the user's word.
@@ -102,7 +107,7 @@ workstation ──ssh──> HTPC (Bazzite, the TV session's user)
 Every green `icefin-flatpak` run on `main` replaces the rolling **nightly** pre-release:
 https://github.com/Stealthx3/icefin-player/releases/tag/nightly. Its bundle keeps one name,
 `icefin-player-x86_64.flatpak` (with a `.sha256`), and names Flathub as its runtime repo:
-`flatpak install --user ./icefin-player-x86_64.flatpak`, then `flatpak run io.github.stealthx3.IcefinPlayer`.
+`flatpak install --user ./icefin-player-x86_64.flatpak`, then `flatpak run io.github.stealthx3.icefinplayer`.
 Per-commit bundles stay on each workflow run as artifacts (90 days).
 
 ## Virtual AV tier (D18): a virtual TV and AV receiver inside the lab
@@ -262,7 +267,7 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
 - SDL3 controller build (as the Flatpak): add `-DENABLE_SDL2=OFF -DICEFIN_SDL3=ON` (separate build dir, e.g. `~/build-sdl3`). After adding files under `native/` or `src/icefin/resources/`, re-run cmake: upstream globs those at configure time.
 - Test:  `scripts/lab.sh run '<cmd> 2>&1 | tail -n 50'`
 - Patched libmpv for native builds (the Vulkan render API, PLAN 5.2; the Flatpak always has it): `scripts/lab.sh run 'external/mpv/build-lab.sh ~/mpv-icefin'` once, then configure with `PKG_CONFIG_PATH=~/mpv-icefin/lib/x86_64-linux-gnu/pkgconfig` and run with `LD_LIBRARY_PATH=~/mpv-icefin/lib/x86_64-linux-gnu` (`external/mpv/README.md`)
-- Flatpak: `scripts/lab.sh run 'flatpak-builder --user --install-deps-from=flathub --force-clean --state-dir=$HOME/fp-state --repo=$HOME/fp-repo $HOME/fp-build flatpak/io.github.stealthx3.IcefinPlayer.yml'` (state outside the synced tree)
+- Flatpak: `scripts/lab.sh run 'flatpak-builder --user --install-deps-from=flathub --force-clean --state-dir=$HOME/fp-state --repo=$HOME/fp-repo $HOME/fp-build flatpak/io.github.stealthx3.icefinplayer.yml'` (state outside the synced tree)
 - Watch: `scripts/lab.sh view`
 
 ## Host exceptions

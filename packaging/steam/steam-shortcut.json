@@ -1,5 +1,5 @@
 {
-  "app_id": "io.github.stealthx3.IcefinPlayer",
+  "app_id": "io.github.stealthx3.icefinplayer",
   "name": "IceFin Player",
   "launch_args": "--fullscreen",
   "tags": ["IceSuite"],

@@ -34,6 +34,7 @@ public:
 
   explicit Mixer(QObject* parent) : QIODevice(parent) {}
   bool isSequential() const override { return true; }
+  bool reset() override { return true; }  // a new sink restarts the same device: nothing to rewind (no "seek on a sequential device")
   qint64 bytesAvailable() const override { return std::numeric_limits<qint32>::max(); }
   void setOutput(QAudioFormat::SampleFormat f) { m_format = f; }
   void add(Voice v) { QMutexLocker l(&m_lock); m_voices.push_back(std::move(v)); }
@@ -47,16 +48,18 @@ protected:
     const int bytesPerSample = m_format == QAudioFormat::Float ? 4 : 2;
     const qint64 samples = (maxlen / (bytesPerSample * kChannels)) * kChannels;
     if (samples <= 0) return 0;
+    // The whole read holds the lock, m_mix included: a sink closed after the idle time stops on its own thread, and
+    // the next sound's new sink pulls from this same device, so two audio threads can read at once (PipeWire). Both
+    // resized and wrote m_mix unguarded: heap corruption, "malloc_consolidate(): unaligned fastbin chunk" in a QA walk,
+    // and likely the earlier segfault on an audio thread.
+    QMutexLocker l(&m_lock);
     m_mix.fill(0.0f, samples);
-    {
-      QMutexLocker l(&m_lock);
-      for (auto it = m_voices.begin(); it != m_voices.end();) {
-        const QVector<float>& c = *it->clip;
-        const qsizetype n = std::min<qsizetype>(samples, c.size() - it->pos);
-        for (qsizetype i = 0; i < n; ++i) m_mix[i] += c[it->pos + i] * it->gain;
-        it->pos += n;
-        it = it->pos >= c.size() ? m_voices.erase(it) : it + 1;
-      }
+    for (auto it = m_voices.begin(); it != m_voices.end();) {
+      const QVector<float>& c = *it->clip;
+      const qsizetype n = std::min<qsizetype>(samples, c.size() - it->pos);
+      for (qsizetype i = 0; i < n; ++i) m_mix[i] += c[it->pos + i] * it->gain;
+      it->pos += n;
+      it = it->pos >= c.size() ? m_voices.erase(it) : it + 1;
     }
     if (m_format == QAudioFormat::Float) {
       auto* out = reinterpret_cast<float*>(data);

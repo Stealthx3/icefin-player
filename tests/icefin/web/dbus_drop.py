@@ -11,7 +11,7 @@ xdg-dbus-proxy, and checks:
   - the log has the guard's line and no FATAL from dbus/bus.cc;
   - the app then quits on SIGTERM without a core dump (exit by SIGTERM or 0, not SIGTRAP).
 On a build without the guard the first check fails (the app aborts).
-Usage: python3 dbus_drop.py --app flatpak:io.github.stealthx3.IcefinPlayer//dbus --out ~/rdd
+Usage: python3 dbus_drop.py --app flatpak:io.github.stealthx3.icefinplayer//dbus --out ~/rdd
 """
 import argparse, os, signal, subprocess, sys, tempfile, time
 

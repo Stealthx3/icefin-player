@@ -67,7 +67,7 @@ hardware is left to beta testers (`docs/BETA-CHECKLIST.md`).
 ### V. A VA-API device for the DMA-BUF import path (PLAN 5.3)
 The lab's virtual GPU has no video decoder, so Icefin's VA-API zero-copy path (AMD and Intel) can't run there.
 Three ways to reach it, best fidelity last:
-1. **On the workstation's RTX 4090 with `nvidia-vaapi-driver`: built (approved 2026-11-11).** Flathub's
+1. **On the workstation's NVIDIA GPU with `nvidia-vaapi-driver`: built (approved 2026-11-11).** Flathub's
    `org.freedesktop.Platform.VAAPI.nvidia` extension carries it into the sandbox; it implements VA-API on NVDEC and
    exports DMA-BUFs, so mpv's `vaapi` hwdec and Icefin's DMA-BUF import run the same code as on AMD and Intel.
    `tests/icefin/web/vaapi_import.py` runs the built Flatpak there (nothing is built on the host) against the lab's

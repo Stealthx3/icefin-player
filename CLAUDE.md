@@ -21,7 +21,7 @@ Copies of the user's ai-assets master folder (its path is in the git-ignored `CL
 
 ## Working setup
 - Build/test only via scripts/lab.sh (see docs/LAB.md). Guests are watchable in virt-manager (`lab-icefin-main`).
-- Agents: `.claude/agents/` (scout, runner, implementer, reviewer). The usage plan is dropped (D20).
+- Agents: `.claude/agents/` (scout, runner, implementer, reviewer), with model and effort set. Usage: `docs/USAGE-PLAN.md` per `TOKEN-USAGE-OPTIMIZATION-STANDARD.md` (v1.3, back in force 2026-12-03; D20 retired it before).
 - Theme passes (D29, D31): `docs/themes/PIPELINE.md`, driven by `scripts/icefin/theme-pass.sh` (one theme at a time; walks and theme tests on the workstation's installed Icefin, updated first).
 - QA process log (D47): `docs/qa/QA-PROCESS-LOG.md`. Add a dated entry after every QA session and whenever the process changes; fold lessons that hold into its Guide. It is the guide for future QA projects.
 - Progress page: https://claude.ai/artifact/7SXtcWsFr8pe21DfQ4T7TU (`node scripts/progress.mjs`, then `node scripts/pii-scan.mjs scan docs/progress/index.html`, then republish to the same URL after each task).
@@ -31,7 +31,7 @@ Copies of the user's ai-assets master folder (its path is in the git-ignored `CL
 - QA/QC (D40): the theme pipeline, 3 passes per theme then 3 rounds over all, on the host, every element with mouse/keyboard and controller (`docs/themes/PIPELINE.md`, PLAN 11.6-11.9).
 - Branding assets: the art kit `IceSuite/IceFin-Player/brand` in the user's IceSuite folder (full path in `CLAUDE.local.md`; D35, masters; don't edit in place). App icon is the Progress ring mark; repo copies are listed in `docs/brand/README.md`. Re-sync metadata to the kit with `python3 -I scripts/icefin/export-brand-metadata.py <kit>/brand` after metainfo, README or theme changes.
 - Git workflow (D17, D29, `docs/BRANCHING.md`): trunk-based, plus a long-lived `theme/<id>` branch per bundled theme for its completeness pass (merge commits into `main`; engine work stays on `feat/` branches). Branch `feat/<task>-<topic>` (or `fix/`, `docs/`, `ci/`, `chore/`) from `main`, push, open a PR, squash-merge when `icefin-hooks` and `icefin-flatpak` pass. Upstream merges use `sync/upstream-<ver>` and a merge commit. Never force-push `main`; never commit to `upstream/master`.
-- Repo: `origin` = github.com/Stealthx3/icefin-player (public), `upstream` = jellyfin/jellyfin-desktop (push disabled). App ID `io.github.stealthx3.IcefinPlayer` (D13).
+- Repo: `origin` = github.com/Stealthx3/icefin-player (public), `upstream` = jellyfin/jellyfin-desktop (push disabled). App ID `io.github.stealthx3.icefinplayer` (D13).
 
 ## Hard rules
 - No upstream merges before 1.0; break away after it, adopting only what Jellyfin server API updates need (D33). Until then keep upstream code separable: new code under `src/icefin/`, `native/icefin/`, `qml/icefin/`, `external/mpv/`, `flatpak/`, `themes/`. Upstream files get small hooks marked `// ICEFIN-HOOK: <reason>`. Every added line in an upstream file carries the marker (`#` / `//` / `<!-- -->` as the format allows), or sits right under a marker comment line; check with `scripts/icefin/hook-count.sh` (CI: icefin-hooks).
