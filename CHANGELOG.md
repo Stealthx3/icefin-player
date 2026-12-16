@@ -4,6 +4,9 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+- The connect page shows IceFin Player's own logo and name.
+
 ## [1.0.1] - 2026-12-16
 
 Fixes in the themes.
