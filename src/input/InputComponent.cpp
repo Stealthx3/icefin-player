@@ -1,4 +1,5 @@
 #include <QDebug>
+#include <QRegularExpression>  // ICEFIN-HOOK: filter for the connect page
 #include "InputComponent.h"
 #include "icefin/audio/AudioState.h"  // ICEFIN-HOOK: receiver volume over CEC during passthrough (PLAN 3.7)
 #ifdef ICEFIN_SDL3  // ICEFIN-HOOK: SDL3 gamepad layer (PLAN 7.1)
@@ -249,7 +250,10 @@ void InputComponent::remapInput(const QString &source, const QString &keycode, I
     {
       qDebug() << "Web Client has not connected, handling input in host instead.";
       executeActions(queuedActions);
-      emit hostInput(queuedActions);  // ICEFIN-HOOK: the connect page works with a remote too (connectRemote.js, PLAN 11.12)
+      // ICEFIN-HOOK: the connect page works with a remote too (connectRemote.js, PLAN 11.12). No web client has said hello
+      // yet, so only a page that connected to hostInput itself hears this; host: actions were just carried out above.
+      const QStringList forPage = queuedActions.filter(QRegularExpression("^(?!host:)"));  // ICEFIN-HOOK: see above
+      if (!forPage.isEmpty()) emit hostInput(forPage);  // ICEFIN-HOOK: see above
     }
   }
 }
