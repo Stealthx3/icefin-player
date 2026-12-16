@@ -78,7 +78,9 @@ window.__reach = (() => {
     const id = el.id && !/^(embyselect\d+|:r|mui-component-select-.*\d|.*\d{3,})/.test(el.id) ? '#' + el.id : '';
     return `${el.tagName.toLowerCase()}${id}${c ? '.' + c : ''} "${t}"`; };
   const focusedEl = () => { const dl = dialog(); const fd = dl && dl.querySelector('.icefin-focused'); if (fd) return fd;
-    const f = document.querySelector('.icefin-focused');
+    // the one on screen: a preference page's form goes back to jellyfin-web's hidden page with its mark still on it (9.62),
+    // and the walk then read that one for every press
+    const f = [...document.querySelectorAll('.icefin-focused')].find((x) => x.getClientRects().length) || null;
     // a control on a page jellyfin-web has since hidden can keep document focus: that is no focus
     const a = document.activeElement && document.activeElement !== document.body && document.activeElement.getClientRects().length ? document.activeElement : null;
     // a dialog or a jellyfin-web page takes document focus; a themed screen marks its own

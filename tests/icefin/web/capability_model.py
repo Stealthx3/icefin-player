@@ -64,11 +64,12 @@ def main():
         return page, path
 
     def stop():
-        # The name it runs under: a runner may start it through a symlink with another name (lab-matrix.py).
-        name = os.path.basename(a.app)[:15]
-        subprocess.run(["pkill", "-TERM", "-x", name], capture_output=True)
+        # By its config folder: the app restarts itself here, and under lab-matrix.py's symlink the restarted one has
+        # another name; left running, it answered hdr_probe.py on the port they share.
+        mine = ["-f", f"^[^ ]*(icefin|{os.path.basename(a.app)})[^ ]* .*--config-dir={cfgdir}"]
+        subprocess.run(["pkill", "-TERM"] + mine, capture_output=True)
         for _ in range(30):
-            if subprocess.run(["pgrep", "-x", name], capture_output=True).returncode:
+            if subprocess.run(["pgrep"] + mine, capture_output=True).returncode:
                 break
             time.sleep(0.5)
         for app, log in runs:

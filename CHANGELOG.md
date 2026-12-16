@@ -4,6 +4,15 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-16
+
+Fixes in the themes.
+
+### Known limitations
+- If the server goes away while a theme's home is loading, the home can stay without its libraries after the server is back: leave the home and come back to it, and they show. Until then some themes' homes have little or nothing to select; Back asks whether to exit in every theme.
+- On a theme's Display and Playback preference pages, a tick box that is on doesn't show that it is selected (on Display none does). It still changes with OK. 1.0.0 has this too.
+- The limitations listed for 1.0.0 still hold.
+
 ### Fixed
 - Next Up in every theme follows your Display settings, "Max days in Next Up" and "Enable rewatching in Next Up", as Jellyfin's own home does. Themes listed shows last watched years ago, and rewatching had no effect. Baseline's home always used 365 days and no rewatching.
 - Tide's home starts on the first item of its list. The focus landed on the server button by the clock, so OK opened "Choose a server". With a server that is slow or gone, the server button can be chosen after a few seconds.
@@ -140,7 +149,8 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1

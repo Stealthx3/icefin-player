@@ -48,6 +48,12 @@
     <color type="primary" scheme_preference="dark">#06445e</color>
   </branding>
   <releases>
+    <release version="1.0.1" date="2026-12-16" type="stable">
+      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.1</url>
+      <description>
+        <p>Theme fixes: Next Up in every theme follows your "Max days" and rewatching settings; Tide's home starts on its first item, and its server button can be reached when the server is slow or gone; Harbor's Back asks whether to exit while its home is still loading; Harbor's shelves no longer scroll too far.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-29" type="stable">
       <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0</url>
       <description>
