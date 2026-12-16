@@ -10,6 +10,7 @@ Fixes in the themes.
 
 ### Known limitations
 - If the server goes away while a theme's home is loading, the home can stay without its libraries after the server is back: leave the home and come back to it, and they show. Until then some themes' homes have little or nothing to select; Back asks whether to exit in every theme.
+- On a theme's Display and Playback preference pages, a tick box that is on doesn't show that it is selected (on Display none does). It still changes with OK. 1.0.0 has this too.
 - The limitations listed for 1.0.0 still hold.
 
 ### Fixed
