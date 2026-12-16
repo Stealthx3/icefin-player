@@ -7,7 +7,7 @@ it back without touching the server other tests use. Signed in once with a theme
     IceFin Player"; a remote's arrows go between them;
   - the server comes up after --away seconds: the app connects and the theme's home comes up with its libraries, with
     nothing pressed;
-  - started again without a server: the remote's OK on Exit closes the app, and Back stops the waiting.
+  - started again without a server: a pad's OK on Exit closes the app, and Back stops the waiting.
 Usage: python3 theme_serverlate.py --app ~/build/src/icefin-player --server jf12 --theme tide --out ~/rlate
 """
 import argparse, base64, json, os, signal, socket, sys, tempfile, threading, time
@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "servers"))
 from session_play import launch, start_x, JF  # noqa: E402
 from setup import Server  # noqa: E402
 from cdp import Page  # noqa: E402
+from evdev import ecodes as ev  # noqa: E402
+from gamepad_input import pad  # noqa: E402
 
 
 class Proxy:
@@ -113,7 +115,21 @@ def main():
 
     MORE = "(() => { const b = document.getElementById('icefin-connect-more'); return b && !b.hidden ? [...b.querySelectorAll('button')].filter(x => x.getClientRects().length).map(x => x.textContent) : []; })()"
     ON = "(document.activeElement || {}).textContent || (document.activeElement || {}).id || ''"
-    press = lambda page, k: page.eval(f"window.icefinConnectPage.act({json.dumps(k)}); true")
+    # a virtual pad, so the presses take the whole way (SDL, GamepadService, InputComponent, the page): calling the page's
+    # handler passed while a real pad did nothing there
+    ui = pad()
+    KEYS = {"right": (ev.ABS_HAT0X, 1), "left": (ev.ABS_HAT0X, -1), "back": ev.BTN_EAST, "enter": ev.BTN_SOUTH}
+
+    def press(_page, k):
+        c = KEYS[k]
+        kind, code, on = (ev.EV_ABS, c[0], c[1]) if isinstance(c, tuple) else (ev.EV_KEY, c, 1)
+        ui.write(kind, code, on)
+        ui.syn()
+        time.sleep(0.08)
+        ui.write(kind, code, 0)
+        ui.syn()
+        time.sleep(0.6)
+
     try:
         # ---- once with the server there: connected, signed in, the theme chosen ----
         proxy.up()
@@ -129,8 +145,8 @@ def main():
         page.reconnect()
         page.wait_for("!!window.api && !!window.icefinTheme && !!window.ApiClient && !!window.ApiClient.getCurrentUserId()", timeout=60)
         page.eval("window.icefinThemeSync ? window.icefinThemeSync.idle().then(() => true) : true")
-        page.eval(f"new Promise(r => window.api.theme.setActiveTheme({json.dumps(a.theme)}, '', r))")
         names = page.eval("window.ApiClient.getUserViews({}, window.ApiClient.getCurrentUserId()).then(r => r.Items.map(v => v.Name))")
+        page.eval(f"new Promise(r => window.api.theme.setActiveTheme({json.dumps(a.theme)}, '', r))")
         time.sleep(6)
         stop()
 
@@ -141,6 +157,7 @@ def main():
         page.wait_for(f"{MORE}.length > 0", timeout=30)
         check("without a server: the connect page offers to change the address or to exit", page.eval(MORE) == ["Change address", "Exit IceFin Player"], f"{time.time() - t0:.0f} s {page.eval(MORE)}")
         first = page.eval(ON)
+        check("the one with the focus shows it", page.eval("getComputedStyle(document.activeElement).outlineStyle") == "solid")
         press(page, "right")
         second = page.eval(ON)
         press(page, "left")
@@ -186,6 +203,7 @@ def main():
     finally:
         stop()
         proxy.down()
+        ui.close()
         if xv:
             xv.terminate()
     print("theme_serverlate:", "OK" if not fails else f"FAILED {fails}", "->", a.out)

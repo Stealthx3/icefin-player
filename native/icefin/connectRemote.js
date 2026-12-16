@@ -15,6 +15,9 @@
         box.id = 'icefin-connect-more';
         box.hidden = true;
         box.style.cssText = 'margin-top:1.5em;text-align:center';
+        const look = document.createElement('style');  // the page's buttons show no focus of their own
+        look.textContent = '#icefin-connect-more button:focus, #connect-button:focus { outline: 0.2em solid currentColor; outline-offset: 0.25em; }';
+        document.head.append(look);
         const note = document.createElement('div');
         note.style.cssText = 'margin-bottom:1em;opacity:0.8';
         const button = (label, go) => {
@@ -54,7 +57,6 @@
             else if (a === 'enter' || a === 'select') { if (document.activeElement === address) connect.click(); else if (i >= 0) list[i].click(); }
             else if (a === 'back') { if (connecting()) stop(); else { asked = true; tick(); leave.focus(); } }
         };
-        window.icefinConnectPage = { act };  // lab tests: the remote's presses (theme_serverlate.py)
         window.apiPromise.then((x) => { api = x; if (x.input && x.input.hostInput) x.input.hostInput.connect((actions) => actions.forEach(act)); });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

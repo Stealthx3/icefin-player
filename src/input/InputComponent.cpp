@@ -249,6 +249,7 @@ void InputComponent::remapInput(const QString &source, const QString &keycode, I
     {
       qDebug() << "Web Client has not connected, handling input in host instead.";
       executeActions(queuedActions);
+      emit hostInput(queuedActions);  // ICEFIN-HOOK: the connect page works with a remote too (connectRemote.js, PLAN 11.12)
     }
   }
 }
