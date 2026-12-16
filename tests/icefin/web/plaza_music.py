@@ -72,6 +72,8 @@ def main():
         p0 = js("document.querySelector('.pz-mu-fill').style.width"); time.sleep(2); p1 = js("document.querySelector('.pz-mu-fill').style.width")
         check("the time line moves", p0 != p1, [p0, p1])
         shot("now.png")
+        # the lab's songs last 15 seconds: from its start again, or it ends (and the buttons go) under the next steps
+        js("window.icefinPlaybackManager.seekPercent(0); true"); time.sleep(0.5)
         js("[...document.querySelectorAll('.pz-mu-row .pz-pl-pill')].find(b => b.textContent.startsWith('Shuffle')).click(); true"); time.sleep(1.5)
         sh = js("[...document.querySelectorAll('.pz-mu-row .pz-pl-pill')].find(b => b.textContent.startsWith('Shuffle')).textContent")
         check("Shuffle follows the play mode", sh == 'Shuffle: on' and js("window.icefinTheme.ctx.playMode().shuffle") is True, sh)

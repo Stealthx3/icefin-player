@@ -20,14 +20,14 @@
         const kind = section.view ? section.view.CollectionType : 'home';
         if (kind === 'home') {
             add('In progress', client.getResumableItems(uid, { Limit: 16, MediaTypes: 'Video', Fields: FIELDS }));
-            add('Next up', client.getNextUpEpisodes({ UserId: uid, Limit: 16, Fields: FIELDS }));
+            add('Next up', client.getNextUpEpisodes(ui.nextUpQuery({ Limit: 16, Fields: FIELDS })));
             add('Recently added', client.getLatestItems({ userId: uid, Limit: 16, Fields: FIELDS }));
         } else if (kind === 'movies') {
             add('In progress', client.getResumableItems(uid, { ParentId: pid, Limit: 16, Fields: FIELDS }));
             add('Recently added', client.getLatestItems({ userId: uid, parentId: pid, Limit: 16, Fields: FIELDS }));
             add('Unwatched', client.getItems(uid, { ParentId: pid, Recursive: true, IncludeItemTypes: 'Movie', Filters: 'IsUnplayed', SortBy: 'Random', Limit: 16, Fields: FIELDS }));
         } else if (kind === 'tvshows') {
-            add('Next up', client.getNextUpEpisodes({ UserId: uid, ParentId: pid, Limit: 16, Fields: FIELDS }));
+            add('Next up', client.getNextUpEpisodes(ui.nextUpQuery({ ParentId: pid, Limit: 16, Fields: FIELDS })));
             add('In progress', client.getResumableItems(uid, { ParentId: pid, Limit: 16, Fields: FIELDS }));
             add('Recently added', client.getLatestItems({ userId: uid, parentId: pid, Limit: 16, Fields: FIELDS }));
         } else {
@@ -104,6 +104,15 @@
             view.scrollLeft = 0;
             if (fold && S) fold(x, y);
         });
+    }
+    // Focus for a step Harbor scrolls itself: the browser brings the element into view as it focuses it, and pin() would
+    // fold that scroll into the transform on top of Harbor's own (the shelves went 350 px for a step of 215; 1.0.1). Back
+    // at 0 before the scroll event comes, there is nothing to fold.
+    function focusUnscrolled(t, view) {
+        T.ctx.focus(t);
+        if (!view) return;
+        view.scrollTop = 0;
+        view.scrollLeft = 0;
     }
     // a transform set without its transition (a fold must not slide)
     function still(e, tf) {
@@ -266,7 +275,7 @@
         i = Math.max(0, Math.min(S.rail.length - 1, i));
         S.zone = 'rail';
         S.railIndex = i;
-        T.ctx.focus(S.rail[i]);
+        focusUnscrolled(S.rail[i], S.railList.parentElement);
         S.rail.forEach((b, k) => b.classList.toggle('current', k === i));
         // The menu scrolls only when the focused entry would leave it (the target's list, 500 ms cubic out).
         const view = S.railList.parentElement.offsetHeight, item = S.rail[i], cur = S.railShift || 0;
@@ -286,7 +295,7 @@
         S.shelfIndex = r;
         S.lastCol[r] = c;
         const t = row[c];
-        T.ctx.focus(t);
+        focusUnscrolled(t, S.shelfBox.parentElement);
         // Like the target's group list: shelves scroll only as far as it takes to show the focused one whole, its bottom
         // no lower than 920/1080 of the screen.
         const box = S.shelfBox, shelf = t.closest('.hb-shelf');
@@ -409,9 +418,13 @@
         // Structured navigation, like the target: the menu is a column; right enters the shelves; left from a shelf's
         // first poster (or Back) returns to the menu; up/down change shelf and each shelf keeps its own column.
         onAction(action, ctx) {
-            if (!S || !S.rail) return false;
-            const f = ctx.focused();
             const D = window.icefinHarbor;  // 9.52: the shared item menu, play and exit
+            if (!S || !S.rail) {  // the menu waits for the libraries: with a server that doesn't answer, Back is the way out (1.0.1)
+                if (action !== 'back' || !D || !D.exitAsk) return false;
+                D.exitAsk();
+                return true;
+            }
+            const f = ctx.focused();
             if (D && f && f.harborItem && !S.dialog) {
                 if (action === 'menu' && D.itemMenu) { D.itemMenu(f.harborItem, {}); return true; }
                 if ((action === 'play_pause' || action === 'playpause') && D.playable(f.harborItem)) { ctx.sound('select'); D.playItem(f.harborItem, true); return true; }

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "baseline",
   "name": "Baseline",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Stock jellyfin-web's TV layout, re-implemented with the theme engine, with the theme sounds, page-aware hints and controller support added. It is the control for plugin compatibility runs (DECISIONS D10) and where a plugin's themed UI is built first (D31).",
   "styles": "styles.css",
   "scripts": [

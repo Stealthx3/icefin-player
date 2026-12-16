@@ -75,6 +75,12 @@ def main():
         pick = lambda sel, v: js(f"(() => {{ const s = {q(sel)}; s.value = {json.dumps(v)}; s.dispatchEvent(new Event('change')); return true; }})()")
         click = lambda sel: js(f"{q(sel)}.click(); true")
         selection = lambda: js("new Promise(r => window.api.theme.selection(r))")
+        # After Apply the manager reads its list again and puts the choice back to what is on: a choice made in that moment
+        # is lost, and the next Apply is disabled. Apply only once it is enabled, go on once it is disabled again.
+        def apply():
+            page.wait_for(f"{q('.icefin-tm-apply')}.disabled === false", timeout=10)
+            click(".icefin-tm-apply")
+        settled = lambda: (page.wait_for(f"{q('.icefin-tm-apply')}.disabled === true", timeout=20), time.sleep(0.3))
         options = lambda: js(f"[...{q('.icefin-tm-theme')}.options].map(o => o.value)")
         js("window.NativeShell.openClientSettings(); true")
         page.wait_for(f"!!document.querySelector('{M} .icefin-tm-theme') && document.querySelector('{M} .icefin-tm-theme').options.length > 1", timeout=20)
@@ -167,15 +173,17 @@ def main():
         check("Cancel returns to the active theme", js(f"{q('.icefin-tm-theme')}.value") == before and js(f"{q('.icefin-tm-apply')}.disabled") is True)
         pick(".icefin-tm-theme", "mosaic")
         time.sleep(0.5)
-        click(".icefin-tm-apply")
+        apply()
         page.wait_for("!!window.icefinTheme && window.icefinTheme.active() && window.icefinTheme.active().id === 'mosaic'", timeout=20)
+        settled()
         check("Apply switches the UI to the theme", selection()["theme"] == "mosaic" and js("document.documentElement.hasAttribute('data-icefin-theme')") is True,
               js(f"{q('.icefin-tm-status')}.textContent"))
         # Dark on the light theme: one Apply, the page's tokens follow, html carries the scheme.
         pick(".icefin-tm-preset", "|dark")
         time.sleep(0.4)
-        click(".icefin-tm-apply")
+        apply()
         page.wait_for("document.documentElement.getAttribute('data-icefin-scheme') === 'dark'", timeout=20)
+        settled()
         page.wait_for("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-background').trim().toLowerCase() === '#111315'", timeout=20)
         check("Apply with Dark switches the theme's colours to its dark scheme", selection().get("scheme") == "dark")
         # The scheme is a preference across themes: another theme opens in its own Dark.
@@ -186,21 +194,24 @@ def main():
         time.sleep(0.4)
         pick(".icefin-tm-preset", "|")
         time.sleep(0.3)
-        click(".icefin-tm-apply")
+        apply()
         page.wait_for("!document.documentElement.hasAttribute('data-icefin-scheme')", timeout=20)
+        settled()
         check("Standard again restores the theme's own colours", js("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-background').trim().toLowerCase()") == "#dcdcde")
         # Media Center's colours in Mosaic: the page takes them, Mosaic's own extra colours (its tiles) stay.
         pick(".icefin-tm-preset", "@media-center|")
         time.sleep(0.3)
-        click(".icefin-tm-apply")
+        apply()
         page.wait_for("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-background').trim().toLowerCase() === '#06122b'", timeout=20)
+        settled()
         tile = js("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-tile').trim().toLowerCase()")
         check("another theme's colours apply over this theme's own; its extra colours stay", selection().get("preset") == "@media-center"
               and js("window.icefinTheme.active().id") == "mosaic" and tile == "#009a00", f"tile {tile}")
         pick(".icefin-tm-preset", "|")
         time.sleep(0.3)
-        click(".icefin-tm-apply")
+        apply()
         page.wait_for("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-background').trim().toLowerCase() === '#dcdcde'", timeout=20)
+        settled()
 
         # 4. Install from file, update, scripts and trust, remove.
         z = make_package(work, "Lab Installed", "lab-installed")
@@ -248,8 +259,9 @@ def main():
         # Off again through the manager.
         pick(".icefin-tm-theme", "")
         time.sleep(0.4)
-        click(".icefin-tm-apply")
+        apply()
         page.wait_for("!window.icefinTheme || !window.icefinTheme.active()", timeout=20)
+        settled()
         check("Off through the manager restores the stock look", selection()["theme"] == "")
     except Exception as e:  # noqa: BLE001
         check("run", False, f"{type(e).__name__}: {e}")

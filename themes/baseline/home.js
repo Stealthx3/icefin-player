@@ -88,7 +88,7 @@
             return wrap;
         },
         async nextup() {
-            const r = await Promise.resolve(c().getNextUpEpisodes({ UserId: uid(), Limit: 24, Fields: B.FIELDS, ImageTypeLimit: 1, EnableImageTypes: IMG, EnableTotalRecordCount: false, DisableFirstEpisode: false, EnableResumable: false, EnableRewatching: false, NextUpDateCutoff: new Date(Date.now() - 365 * 864e5).toISOString() }));
+            const r = await Promise.resolve(c().getNextUpEpisodes(ui.nextUpQuery({ Limit: 24, Fields: B.FIELDS, ImageTypeLimit: 1, EnableImageTypes: IMG, EnableTotalRecordCount: false, DisableFirstEpisode: false, EnableResumable: false })));
             const items = (r && r.Items) || [];
             if (!items.length) return null;
             return B.cardRow('Next Up', cards(items, { shape: 'backdrop' }));

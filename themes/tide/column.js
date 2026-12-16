@@ -433,11 +433,11 @@
                 save();
                 return true;
             },
-            toColumn() {
+            toColumn(quiet) {
                 setAt('col');
                 if (S.entries.length) drawColumn();
                 else { const w = fixedEntry(); if (w) T.ctx.focus(w); applyHints(); }
-                T.ctx.sound('focus');
+                if (!quiet) T.ctx.sound('focus');
                 save();
                 return true;
             },
@@ -495,8 +495,13 @@
                 if (e.item) { T.ctx.sound('select'); D.openItem(e.item, d); }
             },
             onAction(a) {
+                S.touched = true;  // the user is at it: what loads late leaves the focus where they have it
                 const dir = a === 'up' || a === 'down' || a === 'left' || a === 'right';
-                if (dir && S.at === 'aside') return C.toColumn();  // from the server under the clock: back to the column
+                if (dir && S.at === 'aside') {  // from the server under the clock: back to the column, once there is one
+                    if (S.entries.length || fixedEntry()) return C.toColumn();
+                    T.ctx.sound('error');
+                    return true;
+                }
                 if (S.at === 'cat') {
                     if (a === 'up') { T.ctx.sound('error'); return true; }
                     if (a === 'down') return C.toColumn();
@@ -556,6 +561,8 @@
                 save();
             }
         };
+        rootEl.addEventListener('pointerdown', () => { S.touched = true; });
+        rootEl.addEventListener('mousemove', (ev) => { if (ev.movementX || ev.movementY) S.touched = true; });
         // focus from anywhere (the engine, a hover, a tool asking for an element): where it went is where Tide is, and an
         // entry off the fixed point or another category comes to the fixed point (QA pre-pass)
         rootEl.addEventListener('icefin-focus', (ev) => {

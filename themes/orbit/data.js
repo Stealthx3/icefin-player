@@ -153,7 +153,7 @@
     const nextUpLevel = (view) => ({
         title: 'Next up', icon: 'episodes',
         async load() {
-            const r = await Promise.resolve(c().getNextUpEpisodes({ UserId: uid(), ParentId: view ? view.Id : undefined, Limit: 60, Fields: FIELDS, EnableImageTypes: 'Primary,Backdrop,Thumb' }));
+            const r = await Promise.resolve(c().getNextUpEpisodes(T.ui.nextUpQuery({ ParentId: view ? view.Id : undefined, Limit: 60, Fields: FIELDS, EnableImageTypes: 'Primary,Backdrop,Thumb' })));
             return ((r && r.Items) || []).map((it) => Object.assign(D.entry(it, { resume: true }), { name: it.SeriesName || it.Name, sub: `S${it.ParentIndexNumber} · E${it.IndexNumber} · ${it.Name}`, okLabel: 'play', go: () => D.playItem(it, true) }));
         },
         empty: { icon: 'episodes', title: 'Nothing up next', text: 'Start a show and its next episode waits here.' }

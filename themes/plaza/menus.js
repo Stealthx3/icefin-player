@@ -844,7 +844,7 @@
         view: 'nextup', kind: () => 'nextup', name: () => 'Next Up',
         hints: 'Ⓐ Play · ≡ Details · ◀▶ Page',
         tabs: () => [
-            { id: 'nextup', label: 'Next Up', grid: episodeGrid((start, limit) => P.safe(P.client().getNextUpEpisodes({ UserId: P.uid(), StartIndex: start, Limit: limit, Fields: P.FIELDS, EnableTotalRecordCount: true }))
+            { id: 'nextup', label: 'Next Up', grid: episodeGrid((start, limit) => P.safe(P.client().getNextUpEpisodes(T.ui.nextUpQuery({ StartIndex: start, Limit: limit, Fields: P.FIELDS, EnableTotalRecordCount: true })))
                 .then((r) => ({ items: P.items(r), total: r.TotalRecordCount })), 'Nothing up next') },
             { id: 'upcoming', label: 'Upcoming', grid: episodeGrid(namedQuery('Shows/Upcoming', { Fields: P.FIELDS, SortBy: undefined }), 'Nothing upcoming') },
             { id: 'latest', label: 'Recently added', grid: episodeGrid(itemsQuery({ IncludeItemTypes: 'Episode', SortBy: 'DateCreated', SortOrder: 'Descending' }), 'No new episodes') }

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "almanac",
   "name": "Almanac",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A cable-guide look on every screen: an information pane over rows like channels, a live or still picture in the corner, a tab strip, programme cells sized by duration with a now line in the guide, options in a list box and the hints in a bottom bar; deep blue with a yellow-green focus.",
   "styles": "styles.css",
   "scripts": [

@@ -223,10 +223,11 @@ def main():
             # The scrims fade: down columns of the picture (the test card's red bar), brightness changes
             # gradually through the title bar's scrim and the controls' scrim, with no edge (user report: a hard
             # cut-off). Text and the seek bar are skipped by checking only the scrim zones.
-            # Three columns in the red bar: a scrim's edge runs across all of them at the same height; the test card's
-            # moving diagonal crosses only one.
+            # Columns in the red bar: a scrim's edge runs across all of them at the same height; the test card's moving
+            # diagonal, the title and the Back button each cross only some (with three, Lumen's title on two and the
+            # diagonal on the third read as an edge once).
             cols = [subprocess.run(["ffmpeg", "-loglevel", "error", "-i", shot_png, "-vf", f"crop=1:720:{x}:0", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
-                                   capture_output=True, timeout=20).stdout for x in (40, 110, 180)]
+                                   capture_output=True, timeout=20).stdout for x in (12, 30, 50, 70, 90, 110, 180)]
             if all(len(c) == 720 for c in cols):
                 col = None
                 hb = int(js("Math.round(([...document.querySelectorAll('.skinHeader.osdHeader')].find(x => x.getClientRects().length) || {getBoundingClientRect: () => ({bottom: 60})}).getBoundingClientRect().bottom)"))
