@@ -775,6 +775,8 @@
             onRoute(fn) { routeHooks.push(fn); },
             // Decide the current route again (a screen's declines() changed)
             reroute: () => route_(),
+            // The screen that is up, mounted anew (its data can be had again: serverWait.js)
+            remount: () => { if (current) { unmountScreen(); route_(); } },
             // While a theme's scripts load: register a screen on the theme's behalf (capabilities that own a route)
             registerScreen: (path, screen) => window.icefinTheme.registerScreen(path, screen)
         },

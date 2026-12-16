@@ -619,6 +619,7 @@ QString SystemComponent::getNativeShellScript()
     ":/web-client/extension/icefin/osdLayout.js",  // ICEFIN-HOOK: themed player controls (PLAN 9.19)
     ":/web-client/extension/icefin/playerControls.js",  // ICEFIN-HOOK: theme-native player controls, archive, web fallback (D30, PLAN 9.45)
     ":/web-client/extension/icefin/liveConnect.js",  // ICEFIN-HOOK: Live TV connecting dialog and error notice
+    ":/web-client/extension/icefin/serverWait.js",  // ICEFIN-HOOK: a home whose server doesn't answer (PLAN 11.12)
     ":/web-client/extension/icefin/themeSync.js",  // ICEFIN-HOOK: per-user theme choice (PLAN 8.5)
     ":/web-client/extension/icefin/hardwarePage.js",  // ICEFIN-HOOK: Client Settings -> Hardware (PLAN 4.1)
     ":/web-client/extension/icefin/themeManager.js",  // ICEFIN-HOOK: Client Settings -> Theme manager (PLAN 9.21)
