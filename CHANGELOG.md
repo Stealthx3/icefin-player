@@ -4,6 +4,11 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+- Next Up in every theme follows your Display settings, "Max days in Next Up" and "Enable rewatching in Next Up", as Jellyfin's own home does. Themes listed shows last watched years ago, and rewatching had no effect. Baseline's home always used 365 days and no rewatching.
+- Tide's home starts on the first item of its list. The focus landed on the server button by the clock, so OK opened "Choose a server".
+- Harbor's shelves and side menu move only as far as they need to; they scrolled too far on the way down.
+
 ## [1.0.0] - 2026-12-12
 
 The first stable release. It includes everything since the second alpha, plus the fixes from the QA walks: every bundled theme was walked with keys, the mouse and four controller families in the virtual lab.

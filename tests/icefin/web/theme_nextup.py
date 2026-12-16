@@ -66,7 +66,11 @@ def main():
         """The Next Up requests of a freshly loaded home, then of the Shows library with its Next Up part opened."""
         js("location.hash = '#/home'; true")
         time.sleep(1)
-        page.eval("location.reload(); true", await_promise=False)  # jellyfin-web 12 keeps its home's answers: start afresh
+        # jellyfin-web 12 keeps its home's answers (memory, and IndexedDB's keyval-store): empty that and load afresh
+        js("""indexedDB.databases().then((l) => l.some((d) => d.name === 'keyval-store') ? new Promise((done) => { const o = indexedDB.open('keyval-store');
+          o.onerror = () => done(false); o.onsuccess = () => { const db = o.result, names = [...db.objectStoreNames]; if (!names.length) { db.close(); done(true); return; }
+            const t = db.transaction(names, 'readwrite'); names.forEach((n) => t.objectStore(n).clear()); t.oncomplete = () => { db.close(); done(true); }; t.onerror = () => done(false); }; }) : true)""")
+        page.eval("location.reload(); true", await_promise=False)
         time.sleep(8)
         page.reconnect()
         page.wait_for("!!window.icefinTheme && !!window.ApiClient && !!window.ApiClient.getCurrentUserId()", timeout=60)
