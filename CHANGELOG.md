@@ -8,6 +8,9 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 - When the server doesn't answer, every theme's home says so after about four seconds, with "Try again" and "Choose a server", both usable with a remote. The home fills in by itself when the server is back.
 - The connect page works with a remote. Started before its server, the app waits and connects by itself; after a few seconds it offers "Change address" and "Exit IceFin Player".
 
+### Changed
+- The connect page shows IceFin Player's own logo and name.
+
 ### Fixed
 - Media Center's home stayed empty for good when the server refused its first request.
 - Tide's home came back without its libraries after the server had been away.

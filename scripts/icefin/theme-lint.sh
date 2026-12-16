@@ -18,7 +18,9 @@ ids="$(for f in themes/*/theme.json tests/icefin/themes/*/theme.json; do [ -f "$
 for id in $ids; do
   if hits="$(grep -rnwF -- "$id" "${ENGINE[@]}")"; then echo "theme-lint: engine code names theme '$id':"; echo "$hits"; bad=1; fi
 done
-if hits="$(grep -rnE -- '#[0-9a-fA-F]{3,8}\b|(rgba?|hsla?)\(\s*[0-9]' "${ENGINE[@]}" | grep -vE '^[^:]+:[0-9]+:\s*(//|\*|/\*|#)' || true)" && [ -n "$hits" ]; then
+# The one exception is artwork, not engine code: the connect page's logo, an unchanged copy from the brand kit. Only that
+# file; any other image here with colors still fails.
+if hits="$(grep -rnE -- '#[0-9a-fA-F]{3,8}\b|(rgba?|hsla?)\(\s*[0-9]' "${ENGINE[@]}" | grep -vE '^[^:]+:[0-9]+:\s*(//|\*|/\*|#)' | grep -v '^native/icefin/logo\.svg:' || true)" && [ -n "$hits" ]; then
   echo "theme-lint: color literals in engine code (themes hold values; the engine uses tokens):"; echo "$hits"; bad=1
 fi
 PRODUCTS='xbox|wii|nintendo|microsoft|roku|fire ?tv|amazon|kodi|estuary|apple|tvos|plex|emby|playstation|ps3|xmb|sony|android tv|google tv|webos|tizen|netflix|tivo|valve|steam ?big ?picture|steam ?deck'
