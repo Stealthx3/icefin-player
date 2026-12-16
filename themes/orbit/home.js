@@ -37,7 +37,7 @@
         return ((r && r.Items) || []).map((it) => Object.assign(D.entry(it, { resume: true }), { name: it.Type === 'Episode' ? (it.SeriesName || it.Name) : it.Name, okLabel: 'resume', go: () => D.playItem(it, true) }));
     }, { title: 'Nothing in progress', text: 'what you start and leave part way shows here' });
     const nextUp = () => lv('Next up', async () => {
-        const r = await Promise.resolve(c().getNextUpEpisodes({ UserId: uid(), Limit: 30, Fields: D.FIELDS, EnableImageTypes: IMG }));
+        const r = await Promise.resolve(c().getNextUpEpisodes(T.ui.nextUpQuery({ Limit: 30, Fields: D.FIELDS, EnableImageTypes: IMG })));
         return ((r && r.Items) || []).map((it) => Object.assign(D.entry(it, { resume: true }), { name: it.SeriesName || it.Name, sub: `S${it.ParentIndexNumber} · E${it.IndexNumber} · ${it.Name}`, cellSub: `S${it.ParentIndexNumber} E${it.IndexNumber}`, okLabel: 'play', go: () => D.playItem(it, true) }));
     }, { title: 'Nothing up next', text: 'start a show and its next episode waits here' });
     const onNow = () => lv('On now', async () => {

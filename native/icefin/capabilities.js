@@ -13,6 +13,7 @@
 //   ui.liveTile      a tile cycling content (Next Up, Latest, ...); frozen under reduced or low motion (9.2)
 //   ui.mutedPreview  a muted SDR preview in the page's own video element, never mpv or the audio device (9.2)
 //   ui.userViews     the signed-in user's libraries, once the client is ready (cold start), with a short retry
+//   ui.nextUpQuery   a Next Up query with the user's own settings in it: max days and rewatching (1.0.1)
 //   ui.parallax      the focused item lifts, tilts and moves a highlight with pointer motion and arrow nudges (9.11)
 //   ui.material      translucent blurred panels from material.* tokens, opaque when the GPU can't hold 60 fps (9.11)
 //   ui.chrome        (9.11) a side rail with collapsedWidth collapses to icons and expands, labelled, while it has focus
@@ -1127,6 +1128,20 @@
         return views;
     }
 
+    // ---- Next Up with the user's settings (1.0.1) ----
+    // Display settings' "Max days in Next Up" (365 unless set; 0 leaves Next Up empty) and "Enable rewatching in Next Up"
+    // are jellyfin-web's, kept on this device under "<user id>-<name>". Its home row turns them into these parameters;
+    // a theme's own query goes through here, or it lists shows last watched years ago and never a rewatch:
+    //   client.getNextUpEpisodes(ui.nextUpQuery({ Limit: 24, Fields: '...' }))
+    function nextUpQuery(query) {
+        const c = window.ApiClient, uid = c && c.getCurrentUserId();
+        const get = (name) => { try { return localStorage.getItem(`${uid}-${name}`); } catch (e) { return null; } };
+        const days = parseInt(get('maxDaysForNextUp'), 10);
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - (days === 0 ? 0 : days || 365));
+        return Object.assign({ UserId: uid, NextUpDateCutoff: cutoff.toISOString(), EnableRewatching: get('enableRewatchingInNextUp') === 'true' }, query || {});
+    }
+
 
     // ---- stock chrome (9.42): the theme's frame around jellyfin-web's own pages ----
     // jellyfin-web's own pages (sign-in, lists, settings, now playing, ...) keep every function; a theme can frame them
@@ -1362,5 +1377,5 @@
     const initMotion = () => attr('data-icefin-motion', motion.reduced() ? 'low' : 'normal');
     if (document.documentElement) initMotion(); else document.addEventListener('DOMContentLoaded', initMotion);
 
-    T.ui = { motion, pointerFirst, chrome, stockChrome, pivot, overlay, pagedGrid, carousel3d, liveTile, mutedPreview, userViews, parallax, material, cardExpand, guideGrid, keyboard, timePalette, backdrop };
+    T.ui = { motion, pointerFirst, chrome, stockChrome, pivot, overlay, pagedGrid, carousel3d, liveTile, mutedPreview, userViews, parallax, material, cardExpand, guideGrid, keyboard, timePalette, backdrop, nextUpQuery };
 })();

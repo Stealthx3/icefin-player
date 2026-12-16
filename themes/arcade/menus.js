@@ -195,7 +195,7 @@
         const live = views.some((v) => v.CollectionType === 'livetv');
         const [all, next, fav, ch, ...perLib] = await Promise.all([
             get(c.getLatestItems({ UserId: uid, Limit: 24, Fields: FIELDS })),
-            get(c.getNextUpEpisodes({ UserId: uid, Limit: 24, Fields: FIELDS })),
+            get(c.getNextUpEpisodes(T.ui.nextUpQuery({ Limit: 24, Fields: FIELDS }))),
             get(c.getItems(uid, { Filters: 'IsFavorite', Recursive: true, SortBy: 'SortName', IncludeItemTypes: 'Movie,Series,MusicAlbum,Episode,BoxSet,Playlist', Limit: 40, Fields: FIELDS })),
             live ? get(c.getLiveTvChannels({ UserId: uid, AddCurrentProgram: true, EnableImages: true, Limit: 30 })) : Promise.resolve([])
         ].concat(libs.map((v) => {
@@ -490,7 +490,7 @@
             const get = (p) => Promise.resolve(p).then((x) => (x && (x.Items || x)) || [], () => []);
             const [resume, nextUp, f] = await Promise.all([
                 get(c.getResumableItems(uid, { Limit: 20, MediaTypes: 'Video', Fields: FIELDS })),
-                get(c.getNextUpEpisodes({ UserId: uid, Limit: 20, Fields: FIELDS })),
+                get(c.getNextUpEpisodes(T.ui.nextUpQuery({ Limit: 20, Fields: FIELDS }))),
                 feeds(c, uid, views)
             ]);
             if (S !== me) return;

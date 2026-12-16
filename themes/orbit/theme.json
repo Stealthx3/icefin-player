@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "orbit",
   "name": "Orbit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Channels stacked vertically, each a ring of tiles receding to the right behind a flat front tile; every other screen in slate panels over the green sky, the focused row a lime bar; details as panels receding right; a guide of blades over any screen; the player's controls a capsule of round buttons.",
   "styles": "styles.css",
   "scripts": [

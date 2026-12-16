@@ -111,19 +111,24 @@
         async mounted(C, root) {
             const r = C.S.stack[0];
             const box = root.querySelector('.td-clock');
-            const srv = D.focusable(el('button', 'td-server', '● …'));  // a hover focuses it; Back from Choose a server lands on it
+            const srv = el('button', 'td-server', '● …');  // a hover focuses it; Back from Choose a server lands on it
+            // While the libraries load it would be the only thing to focus, and the column left the focus there: OK at the
+            // start opened Choose a server (1.0.1). It can take focus once the column is up.
+            const loading = !!r.loadViews && r.bar.length === 1;
+            if (!loading) D.focusable(srv);
             srv.type = 'button';
             srv.addEventListener('click', () => { T.ctx.focus(srv); T.ctx.sound('select'); T.ctx.selectServer(); });
             box.insertBefore(srv, box.querySelector('.td-clock-extra'));
             ping();
             clearInterval(timer);
             timer = setInterval(ping, 60000);
-            if (r.loadViews && r.bar.length === 1) {
+            if (loading) {
                 C.rootEl.setAttribute('data-td-loading', '1');
                 await r.loadViews();
                 r.loadViews = null;
                 C.S.barIndex = Math.min(r.at || 1, r.bar.length - 1);  // the first library, as the home opens on its media
-                C.redraw('first');
+                await C.redraw('first');
+                D.focusable(srv);
             }
         },
         unmounted() { clearInterval(timer); }

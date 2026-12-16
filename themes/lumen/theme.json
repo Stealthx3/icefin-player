@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lumen",
   "name": "Lumen",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The target's current layout: a frosted sidebar from the left over any screen, a paging hero over the featured item's backdrop, rows of cards that lift and tilt with a moving highlight, product pages over full-bleed art, the letter row for search, the standard player with an info panel; glass panels and white pills.",
   "styles": "styles.css",
   "fonts": [

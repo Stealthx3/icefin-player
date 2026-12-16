@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "harbor",
   "name": "Harbor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The target's layout: a persistent menu down the left, each entry with its categories and shelves of posters over the focused item's fanart; libraries as the media window (the path and Sort by, posters or a list, the side blade); details as the info page; dark panels with a cyan title bar and cyan focus; the menu over any screen.",
   "styles": "styles.css",
   "scripts": [

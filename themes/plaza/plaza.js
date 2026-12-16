@@ -53,7 +53,7 @@
             { id: 'resume', kind: 'resume', label: 'Continue Watching', menu: '#/home?pz=resume',
                 fetch: () => P.safe(c.getResumableItems(uid, { Limit: 6, MediaTypes: 'Video', Fields: P.FIELDS })).then(P.items) },
             { id: 'nextup', kind: 'nextup', label: 'Next Up', menu: '#/home?pz=nextup',
-                fetch: () => P.safe(c.getNextUpEpisodes({ UserId: uid, Limit: 6, Fields: P.FIELDS })).then(P.items) });
+                fetch: () => P.safe(c.getNextUpEpisodes(T.ui.nextUpQuery({ Limit: 6, Fields: P.FIELDS }))).then(P.items) });
         // Playlists: a channel of its own whenever there are playlists and no Playlists library shows them (9.44)
         if (hasPlaylists && !views.some((v) => v.CollectionType === 'playlists'))
             list.push({ id: 'playlists', kind: 'playlists', label: 'Playlists', menu: `#/playlists?serverId=${P.sid()}`,
@@ -590,7 +590,7 @@
         const v = ch.view;
         if (kind === 'tvshows' && v) {
             // the show to put up: the one whose next episode is due (it has a "Next:" line), else the newest
-            const nu = P.items(await P.safe(c.getNextUpEpisodes({ UserId: uid, ParentId: v.Id, Limit: 1, Fields: P.FIELDS })))[0];
+            const nu = P.items(await P.safe(c.getNextUpEpisodes(T.ui.nextUpQuery({ ParentId: v.Id, Limit: 1, Fields: P.FIELDS }))))[0];
             if (!live()) return;
             let series = nu && nu.SeriesId ? await P.safe(c.getItem(uid, nu.SeriesId)) : null;
             if (!series || !series.Id) {
