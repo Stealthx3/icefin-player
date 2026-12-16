@@ -121,14 +121,13 @@ def main():
         # ---- More options ----
         go(f"#/details?id={movie}&serverId={sid}", "!!document.querySelector('#icefin-theme-root [data-action=\"more\"]')", 1.5)
         js("document.querySelector('#icefin-theme-root [data-action=\"more\"]').click(); true")
-        page.wait_for("[...document.querySelectorAll('.dialogContainer .dialog')].some(d => d.getClientRects().length)", timeout=20)
+        page.wait_for("!!document.querySelector('#icefin-theme-overlay .mc-sp-panel .mc-sp-row')", timeout=20)  # its own side panel since 9.60
         time.sleep(1)
-        hidden = js("(() => { const p = [...document.querySelectorAll('.mainAnimatedPage, .page')].find(x => x.getClientRects().length && x.getBoundingClientRect().height > 100); return [document.documentElement.hasAttribute('data-mc-more'), !p || getComputedStyle(p).visibility === 'hidden']; })()")
-        check("more options: jellyfin-web's details page hidden under the menu", all(hidden), json.dumps(hidden))
+        check("more options: Media Center's panel, no jellyfin-web menu", js("![...document.querySelectorAll('.dialogContainer .dialog')].some(d => d.getClientRects().length)") is True)
         shot("more.png")
         key("esc", 0.5)
         try:
-            page.wait_for("!location.hash.includes('icefinmore') && !!document.querySelector('#icefin-theme-root [data-action=\"play\"]')", timeout=10)
+            page.wait_for("!document.getElementById('icefin-theme-overlay') && !!document.querySelector('#icefin-theme-root [data-action=\"play\"]')", timeout=10)
         except Exception:  # noqa: BLE001
             print("media_center_nav: (more)", js("JSON.stringify({hash: location.hash.slice(0, 90), more: document.documentElement.hasAttribute('data-mc-more'), stock: document.documentElement.getAttribute('data-icefin-stock'), dialogs: [...document.querySelectorAll('.dialogContainer .dialog')].filter(d => d.getClientRects().length).map(d => d.className.slice(0, 60)), len: history.length})"))
             raise
@@ -143,7 +142,7 @@ def main():
         key("down")
         f2 = js(FOCUSED)
         check("playback: the arrows move between controls", bool(f2) and f2 != f1, f2)
-        ok, trail = reach_nav(("up", "left"), 12)
+        ok, trail = reach_nav(("up",), 12)  # Left steps a drop-down's value or goes to a tick box beside it
         check("playback: the arrows reach the frame's Back or Home", ok, " > ".join(trail[-4:]))
         shot("playback.png")
         key("down", 0.5)

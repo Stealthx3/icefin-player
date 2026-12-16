@@ -27,8 +27,8 @@ PROBE = """(() => {
   const vis = (e) => !!(e && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden');
   const txt = (sel) => [...document.querySelectorAll(sel)].filter(vis).map(e => e.textContent.trim()).filter(Boolean);
   return JSON.stringify({
-    homeSections: txt('.sectionTitle'),
-    homeSectionCount: [...document.querySelectorAll('.verticalSection, .homeSection')].filter(vis).length,
+    homeSections: txt('.sectionTitle, .bl-section-title').map(t => t.replace(/\\s*chevron_right$/, '')),  // Baseline draws its own home (9.51)
+    homeSectionCount: [...document.querySelectorAll('.verticalSection, .homeSection, .bl-section')].filter(vis).length,
     drawer: [...document.querySelectorAll('.navMenuOption .navMenuOptionText')].map(e => e.textContent.trim()).filter(Boolean),
     pluginScripts: [...document.querySelectorAll('script[src]')].map(s => s.getAttribute('src'))
       .filter(s => /plugin|injector|transformation|HomeScreen/i.test(s)).map(s => s.split('?')[0]).sort()
@@ -133,7 +133,8 @@ def main():
             r = results[mode]
             layer = "engine bug" if mode == "baseline" else "theme gap"
             check(f"{mode}: engine actually on", r["themed"] is True)
-            for key in ("homeSections", "homeSectionCount", "drawer", "userMenu", "pluginScripts", "playMethod"):
+            # Baseline builds its own section elements (9.51): its titles are compared, their wrappers aren't
+            for key in ("homeSections",) + (("homeSectionCount",) if mode != "baseline" else ()) + ( "drawer", "userMenu", "pluginScripts", "playMethod"):
                 check(f"{mode}: {key} same as engine off", r[key] == ref[key], "" if r[key] == ref[key] else f"({layer}) off={ref[key]} {mode}={r[key]}")
             rows = r["reporting"] if isinstance(r["reporting"], list) else []
             check(f"{mode}: Playback Reporting row with IceFin Player's client name", any("IceFin Player" in json.dumps(x) for x in rows), str(rows)[:200])

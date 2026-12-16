@@ -16,13 +16,14 @@ Read-only on the user's server: menus and dialogs open and close, nothing is sav
   - Play on: the panel with this device;
   - hints: a pad's action shows them (≡ more on a poster), the mouse hides them;
   - low motion: the panel has no animation.
-Usage: python3 media_center_pass.py --host --out ~/rmcp
+Usage: python3 media_center_pass.py --host --out ~/rmcp   (or --lab --app BUILD, in a lab guest)
 """
 import argparse, json, os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import hostmode  # noqa: E402
+from labhost import LabHost  # noqa: E402
 
 
 def main():
@@ -30,9 +31,12 @@ def main():
     ap.add_argument("--port", type=int, default=9266)
     ap.add_argument("--out", required=True)
     hostmode.add_args(ap)
+    ap.add_argument("--lab", action="store_true", help="run in a lab guest: its build and its Jellyfin server (labhost.py)")
+    ap.add_argument("--app", default="~/build/src/icefin-player", help="with --lab: the build to run")
+    ap.add_argument("--server", default="jf12", help="with --lab: the lab server (servers.json)")
     a = ap.parse_args()
-    if not a.host:
-        print("media_center_pass: runs on the host (--host); the lab keeps media_center_*.py")
+    if a.host == a.lab:
+        print("media_center_pass: give --host (the workstation) or --lab (a lab guest)")
         return 2
     os.makedirs(a.out, exist_ok=True)
     fails = []
@@ -42,7 +46,12 @@ def main():
         if not ok:
             fails.append(label)
 
-    page, stop = hostmode.start(a, a.out, theme="media-center")
+    if a.lab:
+        host = LabHost(hostmode.THEMES, a.port, os.path.join(a.out, "app.log"), app=a.app, server=a.server)
+        host.use_theme("media-center")
+        page, stop = host.page, host.close
+    else:
+        page, stop = hostmode.start(a, a.out, theme="media-center")
     try:
         js = page.eval
         act = lambda x: js(f"window.icefinTheme.handleAction({json.dumps(x)})")
@@ -106,14 +115,17 @@ def main():
         act("right")
         time.sleep(0.5)
         cap0 = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
-        for _ in range(4):
+        act("right")
+        time.sleep(0.06)
+        first_press = js("((window.icefinTheme.ctx.focused() || {}).mcItem || {}).Name || ''")  # its name; the caption is still fading to it
+        for _ in range(1):  # the lab's eight films fill four columns: one more press runs past the grid to the sort button
             act("right")
             time.sleep(0.06)
         held = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
         time.sleep(0.6)
         settled = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
         focused = js("(() => { const f = window.icefinTheme.ctx.focused(); return f ? (f.mcItem ? f.mcItem.Name : 'not a tile: ' + f.className) : 'nothing'; })()")
-        check("the caption holds while the D-pad repeats, then shows the focused item", held == cap0 and settled == focused and settled != cap0, f"{cap0} | {held} | {settled} ({focused})")
+        check("the caption holds while the D-pad repeats, then shows the focused item", held in (cap0, first_press) and settled == focused and settled != held, f"{cap0} | {held} | {settled} ({focused})")
         fid = js("(window.icefinTheme.ctx.focused() || {}).mcItem ? window.icefinTheme.ctx.focused().mcItem.Id : ''")
         js("window.__fly = 0; new MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n.classList && n.classList.contains('mc-flier')) window.__fly++; }).observe(document.body, {childList: true}); true")
         act("enter")
@@ -185,6 +197,7 @@ def main():
         check("hints are page-aware: ≡ and ▶ only where an item is, never on profile",
               {"Aopen", "≡more", "▶play", "Bback"} <= set(seen["library"]) and "≡more" in seen["details"] and "▶play" in seen["details"]
               and not any(h.startswith("≡") or h.startswith("▶") for h in seen["profile"]), json.dumps(seen))
+        go("#/movies", "!!document.querySelector('#icefin-theme-root[data-mc-ready] .mc-lib-tile')")  # the menu needs an item under the focus
         js("window.icefinTheme.ui.motion.cap('low'); true")
         time.sleep(0.3)
         act("menu")

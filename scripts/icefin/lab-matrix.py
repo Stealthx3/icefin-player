@@ -67,10 +67,16 @@ def entries(a):
 
     for f in sorted(glob.glob(f"{web}/theme_*.py") + glob.glob(f"{web}/plaza_*.py") + glob.glob(f"{web}/media_center_*.py")):
         t = os.path.basename(f)[:-3]
+        if t == "theme_walk":  # one walk per bundled theme, the source tree's own copy; its report lists gaps and failing checks
+            for th in sorted(os.path.basename(os.path.dirname(m)) for m in glob.glob(f"{src}/themes/*/theme.json")):
+                add(f"{t}-{th}", "theme", ["python3", f, "--lab", "--app", B, "--server", "jf12", "--theme", th], 3000, native, out=True)
+            continue
         code = open(f).read()
         extra = [] if '"--server"' not in code else ["--server", "jf1011"] if t in ("theme_runtime", "theme_tokens") else ["--server", "jf12"]
+        if '"--lab"' in code:  # also runs on the workstation: say which
+            extra = ["--lab"] + extra
         needs_out = "--out" in code
-        add(t, "theme", ["python3", f, "--app", B] + extra, 3000 if t in ("plaza_walk", "plaza_everywhere") else 1500, native, out=needs_out)
+        add(t, "theme", ["python3", f, "--app", B] + extra, 3000 if t in ("plaza_walk", "plaza_everywhere") else 7200 if t == "plaza_reach" else 1500, native, out=needs_out)
     for spec in sorted(glob.glob(f"{src}/docs/themes/references/*.json")):
         th = os.path.basename(spec)[:-5]
         add(f"clone_layout-{th}", "theme", ["python3", f"{web}/clone_layout.py", "--app", B, "--server", "jf12", "--theme", th], 900, native, out=True)

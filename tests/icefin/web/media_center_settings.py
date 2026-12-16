@@ -94,7 +94,7 @@ def main():
         time.sleep(1.5)
         col = js("[...document.querySelector('.page[data-mc-form=\"mypreferencesplayback\"]:not(.hide) .mc-form-col').children].map(b => b.textContent.trim())")
         check("playback: Save and Cancel in a column at the left", col[:1] == ["Save"] and col[-1] == "Cancel", json.dumps(col))
-        sp = js("(() => { const p = document.querySelector('.page[data-mc-form=\"mypreferencesplayback\"]:not(.hide)'); return [p.querySelectorAll('.selectContainer select').length, p.querySelectorAll('.selectContainer select[data-mc-spin]').length, p.querySelectorAll('button.mc-spin').length]; })()")
+        sp = js("(() => { const p = document.querySelector('.page[data-mc-form=\"mypreferencesplayback\"]:not(.hide)'); return [p.querySelectorAll('.selectContainer select').length, p.querySelectorAll('.selectContainer select[data-mc-spin]').length, p.querySelectorAll('.mc-spin').length]; })()")
         check("playback: a spinner on every drop-down", sp[0] > 0 and sp[0] == sp[1] and sp[2] == 2 * sp[0], json.dumps(sp))
         stepped = js("""(() => { const p = document.querySelector('.page[data-mc-form="mypreferencesplayback"]:not(.hide)'); const s = p.querySelector('#selectAllowedAudioChannels');
             const before = s.value; let changed = 0; s.addEventListener('change', () => changed++, {once: true});
