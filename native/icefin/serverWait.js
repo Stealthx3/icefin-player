@@ -185,5 +185,7 @@ html[data-icefin-motion="low"] #${ID} { animation: none; }
     document.addEventListener('pointerdown', moved, true);
     document.addEventListener('mousemove', moved, true);
 
-    T.ui.serverWait = { state: () => (card ? (card.active ? 'focused' : 'shown') : null) };
+    // touched(): the user has pressed or moved something since the home came up, on the card too (a press there doesn't
+    // reach the theme): what a theme loads late leaves the focus where it is.
+    T.ui.serverWait = { state: () => (card ? (card.active ? 'focused' : 'shown') : null), touched: () => !!(visit && visit.touched) };
 })();

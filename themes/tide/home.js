@@ -139,7 +139,7 @@
                     C.S.barIndex = Math.min(r.at || 1, r.bar.length - 1);  // the first library, as the home opens on its media
                     await C.redraw('first');
                     // came late, and nothing was pressed or moved since the server button took the focus: to the first item
-                    if (S.alive && S.at === 'aside' && !S.touched) C.toColumn(true);
+                    if (S.alive && S.at === 'aside' && !S.touched && !(ui.serverWait && ui.serverWait.touched())) C.toColumn(true);
                 } finally {
                     clearTimeout(late);
                     if (S.alive) {
