@@ -251,7 +251,8 @@ void InputComponent::remapInput(const QString &source, const QString &keycode, I
       qDebug() << "Web Client has not connected, handling input in host instead.";
       executeActions(queuedActions);
       // ICEFIN-HOOK: the connect page works with a remote too (connectRemote.js, PLAN 11.12). No web client has said hello
-      // yet, so only a page that connected to hostInput itself hears this; host: actions were just carried out above.
+      // yet, so only a page that connected to hostInput itself hears this. The first press goes without host: actions (carried out just above);
+      // ICEFIN-HOOK: a held button's repeats go unfiltered, and connectRemote.js ignores all but the arrows, OK and Back.
       const QStringList forPage = queuedActions.filter(QRegularExpression("^(?!host:)"));  // ICEFIN-HOOK: see above
       if (!forPage.isEmpty()) emit hostInput(forPage);  // ICEFIN-HOOK: see above
     }

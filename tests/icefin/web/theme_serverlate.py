@@ -114,18 +114,19 @@ def main():
         open(os.path.join(a.out, f"{name}.png"), "wb").write(base64.b64decode(page.send("Page.captureScreenshot", format="png")["data"]))
 
     MORE = "(() => { const b = document.getElementById('icefin-connect-more'); return b && !b.hidden ? [...b.querySelectorAll('button')].filter(x => x.getClientRects().length).map(x => x.textContent) : []; })()"
+    CONNECTING = "document.getElementById('address').classList.contains('connecting')"
     ON = "(document.activeElement || {}).textContent || (document.activeElement || {}).id || ''"
     # a virtual pad, so the presses take the whole way (SDL, GamepadService, InputComponent, the page): calling the page's
     # handler passed while a real pad did nothing there
     ui = pad()
-    KEYS = {"right": (ev.ABS_HAT0X, 1), "left": (ev.ABS_HAT0X, -1), "back": ev.BTN_EAST, "enter": ev.BTN_SOUTH}
+    KEYS = {"right": (ev.ABS_HAT0X, 1), "left": (ev.ABS_HAT0X, -1), "back": ev.BTN_EAST, "enter": ev.BTN_SOUTH, "start": ev.BTN_START}
 
-    def press(_page, k):
+    def press(_page, k, hold=0.08):
         c = KEYS[k]
         kind, code, on = (ev.EV_ABS, c[0], c[1]) if isinstance(c, tuple) else (ev.EV_KEY, c, 1)
         ui.write(kind, code, on)
         ui.syn()
-        time.sleep(0.08)
+        time.sleep(hold)
         ui.write(kind, code, 0)
         ui.syn()
         time.sleep(0.6)
@@ -146,6 +147,8 @@ def main():
         page.wait_for("!!window.api && !!window.icefinTheme && !!window.ApiClient && !!window.ApiClient.getCurrentUserId()", timeout=60)
         page.eval("window.icefinThemeSync ? window.icefinThemeSync.idle().then(() => true) : true")
         names = page.eval("window.ApiClient.getUserViews({}, window.ApiClient.getCurrentUserId()).then(r => r.Items.map(v => v.Name))")
+        # Start as Playback info, for the check that a host: action does nothing on the connect page
+        page.eval("new Promise(r => window.api.gamepads.list((l) => { l.forEach((p) => window.api.gamepads.setRemap(p.name, {PAD_START: 'host:toggleDebug'})); r(l.length); }))")
         page.eval(f"new Promise(r => window.api.theme.setActiveTheme({json.dumps(a.theme)}, '', r))")
         time.sleep(6)
         stop()
@@ -183,6 +186,18 @@ def main():
         proxy.down()
         app, page = start("leave")
         page.wait_for(f"{MORE}.length > 0", timeout=30)
+        page.eval("window.__heard = []; window.api.input.hostInput.connect(a => window.__heard.push(...a)); true")
+        STATE = f"JSON.stringify([{CONNECTING}, {ON}, {MORE}, document.getElementById('address').value, location.href])"
+        was = page.eval(STATE)
+        press(page, "start", hold=1.5)
+        heard = page.eval("window.__heard")
+        check("a held button's host: action reaches the page and does nothing there", "host:toggleDebug" in heard and page.eval(STATE) == was, f"{len(heard)} {sorted(set(heard))} {page.eval(STATE)[:160]}")
+        press(page, "enter", hold=2)
+        check("OK held for 2 s on Change address stops the waiting and goes no further", page.eval(CONNECTING) is False and page.eval("document.activeElement.id") == "address", page.eval("document.activeElement.id"))
+        time.sleep(1.2)
+        press(page, "enter")
+        check("OK again in the address connects", page.eval(CONNECTING) is True)
+        page.wait_for(f"{MORE}.length > 1", timeout=30)
         press(page, "back")
         time.sleep(1)
         check("Back stops the waiting", page.eval("document.getElementById('address').classList.contains('connecting')") is False)
