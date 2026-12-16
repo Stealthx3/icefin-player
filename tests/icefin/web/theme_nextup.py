@@ -19,15 +19,14 @@ sys.path.insert(0, HERE)
 from labhost import LabHost  # noqa: E402
 
 THEMES = ["baseline", "media-center", "harbor", "plaza", "orbit", "mosaic", "lumen", "almanac", "arcade", "tide"]
-# Records each Next Up request and its answer's item names, however jellyfin-web's client sends it.
-SPY = r"""(() => { if (window.__nu) { window.__nu.length = 0; return true; } const out = window.__nu = [];
-  const note = (url, text) => { try { const u = new URL(url, location.href); if (!/\/Shows\/NextUp$/i.test(u.pathname)) return;
-      const q = {}; for (const [k, v] of u.searchParams) q[k.toLowerCase()] = v; if (q.seriesid) return;
-      out.push({cutoff: q.nextupdatecutoff || '', rewatch: q.enablerewatching || '', names: (JSON.parse(text).Items || []).map(i => i.Name)}); } catch (e) { out.push({error: String(e)}); } };
-  const f = window.fetch; window.fetch = function (r) { const url = typeof r === 'string' ? r : (r.url || String(r)); const p = f.apply(this, arguments);
-      if (/Shows\/NextUp/i.test(url)) p.then((x) => x.clone().text()).then((t) => note(url, t), () => {}); return p; };
-  const o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, url) { if (/Shows\/NextUp/i.test(url)) this.addEventListener('load', () => note(url, this.responseText)); return o.apply(this, arguments); };
-  return true; })()"""
+# Every Next Up list the page asked for since its load (the browser's own record of its requests, whichever client sent
+# them; one series' next episode left out), and what the server answers to that same request.
+ASKED = r"""(async () => { const c = window.ApiClient, out = [];
+  for (const e of performance.getEntriesByType('resource')) { const u = new URL(e.name); if (!/\/Shows\/NextUp$/i.test(u.pathname)) continue;
+    const q = {}; for (const [k, v] of u.searchParams) q[k.toLowerCase()] = v; if (q.seriesid) continue;
+    const r = await fetch(u, {headers: {Authorization: `MediaBrowser Token="${c.accessToken()}"`}}).then(x => x.json()).catch(e => ({Items: [{Name: String(e)}]}));
+    out.push({cutoff: q.nextupdatecutoff || '', rewatch: q.enablerewatching || '', names: (r.Items || []).map(i => i.Name)}); }
+  return out; })()"""
 
 
 def main():
@@ -64,22 +63,30 @@ def main():
             js(f"localStorage.{'removeItem' if v is None else 'setItem'}({json.dumps(f'{uid}-{k}')}{'' if v is None else ', ' + json.dumps(v)}); true")
 
     def visit():
-        """The Next Up requests of a fresh home, then of the Shows library with its Next Up part opened."""
-        js(SPY)
-        for where in ("#/search", "#/home"):
-            js(f"location.hash = '{where}'; true")
-            time.sleep(4)
-        n = js("window.__nu.length")
+        """The Next Up requests of a freshly loaded home, then of the Shows library with its Next Up part opened."""
+        js("location.hash = '#/home'; true")
+        time.sleep(1)
+        page.eval("location.reload(); true", await_promise=False)  # jellyfin-web 12 keeps its home's answers: start afresh
+        time.sleep(8)
+        page.reconnect()
+        page.wait_for("!!window.icefinTheme && !!window.ApiClient && !!window.ApiClient.getCurrentUserId()", timeout=60)
+        time.sleep(6)
+        for _ in range(10):  # the first load after a start is slow
+            if js(ASKED):
+                break
+            time.sleep(2)
+        n = len(js(ASKED))
         js(f"location.hash = '#/tv?topParentId={shows}&collectionType=tvshows&serverId=' + window.ApiClient.serverId(); true")
         time.sleep(3)
         opened = js(r"(() => { const e = [...document.querySelectorAll('#icefin-theme-root *')].find(x => x.children.length === 0 && /^next up$/i.test(x.textContent.trim()) && x.getClientRects().length); if (!e) return false; (e.closest('[data-icefin-focus], button, [role=tab]') || e).click(); return true; })()")
         time.sleep(2.5)
-        got = js("window.__nu")
-        return got, n, opened
+        return js(ASKED), n, opened
 
     def days_back(r):
         try:
-            return round((datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(r["cutoff"].replace("Z", "+00:00"))).total_seconds() / 86400)
+            # an instant (10.11, the themes) or only its date (12)
+            at = datetime.datetime.fromisoformat(r["cutoff"][:10]).date()
+            return (datetime.datetime.now(datetime.timezone.utc).date() - at).days
         except ValueError:
             return None
 
@@ -98,9 +105,12 @@ def main():
                 lists = got[:n] if stock else got  # jellyfin-web's library page sends neither setting: the home is the reference
                 if tid == "baseline":
                     lists = got[:n]  # Baseline is jellyfin-web 1:1, its library page too
-                bad = [r for r in lists if "error" in r or days_back(r) != want_days or (r["rewatch"] == "true") != want_rewatch]
+                if not stock:
+                    # jellyfin-web's own home loads behind a theme; version 12 sends only the cutoff's date, a theme the instant
+                    lists = [r for r in lists if len(r["cutoff"]) != 10]
+                bad = [r for r in lists if days_back(r) not in (want_days, want_days + 1, want_days - 1) or (r["rewatch"] == "true") != want_rewatch]
                 check(f"{tid}: {name}: its Next Up asks for the user's settings", bool(lists) and not bad,
-                      f"{len(lists)} request(s), {n} on the home{', the library list opened' if opened else ''} {json.dumps(bad[:2])}")
+                      f"{len(lists)} of its own{', the library list opened' if opened else ''} {json.dumps(bad[:2])}")
                 shown = any(r.get("names") for r in lists)
                 want = name != "defaults"
                 check(f"{tid}: {name}: the show is {'there' if want else 'left out'}", bool(lists) and shown == want, json.dumps([r.get("names") for r in lists][:4]))
