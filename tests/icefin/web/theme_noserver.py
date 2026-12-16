@@ -29,7 +29,8 @@ ASKED = r"""(() => { const vis = (e) => e && e.getClientRects().length; const ov
   return {text: ((box || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 160), focus: f ? (f.textContent || '').trim().slice(0, 30) : ''}; })()"""
 PRESS = """(() => { let a = %s; const m = {enter: 'select'}; if (window.icefinTheme && window.icefinTheme.handleAction(a)) return 'the theme';
   window.icefinInputManager.handleCommand(m[a] || a, {}); return 'jellyfin-web'; })()"""
-FOCUS = r"""(() => { const f = window.icefinTheme && window.icefinTheme.ctx && window.icefinTheme.ctx.focused();
+FOCUS = r"""(() => { const ov = document.querySelector('#icefin-theme-overlay .icefin-focused');
+  const f = ov && ov.getClientRects().length ? ov : window.icefinTheme && window.icefinTheme.ctx && window.icefinTheme.ctx.focused();
   return f && f.getClientRects().length ? f.className.split(' ')[0] + '|' + (f.getAttribute('aria-label') || f.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40) : ''; })()"""
 
 
@@ -132,6 +133,9 @@ def main():
                 print(f"theme_noserver: info {tid}: {how}: reached {json.dumps(seen)}", flush=True)
                 must(f"{tid}: libraries {how}: the arrows keep a focus on screen", bool(js(FOCUS) or js(CARD) not in ("", "no focus")), js(FOCUS) + " card: " + js(CARD))
                 # the chooser by remote: to the card if the focus is in the theme, then to its second button
+                if js("(() => { const o = document.getElementById('icefin-theme-overlay'); return !!o && o.childElementCount > 0 && o.getClientRects().length > 0; })()"):
+                    act("back")  # the arrows opened something of the theme's (Lumen's sidebar): close it, as a person would
+                    time.sleep(1.5)
                 for d in ("down", "down", "down", "down", "right", "right", "up", "up", "left", "left"):
                     if js(CARD) not in ("", "no focus"):
                         break

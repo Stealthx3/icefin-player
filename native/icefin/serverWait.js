@@ -125,7 +125,12 @@ html[data-icefin-motion="low"] #${ID} { animation: none; }
     function begin() {
         if (visit) clearTimeout(visit.timer);
         const v = visit = { pending: 0, touched: false, timer: 0 };
-        v.timer = setTimeout(() => { if (visit === v && home() && (v.pending > 0 || !shown(E.focused())) && !overlayUp()) show(false); }, WAIT_MS);
+        // looked at again while the theme's own overlay is up (a sidebar opened meanwhile): the card comes once it closes
+        const look = () => {
+            if (visit !== v || card || !home() || !(v.pending > 0 || !shown(E.focused()))) return;
+            if (overlayUp()) v.timer = setTimeout(look, 500); else show(false);
+        };
+        v.timer = setTimeout(look, WAIT_MS);
     }
     function end() {
         if (visit) clearTimeout(visit.timer);
@@ -133,6 +138,7 @@ html[data-icefin-motion="low"] #${ID} { animation: none; }
         hide();
     }
     E.onRoute((r) => { if (r.theme && r.screen && /^#\/home\b/.test(r.route || location.hash)) { if (!visit) begin(); } else end(); });
+    const later = (v) => { v.timer = setTimeout(() => { if (visit !== v || card) return; if (overlayUp()) later(v); else show(true); }, 500); };
     const views = T.ui.userViews;
     T.ui.userViews = async function () {
         const v = visit || (home() ? (begin(), visit) : null);
@@ -141,7 +147,7 @@ html[data-icefin-motion="low"] #${ID} { animation: none; }
         try { list = await views.apply(this, arguments); } finally { if (v) v.pending--; }
         if (!v || visit !== v) return list;
         if (list.length) { hide(); return list; }       // the theme has them and draws them itself
-        ask().then((n) => { if (visit === v && n === null) show(true); else if (visit === v && n === 0) hide(); else if (visit === v && n > 0 && card) arrived(false); });
+        ask().then((n) => { if (visit === v && n === null) { if (overlayUp()) later(v); else show(true); } else if (visit === v && n === 0) hide(); else if (visit === v && n > 0 && card) arrived(false); });
         return list;
     };
 

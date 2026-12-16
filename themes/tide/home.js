@@ -86,8 +86,9 @@
     }
 
     // ---- the cross bar ----
-    let timer = 0;
+    let timer = 0, missing = false;  // missing: the libraries couldn't be loaded, so the bar kept in memory isn't the home's
     D.columnScreen('#/home', {
+        get fresh() { return missing; },  // then drawn anew, not from memory (1.0.2)
         name: 'home',
         key: () => '#/home',
         root() {
@@ -98,6 +99,7 @@
             // the libraries arrive after mount (ui.userViews waits for the session)
             R.loadViews = async () => {
                 const views = await ui.userViews();
+                missing = !views.length;
                 const prefs = D.homePrefs();
                 for (const v of D.orderedViews(views, prefs)) {
                     if ((prefs.hidden || []).includes(v.Id)) continue;
