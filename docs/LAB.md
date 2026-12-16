@@ -275,7 +275,10 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   A full run takes about 5 hours, most of it waiting.
 - **Fixtures:** before the first theme test it rewrites the Live TV guide from now (`livetv.py`; a guide written a day
   earlier has run out) and resets the test user's watch state (`reset-watch.py`; the app group's playback leaves
-  Next Up and Continue Watching with one item, where the theme tests expect full rows). `fixtures.log` has both. Run it in the background:
+  Next Up and Continue Watching with one item, where the theme tests expect full rows). `fixtures.log` has both.
+- **Theme walks:** `theme_walk` runs once per bundled theme (`theme_walk-<id>`, `--lab`). It fails only when the walk breaks off;
+  the gaps and failing checks it finds are in each `coverage.json`. `plaza_reach` needs up to two hours.
+- Run it in the background:
   ```
   scripts/lab.sh exec 'cd ~/src-matrix && nohup python3 -u scripts/icefin/lab-matrix.py > ~/lab-matrix.txt 2>&1 &'
   ```

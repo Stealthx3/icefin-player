@@ -117,8 +117,8 @@ def main():
         cap0 = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
         act("right")
         time.sleep(0.06)
-        first_press = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
-        for _ in range(2):  # the lab has eight films: more presses run past the grid to the sort button
+        first_press = js("((window.icefinTheme.ctx.focused() || {}).mcItem || {}).Name || ''")  # its name; the caption is still fading to it
+        for _ in range(1):  # the lab's eight films fill four columns: one more press runs past the grid to the sort button
             act("right")
             time.sleep(0.06)
         held = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
