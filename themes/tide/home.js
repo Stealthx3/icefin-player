@@ -113,7 +113,8 @@
             const box = root.querySelector('.td-clock');
             const srv = el('button', 'td-server', '● …');  // a hover focuses it; Back from Choose a server lands on it
             // While the libraries load it would be the only thing to focus, and the column left the focus there: OK at the
-            // start opened Choose a server (1.0.1). It can take focus once the column is up.
+            // start opened Choose a server (1.0.1). It can take focus once the column is up, or after a few seconds
+            // without one: with a server that is slow or gone, choosing another is what's left to do.
             const loading = !!r.loadViews && r.bar.length === 1;
             if (!loading) D.focusable(srv);
             srv.type = 'button';
@@ -123,12 +124,27 @@
             clearInterval(timer);
             timer = setInterval(ping, 60000);
             if (loading) {
-                C.rootEl.setAttribute('data-td-loading', '1');
-                await r.loadViews();
-                r.loadViews = null;
-                C.S.barIndex = Math.min(r.at || 1, r.bar.length - 1);  // the first library, as the home opens on its media
-                await C.redraw('first');
-                D.focusable(srv);
+                const S = C.S;
+                const late = setTimeout(() => {
+                    if (!S.alive) return;
+                    D.focusable(srv);
+                    if (!T.ctx.focused()) { T.ctx.focus(srv); S.touched = false; }
+                }, 4000);
+                try {
+                    C.rootEl.setAttribute('data-td-loading', '1');
+                    await r.loadViews();
+                    r.loadViews = null;
+                    C.S.barIndex = Math.min(r.at || 1, r.bar.length - 1);  // the first library, as the home opens on its media
+                    await C.redraw('first');
+                    // came late, and nothing was pressed or moved since the server button took the focus: to the first item
+                    if (S.alive && S.at === 'aside' && !S.touched) C.toColumn(true);
+                } finally {
+                    clearTimeout(late);
+                    if (S.alive) {
+                        D.focusable(srv);
+                        if (!T.ctx.focused()) T.ctx.focus(srv);  // it failed: the way to another server
+                    }
+                }
             }
         },
         unmounted() { clearInterval(timer); }

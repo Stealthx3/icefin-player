@@ -418,9 +418,13 @@
         // Structured navigation, like the target: the menu is a column; right enters the shelves; left from a shelf's
         // first poster (or Back) returns to the menu; up/down change shelf and each shelf keeps its own column.
         onAction(action, ctx) {
-            if (!S || !S.rail) return false;
-            const f = ctx.focused();
             const D = window.icefinHarbor;  // 9.52: the shared item menu, play and exit
+            if (!S || !S.rail) {  // the menu waits for the libraries: with a server that doesn't answer, Back is the way out (1.0.1)
+                if (action !== 'back' || !D || !D.exitAsk) return false;
+                D.exitAsk();
+                return true;
+            }
+            const f = ctx.focused();
             if (D && f && f.harborItem && !S.dialog) {
                 if (action === 'menu' && D.itemMenu) { D.itemMenu(f.harborItem, {}); return true; }
                 if ((action === 'play_pause' || action === 'playpause') && D.playable(f.harborItem)) { ctx.sound('select'); D.playItem(f.harborItem, true); return true; }

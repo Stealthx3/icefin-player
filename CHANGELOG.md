@@ -6,7 +6,8 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ### Fixed
 - Next Up in every theme follows your Display settings, "Max days in Next Up" and "Enable rewatching in Next Up", as Jellyfin's own home does. Themes listed shows last watched years ago, and rewatching had no effect. Baseline's home always used 365 days and no rewatching.
-- Tide's home starts on the first item of its list. The focus landed on the server button by the clock, so OK opened "Choose a server".
+- Tide's home starts on the first item of its list. The focus landed on the server button by the clock, so OK opened "Choose a server". With a server that is slow or gone, the server button can be chosen after a few seconds.
+- Harbor: Back asks whether to exit while the home is still loading. With a server that didn't answer, a remote had no way out for up to 49 seconds.
 - Harbor's shelves and side menu move only as far as they need to; they scrolled too far on the way down.
 
 ## [1.0.0] - 2026-12-12

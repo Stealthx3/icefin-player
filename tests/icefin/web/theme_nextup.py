@@ -51,10 +51,10 @@ def main():
     eps = js("window.ApiClient.getItems(window.ApiClient.getCurrentUserId(), {IncludeItemTypes: 'Episode', Recursive: true, SortBy: 'ParentIndexNumber,IndexNumber'}).then(r => r.Items.map(i => [i.Id, i.Name]))")
     shows = js("window.ApiClient.getUserViews({}, window.ApiClient.getCurrentUserId()).then(r => (r.Items.find(v => v.CollectionType === 'tvshows') || {}).Id)")
 
-    def watched(item, days):
-        """Watched `days` ago, or never (None)."""
+    def watched(item, days, played=True):
+        """Watched `days` ago (only opened then, with played=False), or never (None)."""
         when = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days or 9000)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        data = {"Played": days is not None, "PlayCount": 0 if days is None else 1, "PlaybackPositionTicks": 0, "LastPlayedDate": when}
+        data = {"Played": played and days is not None, "PlayCount": 1 if played and days is not None else 0, "PlaybackPositionTicks": 0, "LastPlayedDate": when}
         js("(() => { const c = window.ApiClient; return c.ajax({type: 'POST', url: c.getUrl('UserItems/%s/UserData', {userId: c.getCurrentUserId()}), data: %s, contentType: 'application/json'}).then(() => true); })()"
            % (item, json.dumps(json.dumps(data))))
 
@@ -129,6 +129,7 @@ def main():
             settings(None, None)
             for i, _ in eps:
                 watched(i, None)
+            watched(eps[0][0], 1, played=False)  # as reset-watch.py leaves it: one show up next
             js("new Promise(r => window.api.theme.setActiveTheme('', '', r))")
         finally:
             h.close()
