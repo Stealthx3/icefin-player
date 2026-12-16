@@ -80,6 +80,8 @@ def main():
     def focus_after(t0, limit):
         while time.time() - t0 < limit:
             f = js(FOCUS)
+            if not f and js(CARD) not in ("", "no focus"):
+                f = "card|" + js(CARD)
             if f:
                 return round(time.time() - t0, 1), f
             time.sleep(0.25)

@@ -21,7 +21,7 @@
     const STYLE = `
 #${ID} { position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%); z-index: 1000; width: min(38em, 90vw); box-sizing: border-box; padding: 1.1em 1.4em; font-size: 2.2vh;
   font-family: var(--icefin-font-family, inherit); border-radius: var(--icefin-shape-cardRadius, 0.8em); background: var(--icefin-color-surfaceRaised, var(--icefin-color-surface)); color: var(--icefin-color-text);
-  box-shadow: 0 0.8em 2.4em rgb(0 0 0 / 0.45), inset 0 0 0 0.1em var(--icefin-color-divider); animation: icefin-sw-in 200ms ease; }
+  box-shadow: 0 0.8em 2.4em rgb(var(--icefin-color-background-channel, 0 0 0) / 0.6), inset 0 0 0 0.1em var(--icefin-color-divider); animation: icefin-sw-in 200ms ease; }
 @keyframes icefin-sw-in { from { opacity: 0; } to { opacity: 1; } }
 #${ID} .icefin-sw-title { font-size: 1.2em; font-weight: 700; line-height: 1.25; }
 #${ID} .icefin-sw-text { margin-top: 0.3em; color: var(--icefin-color-textSecondary); line-height: 1.4; }
