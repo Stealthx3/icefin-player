@@ -90,7 +90,7 @@ def main():
         js("new Promise(r => window.api.theme.setActiveTheme('plaza', '', r))")
         page.wait_for("!!document.querySelector('#icefin-theme-root[data-pz=\"home\"][data-pz-ready]')", timeout=40)
 
-        s = until(lambda s: s["startupPlayed"], 10)
+        s = until(lambda s: s["startupPlayed"] and "startup" in s["played"], 10)  # claimed first, listed once it's decoded
         check("the package declares startup, ambient and the 12 channel jingles",
               bool(s["urls"]) and s["urls"]["startup"] and s["urls"]["ambient"] and sorted(s["urls"]["jingles"]) == sorted(KINDS), json.dumps(s["urls"]))
         check("the startup jingle plays when the theme first comes up", s["startupPlayed"] and "startup" in s["played"], json.dumps(s))

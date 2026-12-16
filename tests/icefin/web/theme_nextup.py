@@ -8,7 +8,7 @@ Per theme, on the home and in the Shows library, with three settings (the defaul
 records the app's own Next Up requests and checks:
   - every request for a list (no SeriesId) has the cutoff and the rewatching choice jellyfin-web's settings ask for;
   - with a show last watched 500 days ago, the answers hold it at 1000 days and not at the default 365;
-  - with a show watched to its end yesterday, the answers hold it again only with rewatching on.
+  - with a show watched to its end and begun again yesterday, the answers hold it only with rewatching on.
 jellyfin-web's own home is run first as the reference: the same records must hold there.
 Usage: python3 theme_nextup.py --app ~/build/src/icefin-player --server jf12 --out ~/rnextup [--themes tide,plaza]
 """
@@ -102,9 +102,10 @@ def main():
                 h.use_theme(tid)
             for name, days, rewatch, want_days, want_rewatch in CASES:
                 settings(days, rewatch)
-                # part way through the show, last watched 500 days ago; or the whole show, yesterday
+                # part way through the show, last watched 500 days ago; or the whole show, its first episode again yesterday
+                # (the server goes on from the latest one: with the last episode even a second later, nothing is next)
                 watched(eps[0][0], 1 if want_rewatch else 500)
-                watched(eps[1][0], 1 if want_rewatch else None)
+                watched(eps[1][0], 2 if want_rewatch else None)
                 got, n, opened = visit()
                 lists = got[:n] if stock else got  # jellyfin-web's library page sends neither setting: the home is the reference
                 if tid == "baseline":
