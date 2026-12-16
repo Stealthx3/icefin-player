@@ -58,6 +58,7 @@
             if (!held) { if (document.activeElement === address) connect.click(); else if (i >= 0) list[i].click(); }
             lastOk = performance.now();
         };
+        // Anything else is left alone: a held button's repeats bring its host: actions here too.
         const act = (a) => {
             const list = here(), i = list.indexOf(document.activeElement);
             if (a === 'up' || a === 'left') { if (list.length) list[Math.max(0, i - 1)].focus(); }
