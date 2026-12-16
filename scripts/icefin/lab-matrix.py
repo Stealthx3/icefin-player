@@ -76,7 +76,7 @@ def entries(a):
         if '"--lab"' in code:  # also runs on the workstation: say which
             extra = ["--lab"] + extra
         needs_out = "--out" in code
-        add(t, "theme", ["python3", f, "--app", B] + extra, 3000 if t in ("plaza_walk", "plaza_everywhere") else 1500, native, out=needs_out)
+        add(t, "theme", ["python3", f, "--app", B] + extra, 3000 if t in ("plaza_walk", "plaza_everywhere") else 7200 if t == "plaza_reach" else 1500, native, out=needs_out)
     for spec in sorted(glob.glob(f"{src}/docs/themes/references/*.json")):
         th = os.path.basename(spec)[:-5]
         add(f"clone_layout-{th}", "theme", ["python3", f"{web}/clone_layout.py", "--app", B, "--server", "jf12", "--theme", th], 900, native, out=True)

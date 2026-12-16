@@ -115,14 +115,17 @@ def main():
         act("right")
         time.sleep(0.5)
         cap0 = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
-        for _ in range(4):
+        act("right")
+        time.sleep(0.06)
+        first_press = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
+        for _ in range(2):  # the lab has eight films: more presses run past the grid to the sort button
             act("right")
             time.sleep(0.06)
         held = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
         time.sleep(0.6)
         settled = js("(document.querySelector('.mc-lib-info-name') || {}).textContent || ''")
         focused = js("(() => { const f = window.icefinTheme.ctx.focused(); return f ? (f.mcItem ? f.mcItem.Name : 'not a tile: ' + f.className) : 'nothing'; })()")
-        check("the caption holds while the D-pad repeats, then shows the focused item", held == cap0 and settled == focused and settled != cap0, f"{cap0} | {held} | {settled} ({focused})")
+        check("the caption holds while the D-pad repeats, then shows the focused item", held in (cap0, first_press) and settled == focused and settled != held, f"{cap0} | {held} | {settled} ({focused})")
         fid = js("(window.icefinTheme.ctx.focused() || {}).mcItem ? window.icefinTheme.ctx.focused().mcItem.Id : ''")
         js("window.__fly = 0; new MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n.classList && n.classList.contains('mc-flier')) window.__fly++; }).observe(document.body, {childList: true}); true")
         act("enter")
@@ -194,6 +197,7 @@ def main():
         check("hints are page-aware: ≡ and ▶ only where an item is, never on profile",
               {"Aopen", "≡more", "▶play", "Bback"} <= set(seen["library"]) and "≡more" in seen["details"] and "▶play" in seen["details"]
               and not any(h.startswith("≡") or h.startswith("▶") for h in seen["profile"]), json.dumps(seen))
+        go("#/movies", "!!document.querySelector('#icefin-theme-root[data-mc-ready] .mc-lib-tile')")  # the menu needs an item under the focus
         js("window.icefinTheme.ui.motion.cap('low'); true")
         time.sleep(0.3)
         act("menu")

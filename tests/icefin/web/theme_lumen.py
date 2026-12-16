@@ -79,6 +79,8 @@ def main():
         titles = json.loads(js("JSON.stringify([...document.querySelectorAll('.lm-hrow-title')].map(e => e.textContent))"))
         check("home: the hero focused on Play or Resume, its title shown", foc() in ("hero/Play", "hero/Resume") and bool(js("document.querySelector('.lm-hero-title').textContent")), foc())
         check("rows under it: Continue watching or Next up first, then the libraries", len(titles) >= 2, json.dumps(titles))
+        # the lab renders in software: under 50 fps the engine turns materials opaque, so ask for the translucent look
+        js("window.icefinTheme.ui.material.force('translucent'); true")
         check("the collapsed sidebar is a translucent material", "blur(" in js("getComputedStyle(document.querySelector('.lm-mini')).backdropFilter"),
               js("getComputedStyle(document.querySelector('.lm-mini')).backdropFilter"))
         geo = json.loads(js("JSON.stringify((() => { const b = document.querySelector('.lm-bg.on').getBoundingClientRect(); const r = document.querySelector('.lm-hrow').getBoundingClientRect(); return {bg: b.height / innerHeight, row: r.top / innerHeight}; })())"))

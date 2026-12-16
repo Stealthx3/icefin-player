@@ -122,9 +122,11 @@ def main():
         else:
             print("plaza_walk: skip genres: the lab's movies have no genres (the host walk covers it)", flush=True)
         shot("03-genres")
-        g = js("window.ApiClient.getGenres(window.ApiClient.getCurrentUserId(), {Limit: 1, Recursive: true}).then(r => r.Items[0] ? r.Items[0].Id : null)")
-        if g:
-            go(f"#/list?genreId={g}&serverId={sid}", "!!document.querySelector('.pz-grid')")
+        # a genre with films in it, else the Movies library as a list: the lab's only genres come from the TV guide
+        g = js("window.ApiClient.getGenres(window.ApiClient.getCurrentUserId(), {Limit: 1, Recursive: true, IncludeItemTypes: 'Movie'}).then(r => r.Items[0] ? r.Items[0].Id : null)")
+        mv = js("window.ApiClient.getUserViews({}, window.ApiClient.getCurrentUserId()).then(r => (r.Items.find(v => v.CollectionType === 'movies') || {}).Id || null)")
+        if g or mv:
+            go(f"#/list?{'genreId=' + g if g else 'parentId=' + mv}&serverId={sid}", "!!document.querySelector('.pz-grid[data-pz-grid-ready]')")
             acts = js("[...document.querySelectorAll('.pz-tab.pz-tab-action')].map(t => t.textContent)")
             check("a list: Play all and Shuffle are action buttons", acts == ["Play all", "Shuffle"], json.dumps(acts))
             shot("04-list")

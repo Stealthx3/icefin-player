@@ -115,7 +115,7 @@ def main():
         check("down moves a row", foc() == "tile/5", foc())
         act("down")
         act("down")
-        check("down from the bottom row reaches the bar", foc().startswith("pz-round/"), foc())
+        check("down from the bottom row reaches the bar", foc().startswith(("pz-round/", "pz-srv/")), foc())  # the server button is on it (9.44)
         act("up")
         check("up from the bar returns to the channels", foc().startswith("tile/"), foc())
         r = json.loads(js("JSON.stringify((() => { const c = document.querySelectorAll('.pz-tile')[2].getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2]; })())"))
@@ -247,7 +247,8 @@ def main():
 
         # ---- pages ----
         go("#/home")
-        page.wait_for(READY, timeout=20)
+        page.wait_for(READY.replace(".pz-tile.icefin-focused", ".pz-round.icefin-focused"), timeout=20)
+        check("home again: the focus is back on the Search button that opened it", foc() == "pz-round/Search", foc())
         js("document.getElementById('icefin-theme-root').plazaFill(Array.from({length: 30}, (_, i) => ({id: 'x' + i, kind: 'folder', label: 'Channel ' + i, hash: '#/search'}))); true")
         time.sleep(0.3)
         js("window.icefinTheme.ctx.focus(document.querySelectorAll('.pz-tile')[0]); true")

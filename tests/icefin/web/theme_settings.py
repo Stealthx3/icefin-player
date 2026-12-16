@@ -25,8 +25,10 @@ from cdp import Page  # noqa: E402
 entry = lambda k: f"#icefin-theme-root [data-entry={k}]"
 # The full Client settings / Classic View / Server Settings flow runs on the first theme: one on the engine's hub
 # (Media Center's own hub and its flow are media_center_settings.py's).
-THEMES = ["harbor", "plaza", "orbit", "mosaic", "lumen", "almanac", "arcade", "tide", "media-center"]  # Spark, Plum, Marquee: themes-later/
+THEMES = ["almanac", "tide", "plaza", "media-center", "harbor", "orbit", "mosaic", "lumen", "arcade"]  # Spark, Plum, Marquee: themes-later/
 ROOT = "document.querySelector('#icefin-theme-root')"
+# Themes whose hub is a list in their own columns (9.52-9.56), with the preferences and more, and no data-entry ids
+COLUMNS = ("harbor", "orbit", "mosaic", "lumen", "arcade")
 
 
 def main():
@@ -87,6 +89,23 @@ def main():
                 time.sleep(1)
             return False
 
+        def open_columns(tid):
+            js("location.hash = '#/home'; true")
+            time.sleep(1)
+            js("location.hash = '#/mypreferencesmenu'; true")
+            page.wait_for(f"/sign out/i.test(({ROOT} || {{}}).innerText || '') && !!document.querySelector('#icefin-theme-root .icefin-focused')", timeout=20)
+            time.sleep(0.5)
+            seen = []  # the list draws only what is near the focus: step down it to its end
+            for _ in range(40):
+                f = js("(() => { const f = window.icefinTheme.ctx.focused(); return f ? (f.getAttribute('aria-label') || f.textContent).trim().split(',')[0] : ''; })()")
+                if f in seen:
+                    break
+                seen.append(f)
+                js("window.icefinTheme.handleAction('down')")
+                time.sleep(0.15)
+            want = ["Display", "Playback", "Subtitles", "Controls", "Client settings", "Classic view"] + (["Dashboard"] if admin else [])
+            check(f"{tid}: its own settings list has the preferences, Client settings, Classic view{', Dashboard' if admin else ''}", all(w in seen for w in want), json.dumps(seen))
+
         def open_hub():
             js("location.hash = '#/home'; true")
             time.sleep(1)
@@ -98,6 +117,12 @@ def main():
         for tid in a.themes.split(","):
             if not switch(tid):
                 check(f"{tid}: theme switched", False)
+                continue
+            if tid in COLUMNS:
+                try:
+                    open_columns(tid)
+                except Exception as e:  # noqa: BLE001
+                    check(f"{tid}: Settings opens the theme's settings list", False, str(e))
                 continue
             try:
                 open_hub()

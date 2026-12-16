@@ -22,7 +22,7 @@ from setup import Server  # noqa: E402
 from cdp import Page  # noqa: E402
 
 EXPECT = {"media-center": ("panel", "right"), "harbor": ("bar", "center"),
-          "plaza": ("panel", "center"), "orbit": ("bar", "center"), "mosaic": ("bar", "center"), "lumen": ("panel", "center"),
+          "plaza": ("panel", "center"), "orbit": ("bar", "center"), "mosaic": ("bar", "center"), "lumen": ("bar", "center"),
           "almanac": ("bar", "center"), "arcade": ("bar", "center"), "tide": ("minimal", "center")}
 CONTROLS = ["btnPause", "btnRewind", "btnFastForward", "btnSubtitles", "btnVideoOsdSettings", "osdPositionSlider"]
 

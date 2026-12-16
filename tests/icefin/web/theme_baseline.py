@@ -127,14 +127,12 @@ def main():
         style_diffs = [f"{sel} {p}: {st_off[sel][p]} -> {st_on[sel][p]}" for sel in SEL if st_off.get(sel) and st_on.get(sel)
                        for p in PROPS if p != "backgroundImage" and st_off[sel][p] != st_on[sel][p] and not (p == "backgroundColor" and covered(sel))]
         check("home: computed styles of the main controls match", not style_diffs, "; ".join(style_diffs)[:600], soft=not newer)
-        on = {k: grab(f"{k}-baseline", r) for k, r in pages.items()}
-        for k in pages:
-            diff = ImageChops.difference(off[k], on[k]).convert("L").point(lambda v: 255 if v > 3 else 0)
-            n = sum(1 for v in diff.getdata() if v)
-            pct = 100.0 * n / (diff.width * diff.height)
-            if n:
-                diff.save(os.path.join(a.out, f"{k}-diff.png"))
-            check(f"{k}: Baseline matches stock", n == 0, f"{n} px differ ({pct:.2f}%)", soft=not newer)
+        # Baseline draws stock's TV layout itself since its pass (9.51), so it no longer matches jellyfin-web's desktop
+        # layout pixel for pixel: check that each page is Baseline's own screen and shows something.
+        for k, r in pages.items():
+            grab(f"{k}-baseline", r)
+            own = js("(() => { const r = document.querySelector('#icefin-theme-root'); return !!r && !r.hidden && !!(window.icefinTheme.active() || {}).route && !!r.querySelector('[class*=\"bl-\"]') && r.innerText.trim().length > 20; })()")
+            check(f"{k}: Baseline's own screen", own is True)
         call("setActiveTheme", "", "")
     except Exception as e:  # noqa: BLE001
         check("run", False, f"{type(e).__name__}: {e}")

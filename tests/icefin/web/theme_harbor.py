@@ -157,6 +157,8 @@ def main():
             js("location.hash = '#/home'; true")
             page.wait_for("!!document.querySelector('.icefin-content[data-hb-ready]') && !!document.querySelector('.hb-rail-item')", timeout=20)
             time.sleep(1)
+            if not foc().startswith("rail/"):  # the home kept the focus on its shelves (9.52): Back goes to the menu
+                act("back")
             for _ in range(len(rail)):
                 act("up")
             for _ in range(i):
