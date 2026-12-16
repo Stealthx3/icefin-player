@@ -25,7 +25,7 @@ pads, displays and CPU); it lives outside tests/icefin so its own long run doesn
   lab-matrix.py [--groups app,theme] [--only NAME,...] [--list] [--out DIR]
 Writes DIR/summary.json and DIR/summary.md after every test, and each test's output to DIR/<name>.log.
 """
-import argparse, glob, json, os, subprocess, sys, time
+import argparse, glob, json, os, signal, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
@@ -124,6 +124,31 @@ def others_running(me):
     return None
 
 
+def stop_left(app):
+    """Stop the apps a test left running (it timed out, or failed while starting): they hold their debugging port, and
+    the next run of that test would talk to them instead of its own app. Only this run's: started by its own link."""
+    def left():
+        pids = []
+        for d in glob.glob("/proc/[0-9]*/cmdline"):
+            try:
+                if open(d, "rb").read().split(b"\0")[0] == app.encode():
+                    pids.append(int(d.split("/")[2]))
+            except OSError:
+                pass
+        return pids
+    found = left()
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for p in left():
+            try:
+                os.kill(p, sig)
+            except OSError:
+                pass
+        end = time.time() + 8
+        while left() and time.time() < end:
+            time.sleep(0.5)
+    return len(found)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=f"{HOME}/src-matrix")
@@ -194,6 +219,8 @@ def main():
                 rc = subprocess.run(cmd, cwd=a.src, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=e["timeout"]).returncode
             except subprocess.TimeoutExpired:
                 rc = "timeout"
+        if n := stop_left(a.app):
+            print(f"lab-matrix: {e['name']} left {n} app(s) running; stopped", flush=True)
         text = open(f"{a.out}/{e['name']}.log", errors="replace").read()
         fails = [l.strip()[:160] for l in text.splitlines() if " FAIL " in f" {l} " or l.strip().startswith("FAIL") or ": FAIL" in l][:8]
         if rc not in (0,) and not fails:
