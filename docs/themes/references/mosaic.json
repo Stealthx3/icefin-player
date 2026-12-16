@@ -19,6 +19,9 @@
   "states": [
     {
       "name": "home",
+      "actions": [
+        {"eval": "document.getElementById('icefin-theme-root').mosaicBuild([{title: 'home', tiles: ['large', 'wide'].concat(Array(9).fill('small')).map((size, i) => ({size, label: 'tile ' + i, go: () => {}}))}])"}
+      ],
       "settleMs": 1500,
       "boxes": {
         "grid": {

@@ -91,20 +91,13 @@ def main():
         check("Plaza 0.9.0 is up", js("(window.icefinTheme.active() || {}).id") == "plaza")
 
         # ---- the frame ----
-        go(f"#/mypreferencesplayback?userId={uid}", 4)
-        band = js("getComputedStyle(document.querySelector('#icefin-stock-chrome .pz-sc'), '::before').content")
+        # a page Plaza frames: a book's details (the preference pages are drawn as Client Settings is since 9.62, D39,
+        # so their switch rows, caption and Save pill are gone; plaza_everywhere.py checks them)
+        go(f"#/details?id={one({'IncludeItemTypes': 'Book'})}&serverId={sid}", 4)
+        band = js("(() => { const e = document.querySelector('#icefin-stock-chrome .pz-sc'); return e ? getComputedStyle(e, '::before').content : null; })()")
         check("1 · framed pages: a band behind the frame", band not in (None, "none", "normal"), str(band))
-        check("25 · preference pages: no Play on or Watch together", js("(() => { const x = document.querySelector('#icefin-stock-chrome .pz-sc-extra'); return !x || getComputedStyle(x).display === 'none'; })()") is True)
-        go(f"#/mypreferencesdisplay?userId={uid}", 4)
-        fd = js("(() => { const l = document.querySelector('.page:not(.hide) .MuiFormControlLabel-root'); return l ? getComputedStyle(l).flexDirection : null; })()")
-        check("12 · Display: tick boxes are switch rows (name left, switch right)", fd == "row-reverse", str(fd))
-        # a Material UI drop-down: the bar names the setting, not its value
-        js("(() => { const s = document.querySelector('.page:not(.hide) #mui-component-select-layout'); if (s) s.focus(); return !!s; })()")
-        time.sleep(0.4)
-        capd = js("(() => { const f = [...document.querySelectorAll('#icefin-stock-chrome .pz-mfocus')].find(x => x.getClientRects().length); return f ? f.textContent : null; })()")
-        check("Display: the bar's caption names the focused setting", bool(capd) and capd not in ("Auto", "Dark") and len(capd) > 4, str(capd))
-        sv = js("(() => { const b = document.querySelector('.page:not(.hide) .button-submit, .page:not(.hide) button[type=submit]'); return b ? getComputedStyle(b).borderRadius : null; })()")
-        check("13 · Save is a pill", bool(sv) and (sv.endswith("px") and float(sv[:-2]) > 100), str(sv))
+        go(f"#/mypreferencesplayback?userId={uid}", 4)
+        check("25 · preference pages: no Play on or Watch together", js("![...document.querySelectorAll('.pz-sc-extra-btn')].some(b => b.getClientRects().length)") is True)
         movie = one({"IncludeItemTypes": "Movie"})
         go(f"#/details?id={movie}&serverId={sid}", 4)
         mask = js("(() => { const s = document.querySelector('#icefin-theme-root .icefin-d-scroll'); return s ? (getComputedStyle(s).maskImage || getComputedStyle(s).webkitMaskImage) : null; })()")

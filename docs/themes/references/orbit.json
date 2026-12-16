@@ -53,6 +53,12 @@
           "h": 282,
           "tol": 20,
           "covered": true
+        },
+        "account": {
+          "sel": ".ob-acct-who .ob-av",
+          "right": 1660,
+          "cy": 120,
+          "tol": 24
         }
       },
       "text": {
@@ -65,12 +71,6 @@
           "sel": ".ob-count",
           "x": 143,
           "cy": 883
-        },
-        "account": {
-          "sel": ".ob-acct-who .ob-av",
-          "right": 1660,
-          "cy": 120,
-          "tol": 24
         }
       }
     },

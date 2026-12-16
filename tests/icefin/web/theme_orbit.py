@@ -67,8 +67,8 @@ def main():
         themes = lambda: {t["id"]: t for t in js("new Promise(r => window.api.theme.themes(r))")}
         setv = lambda key, val: js("new Promise(r => window.api.settings.setValue('theme', %s, %s, () => r(true)))" % (json.dumps(key), json.dumps(val)))
         root = lambda name: js(f"document.getElementById('icefin-theme-root').getAttribute({json.dumps(name)})")
-        foc = lambda: js("(() => { const f = document.querySelector('.icefin-focused'); if (!f) return ''; "
-                         "if (f.classList.contains('ob-guide-item')) return 'guide/' + f.textContent; "
+        foc = lambda: js("(() => { const f = document.querySelector('#icefin-theme-overlay .icefin-focused') || document.querySelector('.icefin-focused'); if (!f) return ''; "
+                         "if (f.closest('.ob-acct')) return 'account'; if (f.closest('.ob-guide')) return 'guide/' + f.textContent; "
                          "const row = f.closest('.ob-channel'); if (!row) return 'other'; "
                          "return 'tile/' + row.getAttribute('data-ob-channel') + '/' + [...row.querySelectorAll('.ob-tile')].indexOf(f); })()")
 
@@ -108,7 +108,9 @@ def main():
         act("up")
         check("up returns and the channel kept its tile", foc() == "tile/0/5", foc())
         act("up")
-        check("up at the first channel stays", foc() == "tile/0/5", foc())
+        check("up at the first channel reaches the account (QA Orbit 1)", foc() == "account", foc())
+        act("down")
+        check("down from the account returns to the channel's tile", foc() == "tile/0/5", foc())
 
         # The wheel on the view (QA Orbit 1): down a notch is the next channel, with Shift one tile along the ring.
         wheel = lambda **o: js("document.querySelector('.ob-view').dispatchEvent(new WheelEvent('wheel', Object.assign({bubbles: true, cancelable: true}, %s))); true" % json.dumps(o))
@@ -127,6 +129,7 @@ def main():
         # The guide over the themed home.
         act("icefin_overlay")
         page.wait_for("!!document.querySelector('#icefin-theme-overlay .ob-guide')", timeout=5)
+        time.sleep(0.6)
         check("the guide opens over the home screen, focus inside it", foc() == "guide/Home", foc())
         act("down")
         check("the guide is navigable", foc() == "guide/Search", foc())
@@ -139,13 +142,17 @@ def main():
         act("enter")
         page.wait_for("location.hash.startsWith('#/search')", timeout=10)
         time.sleep(2)
-        check("Enter on a tile opens its page, styled by Orbit's tokens", js("window.icefinTheme.active().route") is None
-              and js("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-focus').trim().toLowerCase()") == "#fbfef9")
+        check("Enter on a tile opens its page, styled by Orbit's tokens", js("window.icefinTheme.active().route") == "#/search"
+              and js("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-focus').trim().toLowerCase()") == "#9dd515")
+        js("location.hash = '#/home?icefin=stock'; true")
+        page.wait_for("!!document.querySelector('.sectionTitle') && window.icefinTheme.active().route === null", timeout=20)
+        time.sleep(1)
         act("icefin_overlay")
-        page.wait_for("!!document.querySelector('#icefin-theme-overlay .ob-guide')", timeout=5)
+        page.wait_for("!!document.querySelector('#icefin-theme-overlay .ob-guide .or-li')", timeout=5)
         check("the guide opens over a stock page too", True)
-        js("document.querySelector('.ob-guide-item').click(); true")
+        js("document.querySelector('.ob-guide .or-li').click(); true")
         page.wait_for("!!document.querySelector('#icefin-theme-root[data-ob]')", timeout=15)
+        time.sleep(0.6)  # the guide's 200 ms way out
         check("Home in the guide returns to Orbit's home", not js("!!document.getElementById('icefin-theme-overlay')"))
 
         js("new Promise(r => window.api.theme.setActiveTheme('', '', r))")

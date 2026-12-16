@@ -23,6 +23,12 @@ from cdp import Page  # noqa: E402
 PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
 
 
+def srv_watch(page, item, ticks):
+    """The test user's position in a film (0: unwatched again)."""
+    page.eval("(() => { const c = window.ApiClient; return c.ajax({type: 'POST', url: c.getUrl('UserItems/%s/UserData', {userId: c.getCurrentUserId()}), "
+              "data: JSON.stringify({PlaybackPositionTicks: %d, Played: false}), contentType: 'application/json'}).then(() => true); })()" % (item, ticks))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
@@ -71,6 +77,10 @@ def main():
 
         p = themes().get("mosaic", {})
         check("Mosaic offered as a built-in theme, usable", p.get("ok") is True and p.get("source") == "bundled", json.dumps(p)[:160])
+        # something in progress, so the home opens on the large Continue tile (9.55)
+        film = js("window.ApiClient.getItems(window.ApiClient.getCurrentUserId(), {IncludeItemTypes: 'Movie', Recursive: true, Limit: 1}).then(r => r.Items[0])")
+        watch = lambda ticks: srv_watch(page, film["Id"], ticks)
+        watch(int(film["RunTimeTicks"] * 0.4))
         js("new Promise(r => window.api.theme.setActiveTheme('mosaic', '', r))")
         page.wait_for("(() => { const r = document.querySelector('#icefin-theme-root[data-pv]'); return !!r && +r.getAttribute('data-pv-ready') > 0; })()", timeout=40)
         time.sleep(1.5)
@@ -100,9 +110,9 @@ def main():
            "{size: 'large', label: 'L' + s, go: () => { location.hash = '#/search'; }}, {size: 'small', label: 'a' + s, go: () => {}}, "
            "{size: 'small', label: 'b' + s, go: () => {}}, {size: 'wide', label: 'W' + s, go: () => {}}]}))); true")
         time.sleep(0.6)
-        check("a known section shows", root("data-pv-section") == "sec0" and foc() == "large/L0", foc())
+        check("a known section shows", root("data-pv-section") == "sec0" and foc() == "large/l0", foc())
         act("right")
-        check("right from the large tile reaches the next column", foc() in ("small/a0", "small/b0", "wide/W0"), foc())
+        check("right from the large tile reaches the next column", foc() in ("small/a0", "small/b0", "wide/w0"), foc())
         before = js("document.querySelector('.icefin-pivot-headers').style.transform")
         for _ in range(4):
             act("right")
@@ -118,9 +128,10 @@ def main():
         act("enter")
         page.wait_for("location.hash.startsWith('#/search')", timeout=10)
         time.sleep(2)
-        check("Enter on a tile opens its page, styled by Mosaic's tokens", js("window.icefinTheme.active().route") is None
+        check("Enter on a tile opens its page, styled by Mosaic's tokens", js("window.icefinTheme.active().route") == "#/search"
               and js("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-accent').trim().toLowerCase()") == "#009a00")
 
+        watch(0)
         js("new Promise(r => window.api.theme.setActiveTheme('', '', r))")
         time.sleep(1.5)
         check("turning the theme off restores the stock UI", js("new Promise(r => window.api.theme.activeTheme(r))") == "" and js("document.documentElement.hasAttribute('data-icefin-theme')") is False)
