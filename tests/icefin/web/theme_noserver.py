@@ -6,7 +6,10 @@ screen where nothing takes focus. Per theme, the page is loaded with its library
 then refused at once. It reports the time until something has focus and what the arrows reach, and checks:
   - every theme: Back, while the home still loads, asks whether to exit, with one of its answers focused (a remote's press,
     by the steps of native/inputPlugin.js: the theme first, then jellyfin-web);
-  - the themes in FOCUSED: something takes focus within --within seconds, and stays.
+  - something takes focus within --within seconds, and stays;
+  - the engine's card (serverWait.js, 1.0.2) is up, the remote gets to "Choose a server" on it, and OK opens the chooser;
+  - the libraries answered again after --away seconds: the home fills in by itself with what it shows with a server that
+    is there (the library names on it), the card goes, and something has the focus.
 Tide, whose home has the server button itself, is checked further: the button has the focus, OK opens Choose a server; when
 the libraries come late the focus goes to the first item, and stays where it is if something was pressed meanwhile.
 Usage: python3 theme_noserver.py --app ~/build/src/icefin-player --server jf12 --out ~/rnoserver [--themes tide] [--within 8]
@@ -18,7 +21,6 @@ sys.path.insert(0, HERE)
 from labhost import LabHost  # noqa: E402
 
 THEMES = ["harbor", "media-center", "plaza", "orbit", "mosaic", "lumen", "almanac", "arcade", "tide", "baseline"]
-FOCUSED = ["tide"]  # must have a focus at once; the others wait for the engine's fallback (docs/PLAN.md, 1.0.2) and are reported
 VIEWS = ["*UserViews*", "*/Users/*/Views*"]
 # The exit question, in the theme's overlay or its own panel, and the answer with the focus.
 ASKED = r"""(() => { const vis = (e) => e && e.getClientRects().length; const ov = document.getElementById('icefin-theme-overlay');
@@ -27,7 +29,8 @@ ASKED = r"""(() => { const vis = (e) => e && e.getClientRects().length; const ov
   return {text: ((box || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 160), focus: f ? (f.textContent || '').trim().slice(0, 30) : ''}; })()"""
 PRESS = """(() => { let a = %s; const m = {enter: 'select'}; if (window.icefinTheme && window.icefinTheme.handleAction(a)) return 'the theme';
   window.icefinInputManager.handleCommand(m[a] || a, {}); return 'jellyfin-web'; })()"""
-FOCUS = r"""(() => { const f = window.icefinTheme && window.icefinTheme.ctx && window.icefinTheme.ctx.focused();
+FOCUS = r"""(() => { const ov = document.querySelector('#icefin-theme-overlay .icefin-focused');
+  const f = ov && ov.getClientRects().length ? ov : window.icefinTheme && window.icefinTheme.ctx && window.icefinTheme.ctx.focused();
   return f && f.getClientRects().length ? f.className.split(' ')[0] + '|' + (f.getAttribute('aria-label') || f.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40) : ''; })()"""
 
 
@@ -38,6 +41,7 @@ def main():
     ap.add_argument("--port", type=int, default=9378)
     ap.add_argument("--themes", default=",".join(THEMES))
     ap.add_argument("--within", type=float, default=8)
+    ap.add_argument("--away", type=float, default=60, help="seconds the server stays away in the recovery check")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -77,10 +81,29 @@ def main():
     def focus_after(t0, limit):
         while time.time() - t0 < limit:
             f = js(FOCUS)
+            if not f and js(CARD) not in ("", "no focus"):
+                f = "card|" + js(CARD)
             if f:
                 return round(time.time() - t0, 1), f
             time.sleep(0.25)
         return None, ""
+
+    CARD = "(() => { const c = document.getElementById('icefin-server-wait'); const f = c && c.querySelector('.icefin-focused'); return c ? (f ? f.textContent : 'no focus') : ''; })()"
+    names = js("window.ApiClient.getUserViews({}, window.ApiClient.getCurrentUserId()).then(r => r.Items.map(v => v.Name))")
+    LIBS = ("(() => { const r = document.getElementById('icefin-theme-root'); if (!r) return []; const t = [...r.querySelectorAll('*')].flatMap(e => [e.getAttribute('aria-label') || '', "
+            "e.children.length ? '' : e.textContent]).map(x => x.trim().toLowerCase()); return %s.filter(n => t.some(x => x === n.toLowerCase() || x.startsWith(n.toLowerCase() + ',') || x === 'all ' + n.toLowerCase())); })()" % json.dumps(names))
+
+    def settled(limit):
+        """The library names on the home once they stop changing."""
+        t0, last, same = time.time(), None, 0
+        while time.time() - t0 < limit:
+            now = js(LIBS)
+            same = same + 1 if now == last and now else 0
+            if same >= 4:
+                break
+            last = now
+            time.sleep(0.7)
+        return last or []
 
     try:
         for tid in [t for t in a.themes.split(",") if t]:
@@ -98,7 +121,7 @@ def main():
                 t0 = load(how)
                 at, first = focus_after(t0, a.within)
                 h.capture_page(os.path.join(a.out, f"{tid}-{how}.png"))
-                must = check if tid in FOCUSED else (lambda label, ok, detail="": print(f"theme_noserver: {'ok  ' if ok else 'info not yet:'} {label} {detail}", flush=True))
+                must = check
                 must(f"{tid}: libraries {how}: something takes focus within {a.within:g} s", at is not None, f"{at} s {first}")
                 seen = [first] if first else []
                 for d in ("down", "up", "left", "right", "right", "right", "up", "up", "left", "left", "left", "down", "down"):
@@ -108,7 +131,40 @@ def main():
                     if f and f not in seen:
                         seen.append(f)
                 print(f"theme_noserver: info {tid}: {how}: reached {json.dumps(seen)}", flush=True)
-                must(f"{tid}: libraries {how}: the arrows keep a focus on screen", bool(js(FOCUS)), js(FOCUS))
+                must(f"{tid}: libraries {how}: the arrows keep a focus on screen", bool(js(FOCUS) or js(CARD) not in ("", "no focus")), js(FOCUS) + " card: " + js(CARD))
+                # the chooser by remote: to the card if the focus is in the theme, then to its second button
+                if js("(() => { const o = document.getElementById('icefin-theme-overlay'); return !!o && o.childElementCount > 0 && o.getClientRects().length > 0; })()"):
+                    act("back")  # the arrows opened something of the theme's (Lumen's sidebar): close it, as a person would
+                    time.sleep(1.5)
+                for d in ("down", "down", "down", "down", "right", "right", "up", "up", "left", "left"):
+                    if js(CARD) not in ("", "no focus"):
+                        break
+                    act(d)
+                    time.sleep(0.25)
+                act("right")
+                time.sleep(0.2)
+                on = js(CARD)
+                h.capture_page(os.path.join(a.out, f"{tid}-{how}-card.png"))
+                act("enter")
+                time.sleep(2.5)
+                check(f"{tid}: libraries {how}: the remote gets to Choose a server, and OK opens it", on == "Choose a server" and js("location.hash").startswith("#/selectserver"), f"{on!r} {js('location.hash')}")
+            full = (load(None), settled(25))[1]
+            for how in ("held", "refused"):
+                load(how)
+                time.sleep(a.away)
+                before = js(LIBS)
+                if how == "held":
+                    page.send("Fetch.disable")
+                else:
+                    page.send("Network.setBlockedURLs", urls=[])
+                t0 = time.time()
+                while time.time() - t0 < 25 and js(LIBS) != full:
+                    time.sleep(0.5)
+                took = round(time.time() - t0, 1)
+                time.sleep(2)
+                check(f"{tid}: back after {a.away:g} s {how}: the home fills in by itself", bool(full) and js(LIBS) == full, f"{took} s; {len(before)} -> {len(js(LIBS))} of {len(full)} libraries")
+                check(f"{tid}: back after {a.away:g} s {how}: the card is gone and something has the focus", js(CARD) == "" and bool(js(FOCUS)), f"card {js(CARD)!r}, focus {js(FOCUS)}")
+                h.capture_page(os.path.join(a.out, f"{tid}-{how}-back.png"))
             if tid != "tide":
                 continue
             # ---- Tide: its server button ----

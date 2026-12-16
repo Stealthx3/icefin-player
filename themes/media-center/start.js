@@ -38,8 +38,9 @@
             const resume = await client.getResumableItems(uid, { Limit: 10, MediaTypes: 'Video', Fields: 'PrimaryImageAspectRatio' });
             if (resume.Items && resume.Items.length) cats.push({ title: 'Continue', items: resume.Items, wide: true });
         } catch (e) { console.warn('Media Center: resume', e); }
-        const views = await client.getUserViews({}, uid);
-        for (const v of views.Items || []) {
+        // the engine's call (1.0.2): it retries, and its card shows while the server doesn't answer; this one gave up at
+        // the first error and left the screen empty for good
+        for (const v of await ui.userViews()) {
             try {
                 const latest = await client.getLatestItems({ userId: uid, parentId: v.Id, Limit: 12, Fields: 'PrimaryImageAspectRatio' });
                 // A library with nothing new (the server leaves watched items out of Latest) keeps its row with its

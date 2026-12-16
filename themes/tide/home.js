@@ -86,8 +86,9 @@
     }
 
     // ---- the cross bar ----
-    let timer = 0;
+    let timer = 0, missing = false;  // missing: the libraries couldn't be loaded, so the bar kept in memory isn't the home's
     D.columnScreen('#/home', {
+        get fresh() { return missing; },  // then drawn anew, not from memory (1.0.2)
         name: 'home',
         key: () => '#/home',
         root() {
@@ -98,6 +99,7 @@
             // the libraries arrive after mount (ui.userViews waits for the session)
             R.loadViews = async () => {
                 const views = await ui.userViews();
+                missing = !views.length;
                 const prefs = D.homePrefs();
                 for (const v of D.orderedViews(views, prefs)) {
                     if ((prefs.hidden || []).includes(v.Id)) continue;
@@ -137,7 +139,7 @@
                     C.S.barIndex = Math.min(r.at || 1, r.bar.length - 1);  // the first library, as the home opens on its media
                     await C.redraw('first');
                     // came late, and nothing was pressed or moved since the server button took the focus: to the first item
-                    if (S.alive && S.at === 'aside' && !S.touched) C.toColumn(true);
+                    if (S.alive && S.at === 'aside' && !S.touched && !(ui.serverWait && ui.serverWait.touched())) C.toColumn(true);
                 } finally {
                     clearTimeout(late);
                     if (S.alive) {
