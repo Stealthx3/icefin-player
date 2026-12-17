@@ -127,7 +127,9 @@
         // from the saved choice, Apply, Cancel). A load keeps picks made since then: Apply reads the list again after the
         // theme is on (and the app may say its packages changed), and a choice made in that moment used to be put back.
         // Only the latest load and preview finish.
-        let edits = 0, synced = 0, loads = 0, previews = 0;
+        // trustPick (11.17): the trust tick box as the user set it for the chosen theme, null when untouched; it holds like
+        // the other picks (the box used to be put back to the saved value by the preview it set off, so it never stayed).
+        let edits = 0, synced = 0, loads = 0, previews = 0, trustPick = null;
         async function refreshPreview(want) {
             const mine = ++previews;
             const t = chosen();
@@ -169,7 +171,7 @@
                 const warning = await call(api.theme.trustWarning);
                 if (mine !== previews) return;
                 trustText.textContent = 'Allow this theme\'s scripts. ' + warning;
-                trustBox.checked = !!t.trusted;
+                trustBox.checked = trustPick !== null ? trustPick : !!t.trusted;
             }
             remove.style.display = t && t.source === 'user' ? '' : 'none';
             const changed = themeSel.value !== active.theme || (!!t && presetSel.value !== `${active.preset || ''}|${active.scheme || ''}`)
@@ -212,14 +214,15 @@
                 return refreshPreview(kept.preset);
             }
             synced = edits;
+            trustPick = null;
             themeSel.value = selectId != null && themes.some((t) => t.id === selectId) ? selectId : active.theme;
             await refreshPreview(themeSel.value === active.theme ? `${active.preset}|${active.scheme}` : `|${active.scheme}`);
         }
 
         // Another theme: its Default, in Dark when that's what's on now (Dark is a preference across themes).
-        themeSel.addEventListener('change', () => { edits++; status.textContent = ''; refreshPreview(themeSel.value === active.theme ? `${active.preset}|${active.scheme}` : `|${active.scheme}`); });
+        themeSel.addEventListener('change', () => { edits++; trustPick = null; status.textContent = ''; refreshPreview(themeSel.value === active.theme ? `${active.preset}|${active.scheme}` : `|${active.scheme}`); });
         presetSel.addEventListener('change', () => { edits++; refreshPreview(); });
-        trustBox.addEventListener('change', () => refreshPreview());
+        trustBox.addEventListener('change', () => { edits++; trustPick = trustBox.checked; refreshPreview(); });
         cancel.addEventListener('click', () => { status.textContent = ''; synced = edits; load(); });
         apply.addEventListener('click', async () => {
             synced = edits;
