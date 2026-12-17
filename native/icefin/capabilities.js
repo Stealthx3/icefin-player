@@ -1260,7 +1260,7 @@
         if (first) stockFocus(first);
     }
     const stockChrome = {
-        // spec: {mount(el, info, ctx), update?(info, ctx)}; info: {route, hash, title, back(), home()}
+        // spec: {mount(el, info, ctx), update?(info, ctx), unmount?()}; info: {route, hash, title, back(), home()}
         set(spec) { stockSpec = spec || null; },
         element: () => stockEl
     };
@@ -1362,6 +1362,8 @@
         attr('data-icefin-rail', false);
         keyboard.disable();
         timePalette.stop();
+        // the theme is leaving: it takes what it put on jellyfin-web's own pages with it (they are kept and shown again, 11.15)
+        if (stockSpec && stockSpec.unmount) { try { stockSpec.unmount(); } catch (e) { console.error('icefinTheme: stock chrome', e); } }
         stockSpec = null;
         stockTimers.forEach(clearTimeout);
         if (stockEl) stockEl.remove();

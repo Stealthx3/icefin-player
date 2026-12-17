@@ -81,6 +81,7 @@
         let watch = null;
         const more = () => /[?&]icefinmore=1\b/.test(location.hash);
         const open = () => [...document.querySelectorAll('.dialogContainer .dialog')].some((d) => d.getClientRects().length);
+        M.leaveHooks.push(() => { clearInterval(watch); watch = null; document.documentElement.removeAttribute('data-mc-more'); });
         M.stockHooks.push(() => {
             document.documentElement.toggleAttribute('data-mc-more', more());
             if (!more() || watch) return;

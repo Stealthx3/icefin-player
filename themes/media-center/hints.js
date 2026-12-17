@@ -156,5 +156,6 @@
         cap.hidden = !text;
         if (text) capFill(text);
     };
+    M.leaveHooks.push(() => { if (bar) bar.remove(); if (cap) cap.remove(); bar = cap = null; });
     draw();
 })();

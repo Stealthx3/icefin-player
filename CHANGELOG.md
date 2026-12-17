@@ -16,6 +16,7 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 - Tide's home came back without its libraries after the server had been away.
 - Preference pages: a tick box shows that it is selected. On Playback and Display it didn't when it was ticked (on Display, not at all); Baseline had this with ticked boxes, Media Center didn't have it.
 - Display preferences: the remote no longer stops on an invisible field beside the custom CSS box.
+- Switching from Media Center to another theme without a restart left its Save and Cancel buttons and ‹ › marks on the preference pages, and some drop-downs too narrow to show their value. 1.0.0 and 1.0.1 have this too; there, restart the app after the switch.
 
 ## [1.0.1] - 2026-12-16
 
