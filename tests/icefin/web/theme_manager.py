@@ -254,6 +254,20 @@ def main():
         time.sleep(0.6)
         check("its scripts wait for trust: the trust row shows, unticked", js(f"{q('.icefin-tm-trust')}.style.display") == "block"
               and js(f"{q('.icefin-tm-trust-box')}.checked") is False)
+        # 11.17: ticking it stays ticked, with Apply ready, also when the manager reads its list again in that moment.
+        click(".icefin-tm-trust-box")
+        time.sleep(0.8)
+        check("ticking the trust box keeps it ticked, Apply ready", js(f"{q('.icefin-tm-trust-box')}.checked") is True
+              and js(f"{q('.icefin-tm-apply')}.disabled") is False)
+        click(".icefin-tm-trust-box")
+        time.sleep(0.8)
+        js(f"(() => {{ {q('.icefin-tm-trust-box')}.click(); document.getElementById('icefin-theme-manager').icefinReload(); return true; }})()")
+        time.sleep(1.5)
+        check("a tick made while the list is read again stays", js(f"{q('.icefin-tm-trust-box')}.checked") is True
+              and js(f"{q('.icefin-tm-theme')}.value") == "lab-scripted" and js(f"{q('.icefin-tm-apply')}.disabled") is False)
+        click(".icefin-tm-trust-box")
+        time.sleep(0.8)
+        check("unticking it again leaves nothing to apply but the theme", js(f"{q('.icefin-tm-trust-box')}.checked") is False)
         click(".icefin-tm-remove")
         page.wait_for(f"![...{q('.icefin-tm-theme')}.options].some(o => o.value === 'lab-scripted')", timeout=10)
         check("Remove takes it away", js("new Promise(r => window.api.theme.themes(r))").__len__() == len(usable) + 1)
