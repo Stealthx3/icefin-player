@@ -1,5 +1,5 @@
 # Icefin sources compiled into upstream's jmp_core library (added by an ICEFIN-HOOK in src/CMakeLists.txt).
-add_sources(audio/Eld.cpp audio/Eld.h audio/Passthrough.cpp audio/Passthrough.h
+add_sources(audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
             audio/AudioOutput.cpp audio/AudioOutput.h audio/AudioPolicy.cpp audio/AudioPolicy.h
             audio/Fallback.cpp audio/Fallback.h
             audio/DeviceReservation.cpp audio/DeviceReservation.h
@@ -19,6 +19,8 @@ add_sources(audio/Eld.cpp audio/Eld.h audio/Passthrough.cpp audio/Passthrough.h
             input/GamepadNames.cpp input/GamepadNames.h input/GamepadComponent.cpp input/GamepadComponent.h
             input/DuplicateGuard.cpp input/DuplicateGuard.h input/Lirc.cpp input/Lirc.h
             steam/SteamComponent.cpp steam/SteamComponent.h)
+# AudioCaps (2.0) is loaded at run time with dlopen (AudioCapsEld.cpp).
+cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_link_libraries jmp_core ${CMAKE_DL_LIBS})
 
 # Native backdrop (PLAN 8.4): Qt ShaderTools bakes built-in themes' GLSL backdrops at load. Optional: without it
 # only precompiled .qsb backdrops load, and themes fall back to their web-layer effects.

@@ -4,6 +4,7 @@
 #include "icefin/audio/AudioPolicy.h"
 #include "icefin/audio/Fallback.h"
 #include "icefin/audio/Eld.h"
+#include "icefin/audio/AudioCapsEld.h"
 #include "icefin/audio/Passthrough.h"
 #include "icefin/audio/AudioOutput.h"
 #include "icefin/settings/SettingsMerge.h"
@@ -51,6 +52,37 @@ private slots:
     QCOMPARE(full->maxRate, 192000);
     QCOMPARE(full->maxChannels, 8);
   }
+  // 2.0: an AudioCaps endpoint (its v1.0.0 snapshot shape, tests/fixtures/htpc.snapshot.json there) becomes the Eld a
+  // decision uses: bitstream formats with their channels, LPCM's, and the kernel's union of every descriptor's rates
+  // and channels (AudioCaps' own sink rates are LPCM's only). An unknown sink is no answer: Icefin's reader takes over.
+  void audioCapsEndpoint()
+  {
+    const auto known = [](const QJsonValue& v) { return QJsonObject{{"state", "known"}, {"value", v}}; };
+    const auto sad = [](const char* codec, int ch, const QJsonArray& rates) {
+      return QJsonObject{{"codec", codec}, {"max_channels", ch}, {"rates_hz", rates}};
+    };
+    QJsonObject sink{{"identity", QJsonObject{{"model_name", known("Lab AVR")}}},
+                     {"audio_descriptors", known(QJsonArray{sad("eac3", 8, {44100, 48000}), sad("ac3", 6, {32000, 44100, 48000}),
+                                                            sad("dts", 6, {44100, 48000, 88200, 96000}),
+                                                            sad("dts_hd", 8, {44100, 48000, 192000}), sad("true_hd", 8, {48000, 192000}),
+                                                            sad("lpcm", 2, {32000, 44100, 48000}), sad("aac", 2, {48000})})}};
+    auto e = Icefin::Audio::eldFromEndpoint(QJsonObject{{"id", "alsa:card1/pcm3p"}, {"sink", sink}});
+    QVERIFY(e && e->valid && e->present);
+    QCOMPARE(e->monitorName, QString("Lab AVR"));
+    QCOMPARE(e->lpcmChannels, 2);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::EAC3), 8);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::AC3), 6);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::DTS), 6);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::DTSHD), 8);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::TrueHD), 8);
+    QCOMPARE(e->codecs.size(), 5);  // AAC isn't passed through
+    QCOMPARE(e->maxRate, 192000);   // from the bitstream descriptors, though LPCM stops at 48 kHz
+    QCOMPARE(e->maxChannels, 8);
+    sink["audio_descriptors"] = QJsonObject{{"state", "unknown"}};
+    QVERIFY(!Icefin::Audio::eldFromEndpoint(QJsonObject{{"sink", sink}}));
+    QVERIFY(!Icefin::Audio::eldFromEndpoint(QJsonObject{{"id", "alsa:card1/pcm7p"}}));
+  }
+
   void standbyKeepsLastKnown()
   {
     auto standby = fixture("standby.txt");
