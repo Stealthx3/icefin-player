@@ -123,7 +123,13 @@
         const hasDark = (t) => !!t && (t.schemes || []).some((sc) => sc.id === 'dark');
         const parse = (v) => { const [p, sc] = String(v || '|').split('|'); return { preset: p || '', scheme: sc || '' }; };
         // want: the value to select ("<preset>|<scheme>"); undefined keeps the current one when the list has it.
+        // 11.13: the user's picks count (edits); synced is the count the drop-downs last matched what is saved (a load
+        // from the saved choice, Apply, Cancel). A load keeps picks made since then: Apply reads the list again after the
+        // theme is on (and the app may say its packages changed), and a choice made in that moment used to be put back.
+        // Only the latest load and preview finish.
+        let edits = 0, synced = 0, loads = 0, previews = 0;
         async function refreshPreview(want) {
+            const mine = ++previews;
             const t = chosen();
             const keep = want === undefined ? presetSel.value : want;
             presetSel.textContent = '';
@@ -153,12 +159,16 @@
             presetSel.value = values.includes(keep) ? keep : (values[0] || '');
             presetSel.disabled = !t;
             const pick = parse(presetSel.value);
-            drawPreview(preview, t ? await call(api.theme.previewTokens, t.id, pick.preset, pick.scheme) : null);
+            const tokens = t ? await call(api.theme.previewTokens, t.id, pick.preset, pick.scheme) : null;
+            if (mine !== previews) return;
+            drawPreview(preview, tokens);
             about.textContent = t ? `${t.name} ${t.version} · ${sourceLabel[t.source] || t.source}${t.description ? ' · ' + t.description : ''}` : '';
             const needsTrust = !!t && t.source === 'user' && t.hasScripts;
             trustRow.style.display = needsTrust ? 'block' : 'none';
             if (needsTrust) {
-                trustText.textContent = 'Allow this theme\'s scripts. ' + await call(api.theme.trustWarning);
+                const warning = await call(api.theme.trustWarning);
+                if (mine !== previews) return;
+                trustText.textContent = 'Allow this theme\'s scripts. ' + warning;
                 trustBox.checked = !!t.trusted;
             }
             remove.style.display = t && t.source === 'user' ? '' : 'none';
@@ -169,12 +179,18 @@
         }
 
         async function load(selectId) {
-            themes = (await call(api.theme.themes)).filter((t) => t.ok);
+            const mine = ++loads;
+            const list = (await call(api.theme.themes)).filter((t) => t.ok);
             const sel = await call(api.theme.selection);
+            const classic = await call(api.theme.classic);
+            if (mine !== loads) return;
+            // A pick made while the list was read again stays, with its colours (the drop-downs still hold it).
+            const kept = edits !== synced ? { theme: themeSel.value, preset: presetSel.value } : null;
+            themes = list;
             active = { theme: sel.theme || '', preset: sel.preset || '', scheme: sel.scheme || '' };
             // Classic View (9.24): the stock look for this session; the way back to the saved theme.
             classicRow.textContent = '';
-            if (await call(api.theme.classic)) {
+            if (classic) {
                 const saved = themes.find((t) => t.id === active.theme);
                 classicRow.append(el('p', { className: 'fieldDescription', textContent: 'Classic View is on for this session: the standard Jellyfin look.' }));
                 if (saved) {
@@ -190,16 +206,23 @@
             themeSel.append(el('option', { value: '', textContent: 'Off (stock look)' }));
             themes.sort((a, b) => a.name.localeCompare(b.name)).forEach((t) =>
                 themeSel.append(el('option', { value: t.id, textContent: t.source === 'bundled' ? t.name : `${t.name} (${sourceLabel[t.source]})` })));
+            const known = (id) => id === '' || themes.some((t) => t.id === id);
+            if (kept && known(kept.theme)) {
+                themeSel.value = kept.theme;
+                return refreshPreview(kept.preset);
+            }
+            synced = edits;
             themeSel.value = selectId != null && themes.some((t) => t.id === selectId) ? selectId : active.theme;
             await refreshPreview(themeSel.value === active.theme ? `${active.preset}|${active.scheme}` : `|${active.scheme}`);
         }
 
         // Another theme: its Default, in Dark when that's what's on now (Dark is a preference across themes).
-        themeSel.addEventListener('change', () => { status.textContent = ''; refreshPreview(themeSel.value === active.theme ? `${active.preset}|${active.scheme}` : `|${active.scheme}`); });
-        presetSel.addEventListener('change', () => refreshPreview());
+        themeSel.addEventListener('change', () => { edits++; status.textContent = ''; refreshPreview(themeSel.value === active.theme ? `${active.preset}|${active.scheme}` : `|${active.scheme}`); });
+        presetSel.addEventListener('change', () => { edits++; refreshPreview(); });
         trustBox.addEventListener('change', () => refreshPreview());
-        cancel.addEventListener('click', () => { status.textContent = ''; load(); });
+        cancel.addEventListener('click', () => { status.textContent = ''; synced = edits; load(); });
         apply.addEventListener('click', async () => {
+            synced = edits;
             const t = chosen();
             if (t && t.source === 'user' && t.hasScripts && trustBox.checked !== !!t.trusted) await call(api.theme.setTrusted, t.id, trustBox.checked);
             const pick = parse(presetSel.value);
@@ -219,13 +242,14 @@
             if (!t) return;
             const r = await call(api.theme.removePackage, t.id);
             status.textContent = r.ok ? `${t.name} was removed.` : `Couldn't remove it: ${r.errors.join('; ')}`;
-            if (r.ok) load();
+            if (r.ok) { synced = edits; load(); }
         });
         box.icefinInstalled = (r) => {
             if (r.cancelled) { status.textContent = ''; return; }
             if (!r.ok) { status.textContent = `Couldn't install it: ${(r.errors || []).join('; ')}`; return; }
             status.textContent = `${r.name || r.id} ${r.replaced ? 'was updated' : 'was installed'}. `
                 + (r.hasScripts ? 'It has scripts: allow them below to use all of it. ' : '') + 'Apply to switch to it.';
+            synced = edits;
             load(r.id);
         };
         box.icefinReload = () => load(themeSel.value);
