@@ -13,6 +13,8 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 The app and its themes when the server doesn't answer, and the preference pages with a remote.
 
+1.0.1 was not released (D63), so this is the first release with its fixes, listed under 1.0.1 below.
+
 ### Known limitations
 - Client Settings → Theme: a choice made within a fraction of a second after Apply is lost. Choose again.
 - On Jellyfin's own Home preferences inside a theme, the first tick box covers the start of its label in several themes.
@@ -32,7 +34,9 @@ The app and its themes when the server doesn't answer, and the preference pages 
 - Display preferences: the remote no longer stops on an invisible field beside the custom CSS box.
 - Switching from Media Center to another theme without a restart left its Save and Cancel buttons and ‹ › marks on the preference pages, and some drop-downs too narrow to show their value. 1.0.0 and 1.0.1 have this too; there, restart the app after the switch.
 
-## [1.0.1] - 2026-12-16
+## 1.0.1 - 2026-12-16 (not released)
+
+Prepared but never published: the owner went straight to 1.0.2, which has all of these fixes (D63).
 
 Fixes in the themes.
 
@@ -178,8 +182,7 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
 [Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...HEAD
-[1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.1
+[1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1

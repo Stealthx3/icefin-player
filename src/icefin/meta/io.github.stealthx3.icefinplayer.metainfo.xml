@@ -52,12 +52,7 @@
       <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2</url>
       <description>
         <p>When the server doesn't answer, every theme's home says so and offers "Try again" and "Choose a server", and fills in by itself when the server is back. The connect page works with a remote and shows IceFin Player's own logo. Selected tick boxes on the preference pages show it, and Media Center's additions no longer stay on those pages after a theme switch.</p>
-      </description>
-    </release>
-    <release version="1.0.1" date="2026-12-16" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.1</url>
-      <description>
-        <p>Theme fixes: Next Up in every theme follows your "Max days" and rewatching settings; Tide's home starts on its first item, and its server button can be reached when the server is slow or gone; Harbor's Back asks whether to exit while its home is still loading; Harbor's shelves no longer scroll too far.</p>
+        <p>Also the theme fixes prepared as 1.0.1, which wasn't released: Next Up in every theme follows your "Max days" and rewatching settings; Tide's home starts on its first item, and its server button can be reached when the server is slow or gone; Harbor's Back asks whether to exit while its home is still loading; Harbor's shelves no longer scroll too far.</p>
       </description>
     </release>
     <release version="1.0.0" date="2026-11-29" type="stable">
