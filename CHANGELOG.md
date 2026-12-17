@@ -4,6 +4,15 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-16
+
+The app and its themes when the server doesn't answer, and the preference pages with a remote.
+
+### Known limitations
+- Client Settings → Theme: a choice made within a fraction of a second after Apply is lost. Choose again.
+- On Jellyfin's own Home preferences inside a theme, the first tick box covers the start of its label in several themes.
+- The limitations listed for 1.0.0 still hold; the two listed for 1.0.1 are fixed.
+
 ### Added
 - When the server doesn't answer, every theme's home says so after about four seconds, with "Try again" and "Choose a server", both usable with a remote. The home fills in by itself when the server is back.
 - The connect page works with a remote. Started before its server, the app waits and connects by itself; after a few seconds it offers "Change address" and "Exit IceFin Player".
@@ -163,7 +172,8 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
