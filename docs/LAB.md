@@ -194,6 +194,22 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   ```
 - **Watching:** the client has no display. `avsim.sh console` shows its serial log, and the commands run
   through `lab-run`, so they show on `lab-icefin-main`'s console in virt-manager.
+- **On the IceSuite lab's layer-3 guest** (`lab-icesuite-lab-av`, the IceSuite QEMU 10.0.6 with the same sink, run by
+  icesuite-lab): `matrix.py --client lab-av` runs the same rows against it instead of this tier's client. That guest is
+  a QEMU process on the host, so matrix.py runs on the host, with the native build given to `--app` copied from
+  `lab-icefin-main`. The flag sets defaults for `AVSIM_QMP` (its QMP socket), `AVSIM_CAPTURE` (its capture folder),
+  `AVSIM_SSH_PORT` (22222), `AVSIM_SSH_KEY` and `AVSIM_HOME` (`~/.cache/icefin-avsim`: samples, ELDs, results); each
+  can be set on its own, and `avsim.sh` reads them too (`build`, `image`, `up` and `down` then refuse: the lab starts
+  and stops that guest). Old captures there are moved to `capture/before-<time>/` first, since that guest isn't
+  started fresh. Before the first run, install in the guest what `avsim.sh icefin-image` would (the packages
+  `icefin_packages` lists for the build, plus alsa-utils, mpv, ffmpeg), add `lab` to `audio` and `video`, and set
+  `snd_hda_intel` `power_save=0`.
+  ```
+  node bin/labkit.mjs hw av up && node bin/labkit.mjs hw attach lab-icesuite-lab-av avr-full   # in icesuite-lab
+  python3 tests/icefin/avsim/matrix.py --client lab-av                                        # on the host
+  python3 tests/icefin/avsim/matrix.py --client lab-av --player icefin --app ./icefin-player
+  python3 tests/icefin/avsim/matrix.py --client lab-av --profiles public --player icefin --app ./icefin-player
+  ```
 - **HDR half (PLAN 5.10): the virtual HDR display.** A headless Weston 16 with color management
   (`tests/icefin/hdr/build-weston.sh` builds it into `~/weston-16`; Debian 13's Weston 14 predates the protocol) stands in
   for the display, as an HDR output (PQ, BT.2020) or an SDR one. `tests/icefin/web/hdr_protocol.py` runs Icefin's

@@ -6,6 +6,8 @@
   matrix.py --player icefin --app ~/build/src/icefin-player [--only CODEC,...]   (PLAN 3.9, icefin.py)
   matrix.py --profiles public [--player icefin --app ...]   the public sinks (profiles/public/, edid_profiles.py,
                                                              PLAN 11.5): ELD rows, and Icefin's decision per sink
+  matrix.py --client lab-av [...]                           the same rows on the IceSuite lab's layer-3 guest, run
+                                                             from the host (docs/LAB.md)
 
 Rows:
   eld/<profile>        switch the sink to the profile; the client's /proc/asound eld text must contain the
@@ -25,9 +27,31 @@ import argparse, json, os, shlex, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../../.."))
-AV = os.path.expanduser("~/avsim")
-CAP, SAMPLES, RESULTS = f"{AV}/capture", f"{AV}/samples", f"{AV}/results"
 AVSIM = ["bash", f"{HERE}/avsim.sh"]
+
+# --client lab-av: the IceSuite lab's layer-3 guest (lab-icesuite-lab-av, `labkit hw av up`) instead of this tier's
+# own client. It is a QEMU process on the host, so matrix.py runs on the host. Each value can be set on its own
+# through the environment, which avsim.sh and icefin.py read too (docs/LAB.md, "Virtual AV tier").
+LAB_AV_STATE = os.path.expanduser("~/.local/state/icesuite-lab/av")
+CLIENTS = {
+    "own": {},
+    "lab-av": {"AVSIM_QMP": f"{LAB_AV_STATE}/qmp.sock", "AVSIM_CAPTURE": f"{LAB_AV_STATE}/capture",
+               "AVSIM_SSH_PORT": "22222", "AVSIM_SSH_KEY": os.path.expanduser("~/.ssh/id_ed25519"),
+               "AVSIM_HOME": os.path.expanduser("~/.cache/icefin-avsim")},
+}
+
+
+def configure(client="own"):
+    """Point the module's paths at a client: its own defaults, under anything already set in the environment."""
+    global AV, CAP, SAMPLES, RESULTS
+    for k, v in CLIENTS[client].items():
+        os.environ.setdefault(k, v)
+    AV = os.environ.get("AVSIM_HOME") or os.path.expanduser("~/avsim")
+    CAP = os.environ.get("AVSIM_CAPTURE") or f"{AV}/capture"
+    SAMPLES, RESULTS = f"{AV}/samples", f"{AV}/results"
+
+
+configure()
 sys.path.insert(0, HERE)
 import eld as eldmod, iec61937  # noqa: E402
 
@@ -90,6 +114,17 @@ def client_eld():
 
 def segments():
     return sorted(int(f[4:8]) for f in os.listdir(CAP) if f.startswith("seg-") and f.endswith(".json"))
+
+
+def set_aside_old_captures():
+    """An external client isn't started fresh by avsim.sh up, which empties the capture folder; a restarted client
+    numbers its segments from 1 again, over the old ones. Move what's there into a dated subfolder first."""
+    old = [f for f in os.listdir(CAP) if f.startswith("seg-")]
+    if old:
+        aside = f"{CAP}/before-{time.strftime('%Y%m%d-%H%M%S')}"
+        os.makedirs(aside)
+        for f in old:
+            os.rename(f"{CAP}/{f}", f"{aside}/{f}")
 
 
 def newest_segment_since(before):
@@ -207,7 +242,10 @@ def main():
     ap.add_argument("--player", default="mpv", choices=["mpv", "icefin"])
     ap.add_argument("--app", help="--player icefin: the native Icefin build to run in the client")
     ap.add_argument("--profiles", default="lab", choices=["lab", "public"])
+    ap.add_argument("--client", default="own", choices=sorted(CLIENTS),
+                    help="own: this tier's client (avsim.sh up); lab-av: the IceSuite lab's layer-3 guest")
     a = ap.parse_args()
+    configure(a.client)
     if a.player == "icefin" and not a.app:
         raise SystemExit("matrix: --player icefin needs --app")
     rows = a.rows.split(",")
@@ -217,6 +255,8 @@ def main():
     st = sh(AVSIM + ["status"]).stdout
     if "running" not in st:
         raise SystemExit("matrix: client not running (avsim.sh up)")
+    if os.environ.get("AVSIM_QMP"):
+        set_aside_old_captures()
     results = []
     if a.player == "icefin":
         import icefin  # noqa: E402
