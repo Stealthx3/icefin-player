@@ -4,6 +4,9 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+- Client Settings → Theme: a choice made within a fraction of a second after Apply was lost and put back to the theme that's on. 1.0.0 to 1.0.2 have this; there, choose again.
+
 ## [1.0.2] - 2026-12-16
 
 The app and its themes when the server doesn't answer, and the preference pages with a remote.
