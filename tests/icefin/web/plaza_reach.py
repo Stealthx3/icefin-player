@@ -322,7 +322,10 @@ def main():
 
             sweep: jellyfin-web's own long pages (the preference pages) keep their scroll and focus when set up again, so
             replayed paths start somewhere else. There the walk goes as a person does: Down through the page (closing the
-            keyboard a text field opens), Right along the bar, Up to the tabs, then Left and Right along them."""
+            keyboard a text field opens), Right along the bar, Up to the tabs, then Left and Right along them; then back
+            into the page, Left to the section list beside it, along that, and Left along the tabs.
+            sweep="sides": the list first, then Right into the page, up and down it, trying Left and Right from every control
+            (Client Settings: a controller's Remap, the theme buttons and others sit beside a control)."""
             if only and name not in only:
                 return
             for _ in range(0 if a.host else 120):  # wait (up to 20 min) until no other test's pad is plugged in (lab)
@@ -454,8 +457,54 @@ def main():
                             paths[m] = [d]; order.append(m)
                             if focus_highlight() is False:
                                 nohl.append(m)
-                for d in ("down", "right", "up", "right", "up", "left"):
-                    run(d, budget)
+                def sides():
+                    """Left and Right from here, to the edge or the second control in a row seen before, and back."""
+                    nonlocal at
+                    home, key = at, js("(() => { const f = window.icefinTheme.ctx.focused(); return f ? window.__reach.keyOf(f) : null; })()")
+                    for d in ("right", "left"):
+                        n = seen = 0
+                        while n < 6:
+                            was = at
+                            dpad(d)
+                            at = snap()["id"]
+                            tr("side", d, "from", was, "->", at)
+                            if at == was:
+                                break
+                            n += 1
+                            if not at:
+                                break
+                            if at in paths:
+                                seen += 1
+                                if seen == 2:
+                                    break
+                                continue
+                            seen = 0
+                            paths[at] = [d]; order.append(at)
+                            if focus_highlight() is False:
+                                nohl.append(at)
+                        if at != home:  # back by hand: the opposite press can lead elsewhere
+                            js(f"window.__reach.teleport({json.dumps(key)})")
+                            time.sleep(0.2)
+                            at = snap()["id"]
+
+                if sweep == "sides":
+                    run("down", budget)  # along the section list, and from its end into the page
+                    for d in ("up", "down"):
+                        if d == "down":
+                            run("down", 1)  # from the list's first section back into the page
+                            run("right", 1)
+                        same = 0
+                        for _ in range(budget):
+                            was = at
+                            sides()
+                            run(d, 1)
+                            same = same + 1 if at == was else 0
+                            if same >= 2:
+                                break
+                else:
+                    for d, n in (("down", budget), ("right", budget), ("up", budget), ("right", budget), ("up", budget), ("left", budget),
+                                 ("down", 3), ("left", budget), ("down", budget), ("up", budget), ("down", 1), ("left", budget)):
+                        run(d, n)
             while queue and len(order) <= budget:
                 n = queue.pop(0)
                 for d in ("up", "down", "left", "right"):
@@ -606,7 +655,7 @@ def main():
                 btn(e.BTN_SOUTH)
                 time.sleep(3)
         client_settings()
-        walk("client-settings", reset=client_settings)
+        walk("client-settings", reset=client_settings, sweep="sides")
         go(f"#/userprofile?userId={uid}"); walk("profile")
         go("#/quickconnect"); walk("quickconnect")
         # ---- the settings hub: the three input methods side by side ----

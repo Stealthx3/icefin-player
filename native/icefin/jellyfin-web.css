@@ -169,3 +169,9 @@ html.icefin-themed .dialogContainer .dialog .emby-textarea:focus { box-shadow: 0
 html.icefin-themed .dialogContainer .dialog .actionSheetMenuItem,
 html.icefin-themed .dialogContainer .dialog .listItem-button { border-radius: calc(var(--icefin-shape-cardRadius, 0.6em) * 0.6); }
 html[data-icefin-couch].icefin-themed .dialogContainer .dialog:not(.dialog-fullscreen) { font-size: 125%; }
+
+/* A tick box or radio button with the focus, on the preference pages the engine draws and on jellyfin-web's pages in a
+   theme's frame (PLAN 11.14): the input is invisible, so its row carries the outline. :where, so a theme can restyle it. */
+:where(html.icefin-themed .icefin-settings) label:has(input:is([type=checkbox], [type=radio]).icefin-focused),
+:where(html.icefin-themed[data-icefin-stock] .page) label:has(input:is([type=checkbox], [type=radio]):focus) {
+  outline: 0.18em solid var(--icefin-color-focus); outline-offset: 0; border-radius: 0.3em; }
