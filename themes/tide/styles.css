@@ -431,3 +431,6 @@ html[data-icefin-theme] #icefin-osk .icefin-osk-space { flex: 4; font-size: 1vw;
 html[data-icefin-theme] #icefin-osk .icefin-osk-key.icefin-focused, html[data-icefin-theme] #icefin-osk .icefin-osk-key:hover { color: #fff; font-weight: 400;
   text-shadow: 0 0 0.6em var(--td-glow); box-shadow: inset 0 -2px 0 var(--td-light); }
 html[data-icefin-motion="low"] #icefin-osk { animation: none; }
+/* A tick box whose label is also a settings row (Home's "Hide watched content from Recently Added") keeps jellyfin-web's
+   room for its drawn box: the row padding above replaced the 2.4em, and the box covered the start of the text (11.16). */
+html[data-icefin-stock] .page label.checkboxContainer:has(> .checkboxOutline) { padding-left: 2.4em !important; }

@@ -3,7 +3,8 @@
 
 jellyfin-web's tick boxes are invisible inputs with a drawn box beside them, so an outline on the focused input shows
 nothing. On the Playback and Display preference pages, and jellyfin-web's own Home page in the theme's frame, for every tick box on the page (ticked and not), this gives it
-the focus and takes it away, and compares the two pictures: the row has to change visibly.
+the focus and takes it away, and compares the two pictures: the row has to change visibly; and no drawn box covers the
+start of its label's text (11.16).
 Usage: python3 theme_tickbox.py --app ~/build/src/icefin-player --server jf12 --out ~/rtick [--themes tide,plaza]
 """
 import argparse, base64, io, json, os, sys, time
@@ -26,6 +27,14 @@ FOCUS = """(() => { const x = window.__t[%d]; (x.closest('label') || x).scrollIn
   if (x.closest('#icefin-theme-root')) window.icefinTheme.ctx.focus(x); else x.focus({preventScroll: true});
   const b = (x.closest('label') || x).getBoundingClientRect(), l = Math.max(0, b.left - 30), t = Math.max(0, b.top - 14);
   return {x: l + scrollX, y: t + scrollY, width: Math.min(innerWidth - l, b.width + 60), height: Math.min(innerHeight - t, b.height + 28)}; })()"""
+# 11.16: the drawn box (jellyfin-web's .checkboxOutline) ends before its label's text starts, on every tick box. The text is
+# measured with a Range, so padding that only moves the span doesn't count. Returns the ones that overlap, with numbers.
+OVERLAP = """(() => window.__t.map(x => { const l = x.closest('label'); if (!l) return null;
+  const o = l.querySelector('.checkboxOutline'), s = l.querySelector('.checkboxLabel'); if (!o || !s || !s.textContent.trim()) return null;
+  const r = document.createRange(); r.selectNodeContents(s); const t = r.getBoundingClientRect(), b = o.getBoundingClientRect();
+  const cs = getComputedStyle(s), cl = getComputedStyle(l);
+  return b.right > t.left + 0.5 && b.left < t.right - 0.5 && b.bottom > t.top && b.top < t.bottom
+    ? [s.textContent.trim().slice(0, 30), Math.round(b.left), Math.round(b.right), Math.round(t.left), cs.paddingLeft, cs.position, cl.paddingLeft, cl.display] : null; }).filter(Boolean))()"""
 BLUR = "(() => { const x = window.__t[%d]; x.classList.remove('icefin-focused'); x.blur(); return true; })()"
 
 
@@ -67,6 +76,8 @@ def main():
                 time.sleep(1)
                 found = js(FIND)
                 name = route.replace("mypreferences", "")
+                over = js(OVERLAP)
+                check(f"{tid}: {name}: no tick box covers its label", not over, f"{len(over)} of {len(found)} {json.dumps(over[:3])}")
                 unseen, least = [], None
                 for i, (label, on) in enumerate(found):
                     box = js(FOCUS % i)
