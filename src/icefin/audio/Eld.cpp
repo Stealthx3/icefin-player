@@ -2,6 +2,8 @@
 #include <QDir>
 #include <QFile>
 #include <QRegularExpression>
+#include <algorithm>
+#include <climits>
 
 namespace Icefin::Audio
 {
@@ -70,6 +72,10 @@ QStringList eldFiles(int card, const QString& procRoot)
 {
   QDir d(QString("%1/card%2").arg(procRoot).arg(card));
   QStringList files = d.entryList({"eld#*"}, QDir::Files, QDir::Name);
+  // eld#<codec>.<pin> in number order, so eld#0.10 comes after eld#0.2 (a name sort put it first).
+  static const QRegularExpression num(R"(^eld#(\d+)\.(\d+)$)");
+  auto key = [](const QString& f) { const auto m = num.match(f); return m.hasMatch() ? qMakePair(m.captured(1).toInt(), m.captured(2).toInt()) : qMakePair(INT_MAX, INT_MAX); };
+  std::stable_sort(files.begin(), files.end(), [&](const QString& x, const QString& y) { return key(x) < key(y); });
   for (QString& f : files) f = d.filePath(f);
   return files;
 }

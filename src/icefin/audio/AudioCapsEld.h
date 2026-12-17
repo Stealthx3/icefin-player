@@ -8,14 +8,28 @@
 
 namespace Icefin::Audio
 {
+// What AudioCaps said about one HDMI output: answered is false when it isn't loaded or its probe failed; eld is the
+// sink when it knows one; ms is the probe's time.
+struct AudioCapsSink
+{
+  bool answered = false;
+  std::optional<Eld> eld;
+  qint64 ms = 0;
+};
+
 // The sink on the hdmiIndex-th HDMI playback device of ALSA card `card` (hdmiIndex < 0: the first with a known sink),
 // as an Eld: the bitstream formats and LPCM channels from its audio descriptors, and the kernel's union of their
-// rates and channels (Eld::maxRate, maxChannels). nullopt when AudioCaps isn't loaded or doesn't know the sink.
-std::optional<Eld> readEldAudioCaps(int card, int hdmiIndex = -1);
+// rates and channels (Eld::maxRate, maxChannels). HDMI devices are counted in PCM order, as ALSA's hdmi:DEV=n is.
+AudioCapsSink readEldAudioCaps(int card, int hdmiIndex = -1);
 
-// The ELD a decision uses: AudioCaps first, Icefin's own reader (readEld) when AudioCaps has no answer (a receiver in
-// standby: AudioCaps has no "present but not valid" sink, Icefin's reader keeps that state). ICEFIN_ELD_SOURCE=icefin
-// skips AudioCaps (for comparing the two).
+// The two readers for one output into the ELD a decision uses. AudioCaps' sink wins. Without one, Icefin's reader
+// answers (a receiver in standby: AudioCaps has no "present but not valid" sink, Icefin's reader keeps that state),
+// but when AudioCaps answered and saw no valid sink there, a valid ELD from Icefin's reader is another output's (it
+// counts ELD files in pin order, AudioCaps binds ELDs to PCMs): it counts as not valid, so the two readers never mix
+// outputs. `note` gets a line when the readers disagree.
+std::optional<Eld> combineEld(const AudioCapsSink& ac, const std::optional<Eld>& own, QString* note = nullptr);
+
+// The ELD a decision uses (combineEld of both readers). ICEFIN_ELD_SOURCE=icefin skips AudioCaps (for comparing).
 std::optional<Eld> readSinkEld(int card, int hdmiIndex = -1);
 
 // One endpoint's JSON as an Eld (exposed for the unit test). nullopt when it has no known sink.
