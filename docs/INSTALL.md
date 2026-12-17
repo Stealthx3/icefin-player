@@ -4,7 +4,7 @@ IceFin Player ships as a Flatpak (app ID `io.github.stealthx3.icefinplayer`) and
 installs alongside Flathub's Jellyfin Desktop: separate app ID, separate settings and data.
 
 > **Status:** 1.0 is the first stable release. Install it from the `stable` channel below, or download the bundle from
-> the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.1).
+> the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2).
 
 ## Install from the IceSuite repository
 The IceSuite repository is a signed Flatpak remote served by GitHub Pages (<https://stealthx3.github.io/icesuite-test/>).

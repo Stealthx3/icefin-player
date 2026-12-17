@@ -9,7 +9,7 @@
 
 A themeable, HTPC-first Jellyfin client for Linux. IceFin Player is a fork of [Jellyfin Desktop](https://github.com/jellyfin/jellyfin-desktop) (v2.0.0). It adds a full theme engine, improves HDR output and HDMI audio passthrough, a new vulkan renderer layer, applies GPU acceleration to more places to provide for a smoother experience, provides in-app diagnostics of target hardware so you know what your system is capable of before configuring it, first-class controller support, and ships as a Flatpak.
 
-> **Status:** 1.0 ([v1.0.1](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.1)). It was tested in a virtual lab with simulated hardware; real TVs, receivers and controllers haven't been through a beta yet, so expect rough edges and please report them. Known limitations are in the [changelog](CHANGELOG.md).
+> **Status:** 1.0 ([v1.0.2](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2)). It was tested in a virtual lab with simulated hardware; real TVs, receivers and controllers haven't been through a beta yet, so expect rough edges and please report them. Known limitations are in the [changelog](CHANGELOG.md).
 
 ## What it will look like
 
@@ -133,7 +133,7 @@ flatpak remote-add --user --if-not-exists icesuite-test https://stealthx3.github
 flatpak install --user icesuite-test io.github.stealthx3.icefinplayer//stable
 ```
 
-Or download the bundle from the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.1). Test builds of `main` stay on the default branch of the same repository. Device approval, controllers, audio and the rest: [`docs/INSTALL.md`](docs/INSTALL.md). Flathub follows later.
+Or download the bundle from the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2). Test builds of `main` stay on the default branch of the same repository. Device approval, controllers, audio and the rest: [`docs/INSTALL.md`](docs/INSTALL.md). Flathub follows later.
 
 ### Adding IceFin Player to Steam
 
