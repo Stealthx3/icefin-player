@@ -400,7 +400,8 @@
                 const sections = () => [...form.querySelectorAll('h2.sectionTitle, legend h2, h2')].filter((h) => h.offsetParent !== null && (h.textContent || '').trim());
                 const refresh = () => {
                     for (const c of form.querySelectorAll(CONTROLS)) {
-                        if (c.closest('.icefin-dd-list') || c.disabled || c.matches('button[type=submit]')) continue;
+                        // (aria-hidden: the invisible copy a growing text box measures itself with; the focus vanished on it, 11.14)
+                        if (c.closest('.icefin-dd-list') || c.disabled || c.matches('button[type=submit], [aria-hidden="true"]')) continue;
                         if (c.tagName === 'INPUT' && c.type === 'checkbox' && c.offsetParent === null) continue;
                         if (!c.hasAttribute('data-icefin-focus')) focusable(c);
                     }
