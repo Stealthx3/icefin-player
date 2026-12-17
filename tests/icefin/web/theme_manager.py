@@ -75,8 +75,8 @@ def main():
         pick = lambda sel, v: js(f"(() => {{ const s = {q(sel)}; s.value = {json.dumps(v)}; s.dispatchEvent(new Event('change')); return true; }})()")
         click = lambda sel: js(f"{q(sel)}.click(); true")
         selection = lambda: js("new Promise(r => window.api.theme.selection(r))")
-        # After Apply the manager reads its list again and puts the choice back to what is on: a choice made in that moment
-        # is lost, and the next Apply is disabled. Apply only once it is enabled, go on once it is disabled again.
+        # Apply only once it is enabled, go on once it is disabled again (the manager reads its list again after Apply;
+        # a choice made in that moment is checked on its own below, 11.13).
         def apply():
             page.wait_for(f"{q('.icefin-tm-apply')}.disabled === false", timeout=10)
             click(".icefin-tm-apply")
@@ -212,6 +212,26 @@ def main():
         apply()
         page.wait_for("getComputedStyle(document.documentElement).getPropertyValue('--icefin-color-background').trim().toLowerCase() === '#dcdcde'", timeout=20)
         settled()
+        # 11.13: a choice made in the moment after Apply stays chosen, not applied, with Apply ready for it: in the same
+        # moment as the press, and 150 ms after it, while the manager reads its list again.
+        for delay in (0, 0.15):
+            pick(".icefin-tm-preset", "|dark")
+            page.wait_for(f"{q('.icefin-tm-apply')}.disabled === false", timeout=10)
+            if delay:
+                click(".icefin-tm-apply")
+                time.sleep(delay)
+                pick(".icefin-tm-preset", "|")
+            else:
+                js(f"(() => {{ {q('.icefin-tm-apply')}.click(); const s = {q('.icefin-tm-preset')}; s.value = '|'; s.dispatchEvent(new Event('change')); return true; }})()")
+            page.wait_for("document.documentElement.getAttribute('data-icefin-scheme') === 'dark'", timeout=20)
+            time.sleep(1.5)  # the list read again and the preview drawn
+            check(f"a choice {int(delay * 1000)} ms after Apply stays, not applied, Apply ready", js(f"{q('.icefin-tm-preset')}.value") == "|"
+                  and selection().get("scheme") == "dark" and js(f"{q('.icefin-tm-apply')}.disabled") is False,
+                  f"{js(q('.icefin-tm-preset') + '.value')!r}, on: {selection().get('scheme')!r}")
+            apply()
+            page.wait_for("!document.documentElement.hasAttribute('data-icefin-scheme')", timeout=20)
+            settled()
+        check("that choice applies with the next Apply", not selection().get("scheme") and js("window.icefinTheme.active().id") == "mosaic")
 
         # 4. Install from file, update, scripts and trust, remove.
         z = make_package(work, "Lab Installed", "lab-installed")
