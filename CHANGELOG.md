@@ -5,6 +5,7 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 ## [Unreleased]
 
 ### Fixed
+- On Jellyfin's own Home preferences inside a theme, the first tick box no longer covers the start of its label (Harbor, Orbit, Mosaic, Lumen, Almanac, Arcade and Tide).
 - Client Settings → Theme: a choice made within a fraction of a second after Apply was lost and put back to the theme that's on. 1.0.0 to 1.0.2 have this; there, choose again.
 
 ## [1.0.2] - 2026-12-16

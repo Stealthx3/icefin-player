@@ -635,3 +635,6 @@ html[data-icefin-motion="low"] .or-notice, html[data-icefin-motion="low"] .or-hi
 /* Client Settings (the engine's page) on Orbit's sky */
 .or-client-settings, .or-client-settings .icefin-settings { background: linear-gradient(180deg, var(--icefin-color-backdropTop) 0%, var(--icefin-color-backdropMid) 62%, var(--icefin-color-backdropBottom) 66%, var(--icefin-color-floor) 100%) !important; }
 .or-view.or-scroll { overflow-y: auto; scrollbar-width: none; scroll-padding: 1vh; -webkit-mask-image: linear-gradient(180deg, #000 92%, transparent); mask-image: linear-gradient(180deg, #000 92%, transparent); }
+/* A tick box whose label is also a settings row (Home's "Hide watched content from Recently Added") keeps jellyfin-web's
+   room for its drawn box: the row padding above replaced the 2.4em, and the box covered the start of the text (11.16). */
+html[data-icefin-stock] .page label.checkboxContainer:has(> .checkboxOutline) { padding-left: 2.4em !important; }
