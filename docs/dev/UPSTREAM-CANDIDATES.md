@@ -10,6 +10,9 @@ upstream `master`'s code for each area. A fix leaves the list only when an upstr
 code already covers it; an open issue without a PR keeps it, and that issue is the one to reference. Recheck before
 sending: upstream moves.
 
+**Fixes 1 to 4 are not offered (D62, 2026-12-16):** the owner keeps them in IceFin. Jellyfin's LLM policy also wants the
+text of a PR, issue or comment in the contributor's own words, so anything offered from this list is written by the owner.
+
 ## Fixes
 
 | # | Fix | The bug in upstream | Upstream reference | Icefin source | Size |
