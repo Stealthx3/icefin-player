@@ -264,7 +264,9 @@
 
     // ---- a frame around jellyfin-web's own pages (9.42 ui.stockChrome): the same chrome, the page's title ----
     // stockHooks: the theme's other scripts lay out a page after each update (settings.js: the account pages).
+    // leaveHooks: undo it when another theme takes over: jellyfin-web keeps its pages and shows them again (11.15).
     M.stockHooks = [];
+    M.leaveHooks = [];
     if (T.ui.stockChrome) T.ui.stockChrome.set({
         mount(host, info) {
             const frame = M.el('div', 'mc-sc');
@@ -294,7 +296,8 @@
             this.title.textContent = t.toLowerCase();
             if (this.extras) this.extras.hidden = NO_EXTRA.test(info.hash || location.hash);
             for (const h of M.stockHooks) { try { h(info); } catch (e) { console.error('media-center: stock page', e); } }
-        }
+        },
+        unmount() { for (const h of M.leaveHooks) { try { h(); } catch (e) { console.error('media-center: leaving', e); } } }
     });
     // ---- the keyboard in desktop mode (9.46, the host walk) ----
     // In TV mode the remote's keys never reach the page: the engine and jellyfin-web's focus navigation take them. In

@@ -44,6 +44,7 @@
     // when it changes, gets focus, or the page fills it in.
     let ruler = null;
     function fit(select) {
+        if (!select.hasAttribute('data-mc-spin')) return;  // undone (below), with its listeners still on
         const o = select.options[select.selectedIndex];
         const cs = getComputedStyle(select);
         if (!ruler) ruler = document.createElement('canvas').getContext('2d');
@@ -55,6 +56,7 @@
         if (select.multiple) return;
         if (select.hasAttribute('data-mc-spin')) { fit(select); if (select.mcSpinEnds) select.mcSpinEnds(); return; }
         select.setAttribute('data-mc-spin', '');
+        const width = select.style.width;
         select.addEventListener('change', () => fit(select));
         select.addEventListener('focus', () => fit(select));
         requestAnimationFrame(() => fit(select));
@@ -80,7 +82,17 @@
         select.mcSpinEnds = ends;
         anchor.before(prev);
         anchor.after(next);
-        (anchor.parentElement || anchor).classList.add('mc-spin-row');
+        const row = anchor.parentElement || anchor;
+        row.classList.add('mc-spin-row');
+        select.mcUndo = () => {
+            prev.remove();
+            next.remove();
+            row.classList.remove('mc-spin-row');
+            select.removeAttribute('data-mc-spin');
+            select.style.width = width;
+            delete select.mcSpinEnds;
+            delete select.mcUndo;
+        };
     }
 
     // ---- the hub ----
@@ -225,13 +237,23 @@
         if (!page) return;
         if (!page.hasAttribute('data-mc-form')) {
             page.setAttribute('data-mc-form', route);
-            page.prepend(el('div', 'mc-crumb', 'settings › ' + PAGES[route]));
+            const crumb = el('div', 'mc-crumb', 'settings › ' + PAGES[route]);
+            page.prepend(crumb);
             const col = el('div', 'mc-form-col');
+            const back = [];  // puts each button where it was
             // The page's own buttons (Save, Save Password, Add Image, Authorize) move to the column and keep their
             // handlers; a submit button names its form, so it still submits it from outside.
             for (const b of page.querySelectorAll('.button-submit, .btnSave')) {
                 if (col.contains(b) || !b.getClientRects().length) continue;
                 const form = b.closest('form');
+                const place = document.createComment('');
+                const was = { form: b.getAttribute('form'), block: b.classList.contains('block') };
+                b.before(place);
+                back.push(() => {
+                    place.replaceWith(b);
+                    if (was.form === null) b.removeAttribute('form'); else b.setAttribute('form', was.form);
+                    b.classList.toggle('block', was.block);
+                });
                 if (form) { if (!form.id) form.id = `mc-form-${++seq}`; b.setAttribute('form', form.id); }
                 b.classList.remove('block');
                 col.append(b);
@@ -241,8 +263,17 @@
             cancel.addEventListener('click', () => go('#/mypreferencesmenu?from=' + ENTRY_OF[route]));
             col.append(cancel);
             page.prepend(col);
+            page.mcUndo = () => {
+                back.forEach((f) => f());
+                col.remove();
+                crumb.remove();
+                page.removeAttribute('data-mc-form');
+                delete page.mcUndo;
+            };
         }
         page.querySelectorAll('.selectContainer select').forEach((s) => spinner(s));
     }
     M.stockHooks.push(adapt);
+    // another theme takes over: jellyfin-web keeps these pages, so they go back to how it made them
+    M.leaveHooks.push(() => document.querySelectorAll('[data-mc-form], select[data-mc-spin]').forEach((e) => { if (e.mcUndo) e.mcUndo(); }));
 })();
