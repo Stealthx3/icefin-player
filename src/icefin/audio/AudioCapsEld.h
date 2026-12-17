@@ -9,12 +9,13 @@
 namespace Icefin::Audio
 {
 // What AudioCaps said about one HDMI output: answered is false when it isn't loaded or its probe failed; eld is the
-// sink when it knows one; ms is the probe's time.
+// sink when it knows one; others are the sinks it knows on the card's other HDMI outputs; ms is the probe's time.
 struct AudioCapsSink
 {
   bool answered = false;
   std::optional<Eld> eld;
   qint64 ms = 0;
+  QList<Eld> others;
 };
 
 // The sink on the hdmiIndex-th HDMI playback device of ALSA card `card` (hdmiIndex < 0: the first with a known sink),
@@ -23,10 +24,11 @@ struct AudioCapsSink
 AudioCapsSink readEldAudioCaps(int card, int hdmiIndex = -1);
 
 // The two readers for one output into the ELD a decision uses. AudioCaps' sink wins. Without one, Icefin's reader
-// answers (a receiver in standby: AudioCaps has no "present but not valid" sink, Icefin's reader keeps that state),
-// but when AudioCaps answered and saw no valid sink there, a valid ELD from Icefin's reader is another output's (it
-// counts ELD files in pin order, AudioCaps binds ELDs to PCMs): it counts as not valid, so the two readers never mix
-// outputs. `note` gets a line when the readers disagree.
+// answers as in 1.0 (a receiver in standby: AudioCaps has no "present but not valid" sink, Icefin's reader keeps that
+// state; or an ELD AudioCaps didn't read), except when its valid ELD is the sink AudioCaps reports on another HDMI
+// output of the card (same monitor name and formats: Icefin's reader counts ELD files in pin order, AudioCaps binds
+// ELDs to PCMs): then it counts as not valid, so the two readers never mix outputs. `note` gets a line when the
+// readers disagree.
 std::optional<Eld> combineEld(const AudioCapsSink& ac, const std::optional<Eld>& own, QString* note = nullptr);
 
 // The ELD a decision uses (combineEld of both readers). ICEFIN_ELD_SOURCE=icefin skips AudioCaps (for comparing).

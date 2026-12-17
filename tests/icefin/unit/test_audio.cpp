@@ -132,11 +132,22 @@ private slots:
     QVERIFY(note.contains("different receivers"));
     note.clear();
     QVERIFY(combineEld({true, *full, 8}, *full, &note) && note.isEmpty());
-    // AudioCaps answered, no sink on this output, Icefin's reader has a valid ELD: another output's, so not valid.
-    e = combineEld({true, std::nullopt, 8}, other, &note);
+    // AudioCaps answered, no sink on this output, Icefin's reader's valid ELD is the sink AudioCaps sees on another
+    // output (same name and formats): another output's, so not valid.
+    e = combineEld({true, std::nullopt, 8, {other}}, other, &note);
     QVERIFY(e && !e->valid && e->codecs.isEmpty() && e->maxRate == 0);
     QVERIFY(note.contains("another output"));
     note.clear();
+    // ... but with no matching sink elsewhere (an ELD AudioCaps didn't read, a short HDMI list, a same-named receiver
+    // with other formats), Icefin's reader is kept as in 1.0: still valid, the disagreement noted.
+    Eld sameNameOtherFormats = other;
+    sameNameOtherFormats.codecs.remove(Icefin::Audio::Codec::TrueHD);
+    for (const QList<Eld>& elsewhere : {QList<Eld>{}, QList<Eld>{*full}, QList<Eld>{sameNameOtherFormats}}) {
+      e = combineEld({true, std::nullopt, 8, elsewhere}, other, &note);
+      QVERIFY(e && e->valid && e->monitorName == "Other TV" && e->codecs == other.codecs);
+      QVERIFY(note.contains("is used"));
+      note.clear();
+    }
     // A receiver in standby: AudioCaps has no sink, Icefin's reader keeps "present, not valid".
     e = combineEld({true, std::nullopt, 8}, standby, &note);
     QVERIFY(e && !e->valid && e->present == standby->present && note.isEmpty());

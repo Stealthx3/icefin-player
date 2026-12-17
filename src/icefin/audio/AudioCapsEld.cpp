@@ -138,12 +138,16 @@ AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
     if (transport == "hdmi_dp" || (transport.isEmpty() && names.value(pcm).contains("HDMI"))) hdmi.append({pcm, ep});
   }
   std::sort(hdmi.begin(), hdmi.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+  int chosen = -1;
   if (hdmiIndex >= 0) {
-    if (hdmiIndex < hdmi.size()) r.eld = eldFromEndpoint(hdmi[hdmiIndex].second);
-    return r;
+    if (hdmiIndex < hdmi.size()) { chosen = hdmiIndex; r.eld = eldFromEndpoint(hdmi[hdmiIndex].second); }
+  } else {
+    for (int i = 0; i < hdmi.size() && !r.eld; ++i)
+      if ((r.eld = eldFromEndpoint(hdmi[i].second))) chosen = i;
   }
-  for (const auto& h : hdmi)
-    if ((r.eld = eldFromEndpoint(h.second))) break;
+  for (int i = 0; i < hdmi.size(); ++i)
+    if (i != chosen)
+      if (auto e = eldFromEndpoint(hdmi[i].second)) r.others.append(*e);
   return r;
 }
 
@@ -156,13 +160,19 @@ std::optional<Eld> combineEld(const AudioCapsSink& ac, const std::optional<Eld>&
     return ac.eld;
   }
   if (ac.answered && own && own->valid) {
-    if (note) *note = QString("AudioCaps sees no receiver on this output, Icefin's reader \"%1\" (another output's ELD): not valid")
-                          .arg(own->monitorName);
-    Eld e = *own;
-    e.valid = false;
-    e.codecs.clear();
-    e.lpcmChannels = e.maxRate = e.maxChannels = 0;
-    return e;
+    const bool elsewhere = std::any_of(ac.others.cbegin(), ac.others.cend(), [&](const Eld& o) {
+      return o.monitorName == own->monitorName && o.codecs.keys() == own->codecs.keys();
+    });
+    if (elsewhere) {
+      if (note) *note = QString("AudioCaps sees no receiver on this output; Icefin's reader's \"%1\" is another output's: not valid")
+                            .arg(own->monitorName);
+      Eld e = *own;
+      e.valid = false;
+      e.codecs.clear();
+      e.lpcmChannels = e.maxRate = e.maxChannels = 0;
+      return e;
+    }
+    if (note) *note = QString("AudioCaps sees no receiver on this output; Icefin's reader's \"%1\" is used").arg(own->monitorName);
   }
   return own;
 }
