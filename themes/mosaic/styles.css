@@ -914,3 +914,6 @@ html[data-icefin-theme] .toast { background: #1f2326 !important; color: #ffffff 
 html[data-icefin-motion="low"] .pv-home *, html[data-icefin-motion="low"] .pv-home, html[data-icefin-motion="low"] .ms-gd, html[data-icefin-motion="low"] .ms-gd-body { transition-duration: 0s !important; animation: none !important; }
 html[data-icefin-motion="low"] .pv-tile.icefin-focused, html[data-icefin-motion="low"] .ms-t.icefin-focused, html[data-icefin-motion="low"] .ms-action.icefin-focused,
 html[data-icefin-motion="low"] .ms-card.icefin-focused, html[data-icefin-motion="low"] .ms-pl-btn.icefin-focused { transform: none; }
+/* A tick box whose label is also a settings row (Home's "Hide watched content from Recently Added") keeps jellyfin-web's
+   room for its drawn box: the row padding above replaced the 2.4em, and the box covered the start of the text (11.16). */
+html[data-icefin-stock] .page label.checkboxContainer:has(> .checkboxOutline) { padding-left: 2.4em !important; }
