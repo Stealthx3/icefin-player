@@ -5,7 +5,7 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 ## [Unreleased]
 
 ### Changed
-- The receiver's capabilities come from AudioCaps 1.1.0, IceSuite's audio capability library, shipped with the app, including a receiver in standby and the sink it had before. IceFin's own HDMI ELD reader stays only for when the library is missing. Every audio decision stays the same as in 1.0.0.
+- The receiver's capabilities come from AudioCaps 1.1.2, IceSuite's audio capability library, shipped with the app, including a receiver in standby and the sink it had before. IceFin's own HDMI ELD reader stays only for when the library is missing. Every audio decision stays the same as in 1.0.0.
 - AudioCaps also answers whether the receiver takes each bitstream format (AC-3, E-AC-3, DTS, DTS-HD, TrueHD) on the HDMI path IceFin opens; when it says no, IceFin plays PCM and the log gives AudioCaps' reason. IceFin still checks the rate and channels each format needs from the receiver's capabilities. Every audio decision stays the same as in 1.0.0.
 
 ### Fixed
