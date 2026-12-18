@@ -1,9 +1,11 @@
 // Unit tests for Icefin's ELD parser, per-track passthrough decision, per-device delay and volume routing (PLAN 3.2, 3.3, 3.7).
 #include <QtTest>
 #include <QFile>
+#include <QFileInfo>
 #include "icefin/audio/AudioPolicy.h"
 #include "icefin/audio/Fallback.h"
 #include "icefin/audio/Eld.h"
+#include "icefin/audio/AudioCapsEld.h"
 #include "icefin/audio/Passthrough.h"
 #include "icefin/audio/AudioOutput.h"
 #include "icefin/settings/SettingsMerge.h"
@@ -51,6 +53,37 @@ private slots:
     QCOMPARE(full->maxRate, 192000);
     QCOMPARE(full->maxChannels, 8);
   }
+  // 2.0: an AudioCaps endpoint (its v1.0.0 snapshot shape, tests/fixtures/htpc.snapshot.json there) becomes the Eld a
+  // decision uses: bitstream formats with their channels, LPCM's, and the kernel's union of every descriptor's rates
+  // and channels (AudioCaps' own sink rates are LPCM's only). An unknown sink is no answer: Icefin's reader takes over.
+  void audioCapsEndpoint()
+  {
+    const auto known = [](const QJsonValue& v) { return QJsonObject{{"state", "known"}, {"value", v}}; };
+    const auto sad = [](const char* codec, int ch, const QJsonArray& rates) {
+      return QJsonObject{{"codec", codec}, {"max_channels", ch}, {"rates_hz", rates}};
+    };
+    QJsonObject sink{{"identity", QJsonObject{{"model_name", known("Lab AVR")}}},
+                     {"audio_descriptors", known(QJsonArray{sad("eac3", 8, {44100, 48000}), sad("ac3", 6, {32000, 44100, 48000}),
+                                                            sad("dts", 6, {44100, 48000, 88200, 96000}),
+                                                            sad("dts_hd", 8, {44100, 48000, 192000}), sad("true_hd", 8, {48000, 192000}),
+                                                            sad("lpcm", 2, {32000, 44100, 48000}), sad("aac", 2, {48000})})}};
+    auto e = Icefin::Audio::eldFromEndpoint(QJsonObject{{"id", "alsa:card1/pcm3p"}, {"sink", sink}});
+    QVERIFY(e && e->valid && e->present);
+    QCOMPARE(e->monitorName, QString("Lab AVR"));
+    QCOMPARE(e->lpcmChannels, 2);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::EAC3), 8);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::AC3), 6);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::DTS), 6);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::DTSHD), 8);
+    QCOMPARE(e->codecs.value(Icefin::Audio::Codec::TrueHD), 8);
+    QCOMPARE(e->codecs.size(), 5);  // AAC isn't passed through
+    QCOMPARE(e->maxRate, 192000);   // from the bitstream descriptors, though LPCM stops at 48 kHz
+    QCOMPARE(e->maxChannels, 8);
+    sink["audio_descriptors"] = QJsonObject{{"state", "unknown"}};
+    QVERIFY(!Icefin::Audio::eldFromEndpoint(QJsonObject{{"sink", sink}}));
+    QVERIFY(!Icefin::Audio::eldFromEndpoint(QJsonObject{{"id", "alsa:card1/pcm7p"}}));
+  }
+
   void standbyKeepsLastKnown()
   {
     auto standby = fixture("standby.txt");
@@ -76,6 +109,52 @@ private slots:
     QVERIFY(readEld(1, -1, root.path())->valid);                       // first valid one
     QVERIFY(!readEld(1, 0, root.path())->valid);                       // by HDMI index
     QVERIFY(!readEld(2, -1, root.path()));                             // no such card
+    // Pins in number order: eld#0.10 after eld#0.2 (2.0 review of #283).
+    for (int pin : {2, 10, 3}) QFile::copy(QString(ICEFIN_FIXTURES) + "/eld/standby.txt", root.path() + QString("/card1/eld#0.%1").arg(pin));
+    QStringList names;
+    for (const QString& f : eldFiles(1, root.path())) names << QFileInfo(f).fileName();
+    QCOMPARE(names, QStringList({"eld#0.0", "eld#0.1", "eld#0.2", "eld#0.3", "eld#0.10"}));
+  }
+
+  // 2.0: AudioCaps counts HDMI outputs by PCM, Icefin's reader by ELD file (pin order); on a card where the two orders
+  // differ, the readers never mix outputs (2.0 review of #283).
+  void readersAgreeOnTheOutput()
+  {
+    using namespace Icefin::Audio;
+    auto full = fixture("receiver_full.txt"), standby = fixture("standby.txt");
+    QVERIFY(full && full->valid && standby && !standby->valid);
+    Eld other = *full;
+    other.monitorName = "Other TV";
+    QString note;
+    // AudioCaps knows the sink: it answers; a different receiver from Icefin's reader is noted.
+    auto e = combineEld({true, *full, 8}, other, &note);
+    QVERIFY(e && e->valid && e->monitorName == full->monitorName);
+    QVERIFY(note.contains("different receivers"));
+    note.clear();
+    QVERIFY(combineEld({true, *full, 8}, *full, &note) && note.isEmpty());
+    // AudioCaps answered, no sink on this output, Icefin's reader's valid ELD is the sink AudioCaps sees on another
+    // output (same name and formats): another output's, so not valid.
+    e = combineEld({true, std::nullopt, 8, {other}}, other, &note);
+    QVERIFY(e && !e->valid && e->codecs.isEmpty() && e->maxRate == 0);
+    QVERIFY(note.contains("another output"));
+    note.clear();
+    // ... but with no matching sink elsewhere (an ELD AudioCaps didn't read, a short HDMI list, a same-named receiver
+    // with other formats), Icefin's reader is kept as in 1.0: still valid, the disagreement noted.
+    Eld sameNameOtherFormats = other;
+    sameNameOtherFormats.codecs.remove(Icefin::Audio::Codec::TrueHD);
+    for (const QList<Eld>& elsewhere : {QList<Eld>{}, QList<Eld>{*full}, QList<Eld>{sameNameOtherFormats}}) {
+      e = combineEld({true, std::nullopt, 8, elsewhere}, other, &note);
+      QVERIFY(e && e->valid && e->monitorName == "Other TV" && e->codecs == other.codecs);
+      QVERIFY(note.contains("is used"));
+      note.clear();
+    }
+    // A receiver in standby: AudioCaps has no sink, Icefin's reader keeps "present, not valid".
+    e = combineEld({true, std::nullopt, 8}, standby, &note);
+    QVERIFY(e && !e->valid && e->present == standby->present && note.isEmpty());
+    // AudioCaps not loaded (or its probe failed): Icefin's reader as it is.
+    e = combineEld({false, std::nullopt, 0}, *full, &note);
+    QVERIFY(e && e->valid && e->monitorName == full->monitorName && note.isEmpty());
+    QVERIFY(!combineEld({true, std::nullopt, 8}, std::nullopt));
   }
 
   void decide_data()

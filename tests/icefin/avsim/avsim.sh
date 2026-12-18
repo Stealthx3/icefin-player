@@ -106,8 +106,10 @@ EOF
 # The Debian packages a native Icefin build needs at run time: the owners of the libraries it links, and the QML
 # modules, Qt plugins and WebEngine packages the lab has (loaded at run time, so ldd can't see them).
 icefin_packages() {
-  local app="$1" f r
-  for f in $(ldd "$app" | awk '/=> \//{print $3}'); do
+  local app="$1" f r libs=("$1")
+  # AudioCaps (2.0) is loaded at run time, so ldd of the app doesn't list it: its own libraries (PipeWire, Pulse, ALSA).
+  [ -n "${AVSIM_AUDIOCAPS:-}" ] && libs+=("$AVSIM_AUDIOCAPS/libaudiocaps.so.1")
+  for f in $(ldd "${libs[@]}" | awk '/=> \//{print $3}'); do
     r="$(realpath "$f")"
     dpkg -S "$r" 2>/dev/null || dpkg -S "${r#/usr}" 2>/dev/null || dpkg -S "/usr$r" 2>/dev/null || true
   done | cut -d: -f1

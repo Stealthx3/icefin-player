@@ -1,6 +1,7 @@
 #include "AudioTest.h"
 #include "AudioOutput.h"
 #include "Eld.h"
+#include "AudioCapsEld.h"
 #include "Passthrough.h"
 #include "Iec958Formats.h"
 #include <QDebug>
@@ -61,7 +62,7 @@ void AudioTestComponent::play(const QString& id)
   const auto chosen = backendForSetting(backendSetting);
   const Backend backend = out.backend ? *out.backend : chosen ? *chosen : autoBackend(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
   std::optional<Eld> eld;
-  if (type == "hdmi" && out.card >= 0) eld = readEld(out.card, out.hdmiIndex);
+  if (type == "hdmi" && out.card >= 0) eld = readSinkEld(out.card, out.hdmiIndex);
   const Decision d = decide({clip.codec, QString(), clip.channels}, user, eld, backend);
   const QString ao = aoForSetting(backendSetting);
 

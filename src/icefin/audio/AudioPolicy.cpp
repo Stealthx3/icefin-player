@@ -2,6 +2,7 @@
 #include "icefin/capability/CapabilityModel.h"
 #include "AudioOutput.h"
 #include "Eld.h"
+#include "AudioCapsEld.h"
 #include "Passthrough.h"
 #include "DeviceReservation.h"
 #include "AudioState.h"
@@ -142,7 +143,7 @@ void applyForCurrentTrack(MpvController* mpv, const QStringList& passthroughCode
   const Backend backend = out.backend ? *out.backend
                         : chosen ? *chosen : autoBackend(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
   std::optional<Eld> eld;
-  if (hdmiDevice && out.card >= 0) eld = monitor().update(device, readEld(out.card, out.hdmiIndex));
+  if (hdmiDevice && out.card >= 0) eld = monitor().update(device, readSinkEld(out.card, out.hdmiIndex));
   else if (hdmiDevice && out.card < 0 && !out.backend) eld = std::nullopt;  // "auto": card unknown, trust toggles
 
   const Standby standby = standbyForSetting(SettingsComponent::Get().value(SETTINGS_SECTION_AUDIO, "icefin_standby").toString());

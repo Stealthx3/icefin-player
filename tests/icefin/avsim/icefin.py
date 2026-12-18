@@ -58,13 +58,23 @@ class Icefin:
         M = self.M
         with open(self.app, "rb") as f:
             subprocess.run(M.AVSIM + ["ssh", "cat > /tmp/icefin-player && chmod +x /tmp/icefin-player"], stdin=f, check=True, capture_output=True)
+        # AudioCaps (2.0): with AVSIM_AUDIOCAPS set to its lib directory, its library goes beside the app and on its path.
+        ac = os.environ.get("AVSIM_AUDIOCAPS", "")
+        libpath = ""
+        if ac:
+            with open(os.path.join(ac, "libaudiocaps.so.1"), "rb") as f:
+                subprocess.run(M.AVSIM + ["ssh", "mkdir -p /tmp/ac && cat > /tmp/ac/libaudiocaps.so.1"], stdin=f, check=True, capture_output=True)
+            rc, out = M.client("ldd /tmp/ac/libaudiocaps.so.1 | grep 'not found' || true")
+            if "not found" in out:
+                raise SystemExit("matrix: AudioCaps can't load in this client (missing libraries):\n" + out)
+            libpath = "LD_LIBRARY_PATH=/tmp/ac "
         rc, out = M.client("ldd /tmp/icefin-player | grep 'not found' || true")
         if "not found" in out:
             raise SystemExit("matrix: Icefin can't run in this client (missing libraries); start it from the Icefin disk:\n"
                              "  avsim.sh icefin-image APP; AVSIM_MEM_MB=4096 AVSIM_BASE=avsim-icefin avsim.sh up\n" + out)
         M.client("pkill -x icefin-player; pkill -x Xvfb; sleep 1; rm -rf /tmp/icf; mkdir -p /tmp/icf; "
                  "nohup setsid Xvfb :99 -screen 0 1280x720x24 -nolisten tcp >/tmp/xvfb.log 2>&1 </dev/null & sleep 1; "
-                 "DISPLAY=:99 QT_QPA_PLATFORM=xcb LC_ALL=C.UTF-8 nohup setsid dbus-run-session -- /tmp/icefin-player "
+                 f"DISPLAY=:99 QT_QPA_PLATFORM=xcb LC_ALL=C.UTF-8 {libpath}nohup setsid dbus-run-session -- /tmp/icefin-player "
                  f"--config-dir=/tmp/icf --windowed --desktop --disable-gpu --remote-debugging-port={REMOTE_PORT} --log-level=info "
                  ">/tmp/icefin.log 2>&1 </dev/null & true")
         key = os.environ.get("AVSIM_SSH_KEY") or os.path.expanduser("~/.ssh/avsim")
@@ -363,8 +373,12 @@ def rows(M, app, codecs, which="lab"):
     finally:
         try:
             os.makedirs(M.RESULTS, exist_ok=True)
+            text = ice.log()
             with open(f"{M.RESULTS}/icefin-{time.strftime('%Y%m%d-%H%M%S')}.log", "w") as f:
-                f.write(ice.log())
+                f.write(text)
+            # Which reader the decisions used (2.0, AudioCaps): one line for the run's log.
+            by_ac, by_own = text.count("sink from AudioCaps"), text.count("sink from Icefin's ELD reader")
+            print(f"icefin: sinks read by AudioCaps {by_ac}, by Icefin's ELD reader {by_own}", flush=True)
         except Exception:  # noqa: BLE001
             pass
         ice.stop()

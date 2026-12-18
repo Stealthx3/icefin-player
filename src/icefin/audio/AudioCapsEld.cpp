@@ -1,0 +1,197 @@
+#include "AudioCapsEld.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QMutex>
+#include <QRegularExpression>
+#include <QtDebug>
+#include <algorithm>
+#include <dlfcn.h>
+
+namespace Icefin::Audio
+{
+namespace
+{
+// The functions of AudioCaps' C ABI (include/audiocaps.h of v1.0.0) Icefin uses; ABI 1.
+struct Api
+{
+  void* lib = nullptr;
+  uint32_t (*abiVersion)() = nullptr;
+  const char* (*schemaVersion)() = nullptr;
+  const char* (*lastError)() = nullptr;
+  void (*stringFree)(char*) = nullptr;
+  void* (*contextNew)() = nullptr;
+  void* (*probe)(void*, const char*, const char*) = nullptr;
+  void (*snapshotFree)(void*) = nullptr;
+  char* (*snapshotJson)(const void*) = nullptr;
+  void* ctx = nullptr;
+  QString status;
+};
+
+Api& api()
+{
+  static Api a = [] {
+    Api a;
+    a.lib = dlopen("libaudiocaps.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!a.lib) { a.status = QString("not loaded: %1").arg(QString::fromUtf8(dlerror())); return a; }
+    auto sym = [&](auto& f, const char* name) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(dlsym(a.lib, name)); return f != nullptr; };
+    const bool ok = sym(a.abiVersion, "ac_abi_version") && sym(a.schemaVersion, "ac_schema_version") && sym(a.lastError, "ac_last_error")
+        && sym(a.stringFree, "ac_string_free") && sym(a.contextNew, "ac_context_new") && sym(a.probe, "ac_probe")
+        && sym(a.snapshotFree, "ac_snapshot_free") && sym(a.snapshotJson, "ac_snapshot_json");
+    if (!ok || a.abiVersion() != 1) {
+      a.status = ok ? QString("ABI %1, Icefin needs 1").arg(a.abiVersion()) : QString("missing functions");
+      dlclose(a.lib); a.lib = nullptr; return a;
+    }
+    a.ctx = a.contextNew();
+    a.status = a.ctx ? QString("audiocaps (ABI 1, schema %1)").arg(QString::fromUtf8(a.schemaVersion()))
+                     : QString("no context: %1").arg(QString::fromUtf8(a.lastError()));
+    return a;
+  }();
+  return a;
+}
+
+QMutex& probeLock() { static QMutex m; return m; }
+
+// A Value in AudioCaps' JSON: {"state": "known", "value": ...}.
+QJsonValue known(const QJsonValue& v)
+{
+  const QJsonObject o = v.toObject();
+  return o.value("state").toString() == "known" ? o.value("value") : QJsonValue();
+}
+
+std::optional<Codec> codecOf(const QString& name)
+{
+  if (name == "ac3") return Codec::AC3;
+  if (name == "dts") return Codec::DTS;
+  if (name == "eac3") return Codec::EAC3;
+  if (name == "dts_hd") return Codec::DTSHD;
+  if (name == "true_hd") return Codec::TrueHD;
+  return std::nullopt;
+}
+}
+
+std::optional<Eld> eldFromEndpoint(const QJsonObject& endpoint)
+{
+  const QJsonObject sink = endpoint.value("sink").toObject();
+  const QJsonValue sads = known(sink.value("audio_descriptors"));
+  if (!sads.isArray() || sads.toArray().isEmpty()) return std::nullopt;
+  Eld e;
+  e.present = e.valid = true;  // AudioCaps reports a sink only from a valid ELD (or the EDID) of a present monitor
+  e.monitorName = known(sink.value("identity").toObject().value("model_name")).toString();
+  for (const QJsonValue& v : sads.toArray()) {
+    const QJsonObject d = v.toObject();
+    const int ch = d.value("max_channels").toInt();
+    // The kernel's PCM takes every rate any descriptor lists (and the basic three), and the largest channel count
+    // (snd_hdmi_eld_update_pcm_info), as Icefin's own reader does; AudioCaps' sink rates and channels are LPCM's only.
+    for (const QJsonValue& r : d.value("rates_hz").toArray()) e.maxRate = qMax(e.maxRate, qMax(48000, r.toInt()));
+    e.maxChannels = qMax(e.maxChannels, qMax(2, ch));
+    const QString c = d.value("codec").toString();
+    if (c == "lpcm") { e.lpcmChannels = qMax(e.lpcmChannels, ch); continue; }
+    if (const auto codec = codecOf(c)) e.codecs[*codec] = qMax(e.codecs.value(*codec), ch);
+  }
+  return e;
+}
+
+AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
+{
+  AudioCapsSink r;
+  Api& a = api();
+  if (!a.ctx || card < 0) return r;
+  // Only this card's playback devices (a few ms against the whole system's, and no other card in the count).
+  QStringList ids;
+  QMap<int, QString> names;  // pcm -> its name, for a device whose transport AudioCaps doesn't know
+  static const QRegularExpression pcmDir(R"(^pcm(\d+)p$)");
+  for (const QString& d : QDir(QString("/proc/asound/card%1").arg(card)).entryList(QDir::Dirs)) {
+    const auto m = pcmDir.match(d);
+    if (!m.hasMatch()) continue;
+    ids << QString("\"alsa:card%1/%2\"").arg(card).arg(d);
+    QFile info(QString("/proc/asound/card%1/%2/info").arg(card).arg(d));
+    if (info.open(QIODevice::ReadOnly)) names[m.captured(1).toInt()] = QString::fromUtf8(info.readAll());
+  }
+  if (ids.isEmpty()) return r;
+  QJsonObject root;
+  {
+    QMutexLocker lock(&probeLock());
+    QElapsedTimer t;
+    t.start();
+    void* snap = a.probe(a.ctx, QString(R"({"endpoints":[%1]})").arg(ids.join(',')).toUtf8().constData(), nullptr);
+    if (!snap) { qWarning().noquote() << "Icefin audio: AudioCaps probe failed:" << QString::fromUtf8(a.lastError()); return r; }
+    char* json = a.snapshotJson(snap);
+    root = QJsonDocument::fromJson(QByteArray(json ? json : "")).object();
+    a.stringFree(json);
+    a.snapshotFree(snap);
+    r.ms = t.elapsed();
+  }
+  r.answered = true;
+  // HDMI playback devices of the card ("alsa:card1/pcm3p"), in PCM order: the n-th is Icefin's hdmiIndex. A device
+  // whose transport AudioCaps doesn't know counts when ALSA names it HDMI, so it doesn't shift the count.
+  static const QRegularExpression id(R"(^alsa:card(\d+)/pcm(\d+)p$)");
+  QList<QPair<int, QJsonObject>> hdmi;
+  for (const QJsonValue& v : root.value("endpoints").toArray()) {
+    const QJsonObject ep = v.toObject();
+    const auto m = id.match(ep.value("id").toString());
+    if (!m.hasMatch() || m.captured(1).toInt() != card) continue;
+    const QString transport = known(ep.value("transport")).toString();
+    const int pcm = m.captured(2).toInt();
+    if (transport == "hdmi_dp" || (transport.isEmpty() && names.value(pcm).contains("HDMI"))) hdmi.append({pcm, ep});
+  }
+  std::sort(hdmi.begin(), hdmi.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+  int chosen = -1;
+  if (hdmiIndex >= 0) {
+    if (hdmiIndex < hdmi.size()) { chosen = hdmiIndex; r.eld = eldFromEndpoint(hdmi[hdmiIndex].second); }
+  } else {
+    for (int i = 0; i < hdmi.size() && !r.eld; ++i)
+      if ((r.eld = eldFromEndpoint(hdmi[i].second))) chosen = i;
+  }
+  for (int i = 0; i < hdmi.size(); ++i)
+    if (i != chosen)
+      if (auto e = eldFromEndpoint(hdmi[i].second)) r.others.append(*e);
+  return r;
+}
+
+std::optional<Eld> combineEld(const AudioCapsSink& ac, const std::optional<Eld>& own, QString* note)
+{
+  if (ac.eld) {
+    if (note && own && own->valid && own->monitorName != ac.eld->monitorName)
+      *note = QString("the readers name different receivers for this output: AudioCaps \"%1\", Icefin's reader \"%2\"")
+                  .arg(ac.eld->monitorName, own->monitorName);
+    return ac.eld;
+  }
+  if (ac.answered && own && own->valid) {
+    const bool elsewhere = std::any_of(ac.others.cbegin(), ac.others.cend(), [&](const Eld& o) {
+      return o.monitorName == own->monitorName && o.codecs.keys() == own->codecs.keys();
+    });
+    if (elsewhere) {
+      if (note) *note = QString("AudioCaps sees no receiver on this output; Icefin's reader's \"%1\" is another output's: not valid")
+                            .arg(own->monitorName);
+      Eld e = *own;
+      e.valid = false;
+      e.codecs.clear();
+      e.lpcmChannels = e.maxRate = e.maxChannels = 0;
+      return e;
+    }
+    if (note) *note = QString("AudioCaps sees no receiver on this output; Icefin's reader's \"%1\" is used").arg(own->monitorName);
+  }
+  return own;
+}
+
+std::optional<Eld> readSinkEld(int card, int hdmiIndex)
+{
+  AudioCapsSink ac;
+  if (qEnvironmentVariable("ICEFIN_ELD_SOURCE") != "icefin") ac = readEldAudioCaps(card, hdmiIndex);
+  const auto own = readEld(card, hdmiIndex);
+  QString note;
+  const auto e = combineEld(ac, own, &note);
+  if (!note.isEmpty()) qWarning().noquote() << "Icefin audio:" << note;
+  if (ac.eld)
+    qInfo().noquote() << QString("Icefin audio: sink from AudioCaps (%1 ms):").arg(ac.ms) << e->summary();
+  else
+    qInfo().noquote() << "Icefin audio: sink from Icefin's ELD reader (" + audioCapsStatus() + (ac.answered ? QString(", %1 ms").arg(ac.ms) : QString()) + "):"
+                      << (e ? e->summary() : QString("none"));
+  return e;
+}
+
+QString audioCapsStatus() { return api().status; }
+}

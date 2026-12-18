@@ -29,6 +29,8 @@ import argparse, glob, json, os, signal, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
+# AudioCaps (2.0), the pinned release from scripts/icefin/fetch-audiocaps.sh; without it Icefin reads ELDs itself.
+AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.0.0/lib"
 
 
 def entries(a):
@@ -39,7 +41,8 @@ def entries(a):
     def add(name, group, cmd, timeout=900, env=None, out=False):
         E.append({"name": name, "group": group, "cmd": cmd, "timeout": timeout, "env": env or {}, "out": out})
 
-    native = {"LD_LIBRARY_PATH": MPV_LIB}
+    have_ac = os.path.exists(f"{AUDIOCAPS_LIB}/libaudiocaps.so.1")
+    native = {"LD_LIBRARY_PATH": MPV_LIB + (f":{AUDIOCAPS_LIB}" if have_ac else "")}
     add("unit", "unit", ["ctest", "--test-dir", a.build, "-R", "test_icefin", "--output-on-failure"], 900,
         {"QT_QPA_PLATFORM": "offscreen", **native})
     # The lab's only Vulkan device is lavapipe, which the app refuses unless told (vulkan_video's own lab note).
@@ -82,7 +85,7 @@ def entries(a):
         add(f"clone_layout-{th}", "theme", ["python3", f"{web}/clone_layout.py", "--app", B, "--server", "jf12", "--theme", th], 900, native, out=True)
 
     av = f"{src}/tests/icefin/avsim"
-    avenv = {"AVSIM_MEM_MB": "4096", "AVSIM_BASE": "avsim-icefin"}
+    avenv = {"AVSIM_MEM_MB": "4096", "AVSIM_BASE": "avsim-icefin", **({"AVSIM_AUDIOCAPS": AUDIOCAPS_LIB} if have_ac else {})}
     add("avsim-lab", "av", ["bash", "-c", f"bash {av}/avsim.sh up >/dev/null && python3 {av}/matrix.py; rc=$?; bash {av}/avsim.sh down >/dev/null; exit $rc"], 3600, avenv)
     add("avsim-icefin", "av", ["bash", "-c", f"bash {av}/avsim.sh up >/dev/null && python3 {av}/matrix.py --player icefin --app {BAV}; rc=$?; bash {av}/avsim.sh down >/dev/null; exit $rc"], 5400, avenv)
     add("avsim-public", "public", ["bash", "-c", f"bash {av}/avsim.sh up >/dev/null && python3 {av}/matrix.py --profiles public --player icefin --app {BAV}; rc=$?; bash {av}/avsim.sh down >/dev/null; exit $rc"], 5400, avenv)
