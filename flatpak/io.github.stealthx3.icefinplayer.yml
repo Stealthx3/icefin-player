@@ -200,8 +200,8 @@ modules:
       - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/audiocaps share/doc/audiocaps/LICENSE share/doc/audiocaps/NOTICE
     sources:
       - type: archive
-        url: https://github.com/Stealthx3/audiocaps/releases/download/v1.0.0/audiocaps-1.0.0-linux-x86_64.tar.gz
-        sha256: bc5a41b6229bf4f1a8100361386fc58f913ce7d4512949a6363e93b1113a3838
+        url: https://github.com/Stealthx3/audiocaps/releases/download/v1.1.0/audiocaps-1.1.0-linux-x86_64.tar.gz
+        sha256: e96d6b0eb8e525c4627bbd1bd881f7a8c81e68e3242cb507f398d85b443f256f
 
   # Add to Steam (Steam Shortcut Standard v1, D43): the helper vendored from ai-assets, its config and the five Steam
   # images from the brand kit (packaging/steam/). The app runs the helper from Client Settings -> Steam.

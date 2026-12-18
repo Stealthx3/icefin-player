@@ -9,6 +9,7 @@
 #include "Iec958Formats.h"
 #include <memory>
 #include <MpvController>
+#include <QDateTime>
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QStandardPaths>
@@ -143,7 +144,18 @@ void applyForCurrentTrack(MpvController* mpv, const QStringList& passthroughCode
   const Backend backend = out.backend ? *out.backend
                         : chosen ? *chosen : autoBackend(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
   std::optional<Eld> eld;
-  if (hdmiDevice && out.card >= 0) eld = monitor().update(device, readSinkEld(out.card, out.hdmiIndex));
+  if (hdmiDevice && out.card >= 0) {
+    // A receiver in standby: AudioCaps' last_sink is the remembered sink (2.0), EldMonitor's own memory the fallback.
+    std::optional<Eld> last;
+    eld = monitor().update(device, readSinkEld(out.card, out.hdmiIndex, &last), last);
+    if (eld && eld->stale)
+      qInfo().noquote() << "Icefin audio: receiver not ready; deciding on"
+                        << (last ? QString("AudioCaps' last sink, read %1 (%2 s ago)")
+                                       .arg(last->readAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(last->readAtMs).toString(Qt::ISODateWithMs) : QString("at an unknown time"))
+                                       .arg(last->readAtMs > 0 ? (QDateTime::currentMSecsSinceEpoch() - last->readAtMs) / 1000 : -1)
+                                 : QString("the last valid sink Icefin remembers"))
+                        << "-" << eld->summary();
+  }
   else if (hdmiDevice && out.card < 0 && !out.backend) eld = std::nullopt;  // "auto": card unknown, trust toggles
 
   const Standby standby = standbyForSetting(SettingsComponent::Get().value(SETTINGS_SECTION_AUDIO, "icefin_standby").toString());

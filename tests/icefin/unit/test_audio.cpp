@@ -84,6 +84,53 @@ private slots:
     QVERIFY(!Icefin::Audio::eldFromEndpoint(QJsonObject{{"id", "alsa:card1/pcm7p"}}));
   }
 
+  // 2.0 step 2: AudioCaps 1.1's sink_presence (schema 1.8) tells a receiver in standby (present, ELD not valid) from an
+  // unplugged cable, and last_sink is the sink read before the standby, with its read time. An older library (or
+  // usePresence false: schema below 1.8) leaves both to Icefin's reader.
+  void audioCapsSinkPresence()
+  {
+    using namespace Icefin::Audio;
+    const auto known = [](const QJsonValue& v) { return QJsonObject{{"state", "known"}, {"value", v}}; };
+    const QJsonObject sad{{"codec", "true_hd"}, {"max_channels", 8}, {"rates_hz", QJsonArray{48000, 192000}}};
+    QJsonObject descriptors = known(QJsonArray{sad});
+    descriptors["provenance"] = QJsonObject{{"layer", "sink"}, {"source", "alsa_eld"}, {"read_at_ms", 1766000000123LL}};
+    const QJsonObject lastSink{{"identity", QJsonObject{{"model_name", known("Lab AVR")}}}, {"audio_descriptors", descriptors}};
+    const QJsonObject standby{{"id", "alsa:card1/pcm3p"}, {"sink", QJsonObject{}},
+                              {"sink_presence", QJsonObject{{"present", known(true)}, {"eld_valid", known(false)}, {"last_sink", lastSink}}}};
+    auto s = sinkFromEndpoint(standby, true);
+    QVERIFY(s.presence && s.eld && s.eld->present && !s.eld->valid && s.eld->codecs.isEmpty());
+    QVERIFY(s.last && s.last->valid && s.last->supports(Codec::TrueHD));
+    QCOMPARE(s.last->readAtMs, qint64(1766000000123LL));
+    QCOMPARE(s.last->monitorName, QString("Lab AVR"));
+    // Before 1.8, or with the jack not known: no answer (Icefin's reader takes over).
+    QVERIFY(!sinkFromEndpoint(standby, false).presence && !sinkFromEndpoint(standby, false).eld);
+    QJsonObject unknownJack = standby;
+    unknownJack["sink_presence"] = QJsonObject{{"present", QJsonObject{{"state", "unknown"}}}, {"eld_valid", known(false)}};
+    QVERIFY(!sinkFromEndpoint(unknownJack, true).presence);
+    // Unplugged: not present, no last sink.
+    const QJsonObject unplugged{{"sink_presence", QJsonObject{{"present", known(false)}, {"eld_valid", known(false)}}}};
+    s = sinkFromEndpoint(unplugged, true);
+    QVERIFY(s.presence && s.eld && !s.eld->present && !s.eld->valid && !s.last);
+    // A valid sink: as eldFromEndpoint, presence known, no last sink.
+    QJsonObject on = standby;
+    on["sink"] = lastSink;
+    on["sink_presence"] = QJsonObject{{"present", known(true)}, {"eld_valid", known(true)}};
+    s = sinkFromEndpoint(on, true);
+    QVERIFY(s.presence && s.eld && s.eld->valid && !s.last);
+    // AudioCaps' answer for the output wins over Icefin's reader, standby included.
+    auto full = fixture("receiver_full.txt");
+    auto e = combineEld({true, Eld{true, false}, 5, {}, true, std::nullopt}, full);
+    QVERIFY(e && e->present && !e->valid);
+    // EldMonitor: AudioCaps' last sink is handed back (stale) before the monitor's own memory.
+    EldMonitor mon;
+    QVERIFY(mon.update("card1/hdmi0", full)->valid);
+    Eld last = *sinkFromEndpoint(standby, true).last;
+    auto r = mon.update("card1/hdmi0", Eld{true, false}, last);
+    QVERIFY(r && r->stale && r->monitorName == "Lab AVR" && r->readAtMs == 1766000000123LL);
+    r = mon.update("card1/hdmi0", Eld{true, false});
+    QVERIFY(r && r->stale && r->monitorName == full->monitorName);  // no last sink: the monitor's own memory
+  }
+
   void standbyKeepsLastKnown()
   {
     auto standby = fixture("standby.txt");
