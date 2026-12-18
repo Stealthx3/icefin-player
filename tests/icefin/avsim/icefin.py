@@ -37,7 +37,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "web"))
 from cdp import Page  # noqa: E402
 
-KEY = os.path.expanduser("~/.ssh/avsim")
 REMOTE_PORT, LOCAL_PORT = 9240, 9391
 LONG = 30  # seconds: long samples, room for a wake mid-track and the 4 s delay
 PASSTHROUGH = ["ac3", "eac3", "dts", "dts-hd", "truehd"]
@@ -78,7 +77,8 @@ class Icefin:
                  f"DISPLAY=:99 QT_QPA_PLATFORM=xcb LC_ALL=C.UTF-8 {libpath}nohup setsid dbus-run-session -- /tmp/icefin-player "
                  f"--config-dir=/tmp/icf --windowed --desktop --disable-gpu --remote-debugging-port={REMOTE_PORT} --log-level=info "
                  ">/tmp/icefin.log 2>&1 </dev/null & true")
-        self.tunnel = subprocess.Popen(["ssh", "-i", KEY, "-p", "2222", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+        key = os.environ.get("AVSIM_SSH_KEY") or os.path.expanduser("~/.ssh/avsim")
+        self.tunnel = subprocess.Popen(["ssh", "-i", key, "-p", os.environ.get("AVSIM_SSH_PORT") or "2222", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
                                         "-o", "LogLevel=ERROR", "-o", "ExitOnForwardFailure=yes", "-N", "-L",
                                         f"{LOCAL_PORT}:127.0.0.1:{REMOTE_PORT}", "lab@127.0.0.1"])
         self.page = Page(LOCAL_PORT, timeout=180)

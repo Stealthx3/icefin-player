@@ -18,21 +18,31 @@
 #   matrix [ARGS]         run matrix.py (ELD rows, hotplug, bitstream transport)
 #
 # Paths (outside the synced tree): ~/avsim/{qemu,img,run,capture,eld}. Client SSH: 127.0.0.1:2222, key ~/.ssh/avsim.
+#
+# A client something else runs (the IceSuite lab's layer-3 guest; `matrix.py --client lab-av` sets these): AVSIM_QMP
+# (its QMP socket), AVSIM_CAPTURE (the sink's capture folder), AVSIM_SSH_PORT, AVSIM_SSH_KEY, and AVSIM_HOME for this
+# tier's own files (default ~/avsim). With AVSIM_QMP set, profile, plug, unplug, ssh and status use that client, and
+# build, image, icefin-image, up and down refuse: its owner starts and stops it.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-AV="$HOME/avsim"; QEMU="$AV/qemu/bin/qemu-system-x86_64"
+AV="${AVSIM_HOME:-$HOME/avsim}"; QEMU="$AV/qemu/bin/qemu-system-x86_64"
 IMG_URL=https://cloud.debian.org/images/cloud/trixie/latest
 IMG=debian-13-generic-amd64.qcow2      # "generic", not "genericcloud": the cloud kernel has no sound drivers
-RUN="$AV/run"; CAP="$AV/capture"; ELD="$AV/eld"; KEY="$HOME/.ssh/avsim"
-PORT=2222; MEM_MB=${AVSIM_MEM_MB:-3072}; CPUS=${AVSIM_CPUS:-2}
+RUN="$AV/run"; CAP="${AVSIM_CAPTURE:-$AV/capture}"; ELD="$AV/eld"; KEY="${AVSIM_SSH_KEY:-$HOME/.ssh/avsim}"
+QMP_SOCK="${AVSIM_QMP:-$RUN/qmp.sock}"; EXTERNAL="${AVSIM_QMP:+1}"
+PORT="${AVSIM_SSH_PORT:-2222}"; MEM_MB=${AVSIM_MEM_MB:-3072}; CPUS=${AVSIM_CPUS:-2}
 SSH=(ssh -i "$KEY" -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 lab@127.0.0.1)
 
 die() { echo "avsim: $*" >&2; exit 1; }
 need_qemu() { [ -x "$QEMU" ] || die "no patched QEMU; run: avsim.sh build"; }
-running() { [ -f "$RUN/qemu.pid" ] && kill -0 "$(cat "$RUN/qemu.pid")" 2>/dev/null; }
+running() {
+  if [ -n "$EXTERNAL" ]; then [ -S "$QMP_SOCK" ]; return; fi
+  [ -f "$RUN/qemu.pid" ] && kill -0 "$(cat "$RUN/qemu.pid")" 2>/dev/null
+}
+own_client() { [ -z "$EXTERNAL" ] || die "$1: the client at $QMP_SOCK is started and stopped by its owner, not avsim.sh"; }
 
 qmp() { # qmp COMMAND-JSON — one QMP command over the client's control socket
-  python3 - "$RUN/qmp.sock" "$1" <<'PY'
+  python3 - "$QMP_SOCK" "$1" <<'PY'
 import json, socket, sys
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); f = s.makefile("rw")
 json.loads(f.readline())
@@ -161,7 +171,7 @@ cmd_profile() {
   running || die "client not running"
   local eld; eld="$(eld_for "$1")"
   qmp "{\"execute\":\"qom-set\",\"arguments\":{\"path\":\"/machine/peripheral/sink\",\"property\":\"eld\",\"value\":\"$eld\"}}" >/dev/null
-  echo "$1" > "$RUN/profile"
+  mkdir -p "$RUN"; echo "$1" > "$RUN/profile"
   echo "avsim: sink now $1"
 }
 
@@ -180,6 +190,9 @@ cmd_down() {
 }
 
 case "${1:-}" in
+  build|image|icefin-image|up|down) own_client "$1" ;;
+esac
+case "${1:-}" in
   build)   bash "$HERE/qemu/build.sh" ;;
   image)   cmd_image ;;
   icefin-image) shift; cmd_icefin_image "$@" ;;
@@ -188,7 +201,7 @@ case "${1:-}" in
   plug)    cmd_presence true ;;
   unplug)  cmd_presence false ;;
   ssh)     shift; "${SSH[@]}" "$@" ;;
-  status)  if running; then echo "avsim: running, profile $(cat "$RUN/profile" 2>/dev/null)"; else echo "avsim: stopped"; fi ;;
+  status)  if running; then echo "avsim: running${EXTERNAL:+ (external client, $QMP_SOCK)}, profile $(cat "$RUN/profile" 2>/dev/null)"; else echo "avsim: stopped"; fi ;;
   console) tail -n 40 "$RUN/serial.log" ;;
   down)    cmd_down ;;
   matrix)  shift; python3 "$HERE/matrix.py" "$@" ;;
