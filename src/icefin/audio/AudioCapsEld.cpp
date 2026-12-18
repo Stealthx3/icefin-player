@@ -28,9 +28,10 @@ struct Api
   void* (*probe)(void*, const char*, const char*) = nullptr;
   void (*snapshotFree)(void*) = nullptr;
   char* (*snapshotJson)(const void*) = nullptr;
+  int (*canPlay)(const void*, const char*, const char*, const char*, char**) = nullptr;
   void* ctx = nullptr;
   QString status;
-  bool presence = false;  // schema 1.8 or later: endpoints carry sink_presence (AudioCaps 1.1)
+  bool presence = false;  // schema 1.8 or later: endpoints carry sink_presence and ac_can_play takes the carrier (1.1)
 };
 
 Api& api()
@@ -42,7 +43,8 @@ Api& api()
     auto sym = [&](auto& f, const char* name) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(dlsym(a.lib, name)); return f != nullptr; };
     const bool ok = sym(a.abiVersion, "ac_abi_version") && sym(a.schemaVersion, "ac_schema_version") && sym(a.lastError, "ac_last_error")
         && sym(a.stringFree, "ac_string_free") && sym(a.contextNew, "ac_context_new") && sym(a.probe, "ac_probe")
-        && sym(a.snapshotFree, "ac_snapshot_free") && sym(a.snapshotJson, "ac_snapshot_json");
+        && sym(a.snapshotFree, "ac_snapshot_free") && sym(a.snapshotJson, "ac_snapshot_json")
+        && sym(a.canPlay, "ac_can_play");
     if (!ok || a.abiVersion() != 1) {
       a.status = ok ? QString("ABI %1, Icefin needs 1").arg(a.abiVersion()) : QString("missing functions");
       dlclose(a.lib); a.lib = nullptr; return a;
@@ -74,6 +76,56 @@ std::optional<Codec> codecOf(const QString& name)
   if (name == "true_hd") return Codec::TrueHD;
   return std::nullopt;
 }
+
+QString acCodec(Codec c)
+{
+  switch (c) {
+    case Codec::AC3: return "ac3";
+    case Codec::DTS: return "dts";
+    case Codec::EAC3: return "eac3";
+    case Codec::DTSHD: return "dts_hd";
+    case Codec::TrueHD: return "true_hd";
+  }
+  return {};
+}
+
+// 2.0 step 3: AudioCaps' ac_can_play for one output, over the snapshot its sink was read from (held until the last
+// Eld with it goes). The alsa_direct path: Icefin sets the sound server's IEC958 formats itself after deciding.
+// TODO(AudioCaps 1.1.2): ask with the carrier (kAskCarrier = true) once ac_can_play checks the IEC 61937 carrier
+// against the path's own range. Through 1.1.1 it checks it against the path's LPCM caps, which the sink's LPCM block
+// limits, so a TV with 2 ch / 48 kHz LPCM "can't carry" E-AC-3 or TrueHD it plays (12 public sinks in the lab, D64).
+// Until then AudioCaps answers for the codec and Icefin checks the carrier from the ELD (Passthrough.cpp).
+class AcCheck final : public SinkCheck
+{
+public:
+  static constexpr bool kAskCarrier = false;
+  AcCheck(void* snap, QString endpoint) : m_snap(snap), m_endpoint(std::move(endpoint)) {}
+  ~AcCheck() override { api().snapshotFree(m_snap); }
+  Answer canPlay(Codec c, int carrierChannels, int carrierRate, QString* why) const override
+  {
+    const QByteArray format = (kAskCarrier ? QString(R"({"codec":"%1","carrier":{"channels":%2,"rate_hz":%3}})")
+                                                 .arg(acCodec(c)).arg(carrierChannels).arg(carrierRate)
+                                           : QString(R"({"codec":"%1"})").arg(acCodec(c))).toUtf8();
+    char* reason = nullptr;
+    Api& a = api();
+    const int r = a.canPlay(m_snap, m_endpoint.toUtf8().constData(), "alsa_direct", format.constData(), &reason);
+    const QString text = reason ? QString::fromUtf8(reason) : QString();
+    if (reason) a.stringFree(reason);
+    qInfo().noquote() << QString("Icefin audio: AudioCaps can_play %1%2 on %3: %4%5")
+                             .arg(codecName(c))
+                             .arg(kAskCarrier ? QString(" (carrier %1 ch, %2 kHz)").arg(carrierChannels).arg(carrierRate / 1000) : QString())
+                             .arg(m_endpoint)
+                             .arg(r == 1 ? "yes" : r == 0 ? "no" : r == -1 ? "unknown" : "error")
+                             .arg(text.isEmpty() ? QString() : " (" + text + ")");
+    if (r == 1) return Yes;
+    if (r == 0) { if (why) *why = text.isEmpty() ? QString("%1 not carried").arg(codecName(c)) : text; return No; }
+    return Unknown;  // AC_UNKNOWN or AC_ERROR: Icefin's own checks
+  }
+
+private:
+  void* m_snap;
+  QString m_endpoint;
+};
 }
 
 // A SinkRecord (an endpoint's sink, or sink_presence's last_sink) as an Eld; nullopt without audio descriptors.
@@ -137,6 +189,7 @@ AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
   }
   if (ids.isEmpty()) return r;
   QJsonObject root;
+  void* held = nullptr;  // the snapshot: kept for ac_can_play when the output has a valid sink, else freed below
   {
     QMutexLocker lock(&probeLock());
     QElapsedTimer t;
@@ -146,7 +199,7 @@ AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
     char* json = a.snapshotJson(snap);
     root = QJsonDocument::fromJson(QByteArray(json ? json : "")).object();
     a.stringFree(json);
-    a.snapshotFree(snap);
+    held = snap;
     r.ms = t.elapsed();
   }
   r.answered = true;
@@ -177,7 +230,13 @@ AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
     r.eld = sinks[chosen].eld;
     r.presence = sinks[chosen].presence;
     r.last = sinks[chosen].last;
+    // Only with 1.1 (schema 1.8): the same release as sink_presence, so a remembered sink and AudioCaps' answers agree.
+    if (a.presence && r.eld && r.eld->valid) {
+      r.eld->check = std::make_shared<AcCheck>(held, hdmi[chosen].second.value("id").toString());
+      held = nullptr;
+    }
   }
+  if (held) a.snapshotFree(held);
   for (int i = 0; i < sinks.size(); ++i)
     if (i != chosen && sinks[i].eld && sinks[i].eld->valid) r.others.append(*sinks[i].eld);
   return r;
