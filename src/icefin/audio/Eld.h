@@ -1,6 +1,7 @@
 // Icefin: receiver capabilities from the HDMI ELD (PLAN 3.2, SPEC "Audio subsystem").
 #pragma once
 #include <QMap>
+#include <QtGlobal>
 #include <QString>
 #include <QStringList>
 #include <optional>
@@ -22,6 +23,7 @@ struct Eld
   int maxRate = 0;
   int maxChannels = 0;
   bool stale = false;       // set by EldMonitor when this is a remembered result
+  qint64 readAtMs = 0;      // when AudioCaps read it (ms since the epoch; its provenance), 0 = not known
 
   bool supports(Codec c) const { return codecs.contains(c); }
   QString summary() const;
@@ -43,7 +45,9 @@ class EldMonitor
 {
 public:
   // key identifies the output (e.g. "card1/hdmi0"); returns the current ELD, or the last valid one marked stale.
-  std::optional<Eld> update(const QString& key, const std::optional<Eld>& current);
+  // `last` is the sink AudioCaps remembers for a receiver in standby (its last_sink, 2.0): when given, it's the one
+  // handed back, and the monitor's own memory is the fallback.
+  std::optional<Eld> update(const QString& key, const std::optional<Eld>& current, const std::optional<Eld>& last = std::nullopt);
 
 private:
   QMap<QString, Eld> m_lastValid;

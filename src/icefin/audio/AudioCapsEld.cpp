@@ -1,11 +1,13 @@
 #include "AudioCapsEld.h"
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QMutex>
 #include <QRegularExpression>
+#include <QVersionNumber>
 #include <QtDebug>
 #include <algorithm>
 #include <dlfcn.h>
@@ -14,7 +16,7 @@ namespace Icefin::Audio
 {
 namespace
 {
-// The functions of AudioCaps' C ABI (include/audiocaps.h of v1.0.0) Icefin uses; ABI 1.
+// The functions of AudioCaps' C ABI (include/audiocaps.h of v1.1.0) Icefin uses; ABI 1.
 struct Api
 {
   void* lib = nullptr;
@@ -28,6 +30,7 @@ struct Api
   char* (*snapshotJson)(const void*) = nullptr;
   void* ctx = nullptr;
   QString status;
+  bool presence = false;  // schema 1.8 or later: endpoints carry sink_presence (AudioCaps 1.1)
 };
 
 Api& api()
@@ -44,6 +47,7 @@ Api& api()
       a.status = ok ? QString("ABI %1, Icefin needs 1").arg(a.abiVersion()) : QString("missing functions");
       dlclose(a.lib); a.lib = nullptr; return a;
     }
+    a.presence = QVersionNumber::fromString(QString::fromUtf8(a.schemaVersion())) >= QVersionNumber(1, 8);
     a.ctx = a.contextNew();
     a.status = a.ctx ? QString("audiocaps (ABI 1, schema %1)").arg(QString::fromUtf8(a.schemaVersion()))
                      : QString("no context: %1").arg(QString::fromUtf8(a.lastError()));
@@ -72,12 +76,13 @@ std::optional<Codec> codecOf(const QString& name)
 }
 }
 
-std::optional<Eld> eldFromEndpoint(const QJsonObject& endpoint)
+// A SinkRecord (an endpoint's sink, or sink_presence's last_sink) as an Eld; nullopt without audio descriptors.
+static std::optional<Eld> eldFromSink(const QJsonObject& sink)
 {
-  const QJsonObject sink = endpoint.value("sink").toObject();
   const QJsonValue sads = known(sink.value("audio_descriptors"));
   if (!sads.isArray() || sads.toArray().isEmpty()) return std::nullopt;
   Eld e;
+  e.readAtMs = sink.value("audio_descriptors").toObject().value("provenance").toObject().value("read_at_ms").toInteger();
   e.present = e.valid = true;  // AudioCaps reports a sink only from a valid ELD (or the EDID) of a present monitor
   e.monitorName = known(sink.value("identity").toObject().value("model_name")).toString();
   for (const QJsonValue& v : sads.toArray()) {
@@ -92,6 +97,26 @@ std::optional<Eld> eldFromEndpoint(const QJsonObject& endpoint)
     if (const auto codec = codecOf(c)) e.codecs[*codec] = qMax(e.codecs.value(*codec), ch);
   }
   return e;
+}
+
+std::optional<Eld> eldFromEndpoint(const QJsonObject& endpoint) { return eldFromSink(endpoint.value("sink").toObject()); }
+
+EndpointSink sinkFromEndpoint(const QJsonObject& endpoint, bool usePresence)
+{
+  EndpointSink r;
+  r.eld = eldFromEndpoint(endpoint);
+  const QJsonObject sp = endpoint.value("sink_presence").toObject();
+  const QJsonValue present = known(sp.value("present"));
+  if (!usePresence || !present.isBool()) return r;  // no sink_presence (AudioCaps 1.0), or the jack isn't known
+  r.presence = true;
+  if (r.eld) return r;
+  const QJsonValue valid = known(sp.value("eld_valid"));
+  Eld e;
+  e.present = present.toBool();
+  e.valid = e.present && valid.isBool() && valid.toBool();  // valid without descriptors: a sink that lists none
+  r.eld = e;
+  if (e.present && !e.valid) r.last = eldFromSink(sp.value("last_sink").toObject());
+  return r;
 }
 
 AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
@@ -138,23 +163,30 @@ AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
     if (transport == "hdmi_dp" || (transport.isEmpty() && names.value(pcm).contains("HDMI"))) hdmi.append({pcm, ep});
   }
   std::sort(hdmi.begin(), hdmi.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
-  int chosen = -1;
-  if (hdmiIndex >= 0) {
-    if (hdmiIndex < hdmi.size()) { chosen = hdmiIndex; r.eld = eldFromEndpoint(hdmi[hdmiIndex].second); }
-  } else {
-    for (int i = 0; i < hdmi.size() && !r.eld; ++i)
-      if ((r.eld = eldFromEndpoint(hdmi[i].second))) chosen = i;
+  QList<EndpointSink> sinks;
+  for (const auto& h : hdmi) sinks.append(sinkFromEndpoint(h.second, a.presence));
+  // hdmiIndex < 0: the first output with a valid sink; else, with sink_presence, the first with a sink attached, then
+  // the first output (as Icefin's reader takes the first valid ELD, then the first ELD file).
+  int chosen = hdmiIndex >= 0 ? (hdmiIndex < sinks.size() ? hdmiIndex : -1) : -1;
+  if (hdmiIndex < 0) {
+    for (int i = 0; i < sinks.size() && chosen < 0; ++i) if (sinks[i].eld && sinks[i].eld->valid) chosen = i;
+    for (int i = 0; i < sinks.size() && chosen < 0; ++i) if (sinks[i].presence && sinks[i].eld->present) chosen = i;
+    if (chosen < 0 && !sinks.isEmpty() && sinks[0].presence) chosen = 0;
   }
-  for (int i = 0; i < hdmi.size(); ++i)
-    if (i != chosen)
-      if (auto e = eldFromEndpoint(hdmi[i].second)) r.others.append(*e);
+  if (chosen >= 0) {
+    r.eld = sinks[chosen].eld;
+    r.presence = sinks[chosen].presence;
+    r.last = sinks[chosen].last;
+  }
+  for (int i = 0; i < sinks.size(); ++i)
+    if (i != chosen && sinks[i].eld && sinks[i].eld->valid) r.others.append(*sinks[i].eld);
   return r;
 }
 
 std::optional<Eld> combineEld(const AudioCapsSink& ac, const std::optional<Eld>& own, QString* note)
 {
   if (ac.eld) {
-    if (note && own && own->valid && own->monitorName != ac.eld->monitorName)
+    if (note && own && own->valid && ac.eld->valid && own->monitorName != ac.eld->monitorName)
       *note = QString("the readers name different receivers for this output: AudioCaps \"%1\", Icefin's reader \"%2\"")
                   .arg(ac.eld->monitorName, own->monitorName);
     return ac.eld;
@@ -177,19 +209,28 @@ std::optional<Eld> combineEld(const AudioCapsSink& ac, const std::optional<Eld>&
   return own;
 }
 
-std::optional<Eld> readSinkEld(int card, int hdmiIndex)
+std::optional<Eld> readSinkEld(int card, int hdmiIndex, std::optional<Eld>* last)
 {
   AudioCapsSink ac;
   if (qEnvironmentVariable("ICEFIN_ELD_SOURCE") != "icefin") ac = readEldAudioCaps(card, hdmiIndex);
-  const auto own = readEld(card, hdmiIndex);
+  // Icefin's reader only where AudioCaps has no answer for this output (not loaded, older than 1.1 and no valid sink,
+  // or the output unknown to it).
+  const auto own = ac.eld ? std::nullopt : readEld(card, hdmiIndex);
   QString note;
   const auto e = combineEld(ac, own, &note);
   if (!note.isEmpty()) qWarning().noquote() << "Icefin audio:" << note;
-  if (ac.eld)
-    qInfo().noquote() << QString("Icefin audio: sink from AudioCaps (%1 ms):").arg(ac.ms) << e->summary();
-  else
+  if (ac.eld) {
+    QString lastNote;
+    if (ac.last)
+      lastNote = QString("; its last sink, read %1: %2")
+                     .arg(ac.last->readAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(ac.last->readAtMs).toString(Qt::ISODateWithMs) : QString("at an unknown time"),
+                          ac.last->summary());
+    qInfo().noquote() << QString("Icefin audio: sink from AudioCaps (%1 ms):").arg(ac.ms) << e->summary() + lastNote;
+  } else {
     qInfo().noquote() << "Icefin audio: sink from Icefin's ELD reader (" + audioCapsStatus() + (ac.answered ? QString(", %1 ms").arg(ac.ms) : QString()) + "):"
                       << (e ? e->summary() : QString("none"));
+  }
+  if (last) *last = ac.eld ? ac.last : std::nullopt;
   return e;
 }
 

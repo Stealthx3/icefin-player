@@ -98,9 +98,14 @@ std::optional<Eld> readEld(int card, int hdmiIndex, const QString& procRoot)
   return first;
 }
 
-std::optional<Eld> EldMonitor::update(const QString& key, const std::optional<Eld>& current)
+std::optional<Eld> EldMonitor::update(const QString& key, const std::optional<Eld>& current, const std::optional<Eld>& last)
 {
   if (current && current->valid) { m_lastValid[key] = *current; return current; }
+  if (last && last->valid) {
+    Eld e = *last;
+    e.stale = true;  // as the monitor's own memory hands it back
+    return e;
+  }
   if (m_lastValid.contains(key)) { Eld e = m_lastValid[key]; e.stale = true; return e; }
   return current;
 }
