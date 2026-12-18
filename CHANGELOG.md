@@ -5,7 +5,7 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 ## [Unreleased]
 
 ### Changed
-- The receiver's capabilities come from AudioCaps 1.1.0, IceSuite's audio capability library, shipped with the app, including a receiver in standby and the sink it had before. IceFin's own HDMI ELD reader stays only for when the library is missing. Every audio decision stays the same as in 1.0.0.
+- The receiver's capabilities come from AudioCaps 1.1.2, IceSuite's audio capability library, shipped with the app, including a receiver in standby and the sink it had before. IceFin's own HDMI ELD reader stays only for when the library is missing. Every audio decision stays the same as in 1.0.0.
 
 ### Fixed
 - Client Settings → Theme: the tick box that allows a theme you installed to run its scripts didn't stay ticked, so its scripts couldn't be allowed there. 1.0.0 to 1.0.2 have this.
