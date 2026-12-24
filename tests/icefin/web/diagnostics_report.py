@@ -58,8 +58,9 @@ def main():
         page.wait_for("!!window.ApiClient && !!window.ApiClient.accessToken() && !!window.api && !!window.api.hardware", timeout=90)
         app_token = page.eval("window.ApiClient.accessToken()")
         sess = None
+        dev = page.eval("window.ApiClient.deviceId()")  # this app's own session: a shared server has others of the same user
         for _ in range(30):
-            cands = [s for s in srv.call("GET", "/Sessions?activeWithinSeconds=120") if s.get("UserName") == cred["user"] and s.get("SupportsRemoteControl")]
+            cands = [s for s in srv.call("GET", "/Sessions?activeWithinSeconds=120") if s.get("UserName") == cred["user"] and s.get("SupportsRemoteControl") and s.get("DeviceId") == dev]
             if cands:
                 sess = cands[0]
                 break
