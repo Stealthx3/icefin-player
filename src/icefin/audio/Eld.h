@@ -4,12 +4,22 @@
 #include <QtGlobal>
 #include <QString>
 #include <QStringList>
+#include <memory>
 #include <optional>
 
 namespace Icefin::Audio
 {
 // Bitstream formats Icefin can pass through. Values are CEA-861 audio coding types.
 enum class Codec { AC3 = 2, DTS = 7, EAC3 = 10, DTSHD = 11, TrueHD = 12 };
+
+// Whether the sink takes a bitstream with its IEC 61937 carrier, from another reader of the same sink (AudioCaps'
+// ac_can_play, 2.0 step 3). No: `why` gets the reason. Unknown: the caller checks the ELD itself.
+struct SinkCheck
+{
+  enum Answer { Yes, No, Unknown };
+  virtual ~SinkCheck() = default;
+  virtual Answer canPlay(Codec c, int carrierChannels, int carrierRate, QString* why) const = 0;
+};
 
 struct Eld
 {
@@ -23,6 +33,7 @@ struct Eld
   int maxRate = 0;
   int maxChannels = 0;
   bool stale = false;       // set by EldMonitor when this is a remembered result
+  std::shared_ptr<const SinkCheck> check;  // AudioCaps' answer for this output's sink (valid ELDs only), or null
   qint64 readAtMs = 0;      // when AudioCaps read it (ms since the epoch; its provenance), 0 = not known
 
   bool supports(Codec c) const { return codecs.contains(c); }

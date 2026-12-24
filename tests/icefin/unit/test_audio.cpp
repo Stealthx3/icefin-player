@@ -131,6 +131,57 @@ private slots:
     QVERIFY(r && r->stale && r->monitorName == full->monitorName);  // no last sink: the monitor's own memory
   }
 
+  // 2.0 step 3: AudioCaps' ac_can_play (with the IEC 61937 carrier) answers for a valid sink: yes passes on to the
+  // backend check, no falls back to PCM with its reason, unknown leaves it to Icefin's own ELD checks. A remembered
+  // (stale) sink is always Icefin's.
+  void audioCapsCanPlay()
+  {
+    using namespace Icefin::Audio;
+    struct Fake : SinkCheck
+    {
+      Answer a;
+      mutable QList<QPair<int, int>> asked;
+      explicit Fake(Answer x) : a(x) {}
+      Answer canPlay(Codec, int ch, int rate, QString* why) const override
+      {
+        asked.append({ch, rate});
+        if (a == No && why) *why = "limited by sink";
+        return a;
+      }
+    };
+    auto full = fixture("receiver_full.txt");
+    QVERIFY(full && full->supports(Codec::TrueHD));
+    const QSet<Codec> user{Codec::TrueHD, Codec::EAC3, Codec::AC3};
+    const Track truehd{"truehd", QString(), 8};
+    Eld e = *full;
+    auto yes = std::make_shared<Fake>(SinkCheck::Yes);
+    e.check = yes;
+    QCOMPARE(Icefin::Audio::decide(truehd, user, e, Backend::Alsa).mode, Decision::Passthrough);
+    QCOMPARE(yes->asked.value(0), qMakePair(8, 192000));  // TrueHD's carrier: 8 ch at 192 kHz (HBR)
+    QCOMPARE(Icefin::Audio::decide(truehd, user, e, Backend::Jack).mode, Decision::Pcm);  // yes still needs the backend
+    e.check = std::make_shared<Fake>(SinkCheck::No);
+    auto d = Icefin::Audio::decide(truehd, user, e, Backend::Alsa);
+    QCOMPARE(d.mode, Decision::Pcm);
+    QCOMPARE(d.reason, QString("AudioCaps: limited by sink"));
+    Eld lacking = *full;
+    lacking.codecs.remove(Codec::TrueHD);
+    lacking.check = std::make_shared<Fake>(SinkCheck::Unknown);
+    QCOMPARE(Icefin::Audio::decide(truehd, user, lacking, Backend::Alsa).reason, QString("receiver lacks TrueHD"));
+    lacking.check = std::make_shared<Fake>(SinkCheck::Yes);
+    QCOMPARE(Icefin::Audio::decide(truehd, user, lacking, Backend::Alsa).mode, Decision::Passthrough);  // AudioCaps' yes stands
+    Eld slow = *full;  // D64: the carrier stays Icefin's check from the ELD, after AudioCaps' yes too
+    slow.maxRate = 48000;
+    slow.check = std::make_shared<Fake>(SinkCheck::Yes);
+    QVERIFY(Icefin::Audio::decide(truehd, user, slow, Backend::Alsa).reason.startsWith("receiver's ELD tops out at 48 kHz"));
+    QCOMPARE(Icefin::Audio::decide(truehd, QSet<Codec>{}, lacking, Backend::Alsa).reason, QString("TrueHD not enabled"));  // user first
+    Eld stale = *full;
+    stale.stale = true;
+    auto unused = std::make_shared<Fake>(SinkCheck::No);
+    stale.check = unused;
+    Icefin::Audio::decide(truehd, user, stale, Backend::Alsa, Standby::Bitstream);
+    QVERIFY(unused->asked.isEmpty());
+  }
+
   void standbyKeepsLastKnown()
   {
     auto standby = fixture("standby.txt");

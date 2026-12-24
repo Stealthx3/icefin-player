@@ -56,12 +56,11 @@ bool WakeGate::update(bool valid, qint64 nowMs)
 static Decision decideReady(const Track& t, const QSet<Codec>& user, const std::optional<Eld>& eld, Backend backend)
 {
   const bool eldKnown = eld && (eld->valid || eld->stale);
-  auto ok = [&](Codec c, QString* why) {
-    if (!user.contains(c)) { *why = codecName(c) + " not enabled"; return false; }
-    if (eldKnown && !eld->supports(c)) { *why = "receiver lacks " + codecName(c); return false; }
+  // listed: whether to check the ELD's codec list too (not after AudioCaps' yes, which answers for the list).
+  auto receiverTakes = [&](Codec c, const Carrier& need, QString* why, bool listed = true) {
+    if (listed && eldKnown && !eld->supports(c)) { *why = "receiver lacks " + codecName(c); return false; }
     // The kernel opens the HDMI PCM only at the ELD's rates and channel count (PLAN 3.9): a sink listing E-AC-3 but
     // nothing above 48 kHz can't take E-AC-3's 192 kHz stream, and mpv stalls on the refused open instead of failing.
-    const Carrier need = carrier(c);
     if (eldKnown && eld->maxRate > 0 && need.rate > eld->maxRate) {
       *why = QString("receiver's ELD tops out at %1 kHz, %2 needs %3 kHz").arg(eld->maxRate / 1000.0).arg(codecName(c)).arg(need.rate / 1000);
       return false;
@@ -70,6 +69,21 @@ static Decision decideReady(const Track& t, const QSet<Codec>& user, const std::
       *why = QString("receiver's ELD has %1 channels, %2 needs %3").arg(eld->maxChannels).arg(codecName(c)).arg(need.channels);
       return false;
     }
+    return true;
+  };
+  auto ok = [&](Codec c, QString* why) {
+    if (!user.contains(c)) { *why = codecName(c) + " not enabled"; return false; }
+    const Carrier need = carrier(c);
+    // 2.0 step 3: AudioCaps answers whether a valid sink takes the codec (its alsa_direct path); Unknown leaves it to
+    // Icefin's own checks below. The carrier (rate, channels) stays Icefin's check from the ELD after a yes too: see
+    // AcCheck. A remembered (stale) sink is always Icefin's.
+    SinkCheck::Answer ac = SinkCheck::Unknown;
+    if (eld && eld->valid && !eld->stale && eld->check) {
+      QString acWhy;
+      ac = eld->check->canPlay(c, need.channels, need.rate, &acWhy);
+      if (ac == SinkCheck::No) { *why = "AudioCaps: " + acWhy; return false; }
+    }
+    if (!receiverTakes(c, need, why, ac == SinkCheck::Unknown)) return false;
     if (!backendCarries(backend, c)) { *why = "backend can't carry " + codecName(c); return false; }
     return true;
   };
