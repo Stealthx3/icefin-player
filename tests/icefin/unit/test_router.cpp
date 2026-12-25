@@ -6,6 +6,7 @@
 #include "icefin/render/MpvTarget.h"
 #include "icefin/display/DisplayCapsHdr.h"
 #include "icefin/display/RefreshPause.h"
+#include "icefin/suite/SuiteLibrary.h"
 #include <QJsonDocument>
 
 using namespace Icefin::Render;
@@ -77,6 +78,22 @@ private slots:
     QCOMPARE(modeIndexFor(kwin, {3840, 2160, 24000}), 3);
     QCOMPARE(modeIndexFor(kwin, {2560, 1440, 23976}), -1);
     QCOMPARE(modeIndexFor(kwin, {3840, 2160, 50000}), -1);
+  }
+
+  // D67: every IceSuite library loads through one seam; a build with ICEFIN_ICECAPS_SONAME maps them all to IceCaps.
+  void suiteLibrariesLoadThroughOneSeam()
+  {
+    using namespace Icefin::Suite;
+#ifdef ICEFIN_ICECAPS_SONAME
+    QCOMPARE(QString(soname(Library::AudioCaps)), QString(soname(Library::DisplayCaps)));
+#else
+    QCOMPARE(QString(soname(Library::AudioCaps)), QString("libaudiocaps.so.1"));
+    QCOMPARE(QString(soname(Library::DisplayCaps)), QString("libdisplaycaps.so.1"));
+#endif
+    QString err;
+    void* h = open(Library::DisplayCaps, &err);
+    QVERIFY(h || !err.isEmpty());  // loaded, or the loader's reason
+    close(h);
   }
 
   void displayCapsDecidesForMeasuredSinks()
