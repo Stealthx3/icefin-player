@@ -228,6 +228,30 @@ private slots:
     QCOMPARE(withTranscode.output, Output::Prompt);
     QCOMPARE(withTranscode.options, (QList<Option>{Option::PlayBaseLayer, Option::TranscodeHdr10, Option::TranscodeSdr, Option::Cancel}));
   }
+  // D66: DisplayCaps' "no" (its reason and finding) is in the route's reason: the log, the overlay and the prompt.
+  void displayCapsReasonInRoutes()
+  {
+    System sdr = vk(DisplayState::Sdr);
+    sdr.displayWhy = "DisplayCaps: HDR is off in the compositor (HDR_AVAILABLE_NOT_ENABLED)";
+    const Route hdr10 = route(Range::Hdr, sdr);
+    QCOMPARE(hdr10.output, Output::ToneMappedSdr);
+    QCOMPARE(hdr10.reason, QString("HDR10/HLG, display not in HDR (DisplayCaps: HDR is off in the compositor (HDR_AVAILABLE_NOT_ENABLED)): tone-mapped"));
+    System sdrTranscode = sdr;
+    sdrTranscode.serverTranscode = true;
+    const Route dv7 = route(Range::DolbyVision7, sdrTranscode);
+    QCOMPARE(dv7.output, Output::Prompt);
+    QVERIFY(dv7.reason.endsWith(", display not in HDR (DisplayCaps: HDR is off in the compositor (HDR_AVAILABLE_NOT_ENABLED))"));
+    QVERIFY(route(Range::DolbyVision7, sdr).reason.endsWith("tone-mapped (DisplayCaps: HDR is off in the compositor (HDR_AVAILABLE_NOT_ENABLED))"));
+    // Without DisplayCaps' answer every reason stays as in 1.0 (decision parity).
+    QCOMPARE(route(Range::Hdr, vk(DisplayState::Sdr)).reason, QString("HDR10/HLG, display not in HDR: tone-mapped"));
+    System dv7Plain = vk(DisplayState::Sdr);
+    dv7Plain.serverTranscode = true;
+    QCOMPARE(route(Range::DolbyVision7, dv7Plain).reason, QString("Dolby Vision 7: only the HDR10 base layer plays locally"));
+    // An HDR display, or a display state the probe gave, ignores a stale reason.
+    System hdrDisp = vk(DisplayState::Hdr);
+    hdrDisp.displayWhy = sdr.displayWhy;
+    QVERIFY(!route(Range::Hdr, hdrDisp).reason.contains("DisplayCaps"));
+  }
   // OpenGL fallback | Any | SDR, HDR10, HLG | tone-mapped by upstream's renderer
   void openGlBasic()
   {

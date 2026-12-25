@@ -50,6 +50,21 @@ private Q_SLOTS:
     QCOMPARE(snapshot(in).value("video").toMap().value("HDR10/HLG").toMap().value("output").toString(), QString("tone-mapped SDR"));
   }
 
+  // D66: when DisplayCaps decided "no" (source displaycaps), its reason and finding reach the router; the probe's own
+  // "no" doesn't add one.
+  void displayCapsNoReachesTheRouter()
+  {
+    Inputs in = vulkanHdr();
+    in.display = {{"hdr", "no"}, {"source", "displaycaps"}, {"probeHdr", "yes"}, {"reason", "HDR is off in the compositor"},
+                  {"finding", "HDR_AVAILABLE_NOT_ENABLED"}};
+    const System s = routerSystem(in);
+    QCOMPARE(s.display, DisplayState::Sdr);
+    QCOMPARE(s.displayWhy, QString("DisplayCaps: HDR is off in the compositor (HDR_AVAILABLE_NOT_ENABLED)"));
+    QVERIFY(snapshot(in).value("video").toMap().value("HDR10/HLG").toMap().value("reason").toString().contains("DisplayCaps: HDR is off in the compositor"));
+    in.display = {{"hdr", "no"}, {"source", "wayland"}};
+    QVERIFY(routerSystem(in).displayWhy.isEmpty());
+  }
+
   void hdrSettingOffMeansOff()
   {
     Inputs in = vulkanHdr();

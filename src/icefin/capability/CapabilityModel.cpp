@@ -35,6 +35,11 @@ System routerSystem(const Inputs& in)
   if (hdr == "yes") s.display = s.renderer != Renderer::Vulkan || in.hdrOutput ? DisplayState::Hdr : DisplayState::Sdr;
   else if (hdr == "no") s.display = DisplayState::Sdr;
   else s.display = DisplayState::Unknown;
+  // D66: DisplayCaps' "no" for a measured sink carries its reason and finding to the router (combineDisplay sets them).
+  if (hdr == "no" && in.display.value("source").toString() == "displaycaps") {
+    const QString reason = in.display.value("reason").toString(), finding = in.display.value("finding").toString();
+    s.displayWhy = "DisplayCaps: " + (reason.isEmpty() ? QString("no HDR on this path") : reason) + (finding.isEmpty() ? QString() : " (" + finding + ")");
+  }
   s.hdr = in.hdrSetting == "off" ? HdrPreference::Off : HdrPreference::Auto;
   s.serverTranscode = true;  // the page drops the transcode options when the user's policy forbids them
   return s;
