@@ -91,9 +91,9 @@ QString acCodec(Codec c)
 
 // 2.0 step 3: AudioCaps' ac_can_play for one output, over the snapshot its sink was read from (held until the last
 // Eld with it goes). The alsa_direct path: Icefin sets the sound server's IEC958 formats itself after deciding.
-// Asked with the IEC 61937 carrier (D64, done with the 1.1.2 pin): AudioCaps checks it against the kernel's HDMI
-// union for the path. 1.1.0 and 1.1.1 checked it against the sink's LPCM block and refused E-AC-3 or TrueHD that
-// 12 public sinks play, so they were asked codec-only. Icefin's own carrier check from the ELD stays after a yes
+// Asked with the IEC 61937 carrier (D64, done with the 1.1.3 pin): AudioCaps checks it against the kernel's HDMI
+// union for the path. Older releases refused E-AC-3 or TrueHD that 12 public sinks play (1.1.0 and 1.1.1 checked
+// the sink's LPCM block; 1.1.2 kept the first sink's range for the whole process), so they were asked codec-only. Icefin's own carrier check from the ELD stays after a yes
 // (Passthrough.cpp); the parity run judges both together.
 class AcCheck final : public SinkCheck
 {
