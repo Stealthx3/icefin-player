@@ -144,6 +144,31 @@ QVariantMap combineDisplay(const QVariantMap& probe, const DisplayCapsView& view
   return d;
 }
 
+namespace
+{
+// What DisplayCaps says about `screenName` from one probe of `ctx` (the live system, or a recorded capture).
+struct Answer { DisplayCapsView view; QJsonObject canShow; double peak = 0; };
+Answer answerFrom(Api& a, void* ctx, const QString& screenName, bool* ok)
+{
+  Answer r;
+  void* snap = a.probe(ctx, R"({"fields":["identity","modes","vrr","hdr","sink","effective","findings"]})", nullptr);
+  *ok = snap != nullptr;
+  if (!snap) { qWarning().noquote() << "Icefin display: DisplayCaps probe failed:" << QString::fromUtf8(a.lastError()); return r; }
+  const QJsonObject root = QJsonDocument::fromJson(takeString(a.snapshotJson(snap)).toUtf8()).object();
+  r.view = viewFromSnapshot(root, screenName);
+  if (!r.view.endpoint.isEmpty()) {
+    const QByteArray id = r.view.endpoint.toUtf8();
+    r.canShow = QJsonDocument::fromJson(takeString(a.canShow(snap, id.constData(), "wayland_color_managed", kHdr10)).toUtf8()).object();
+    if (r.canShow.value("answer").toString() == "yes") {
+      const QJsonObject rec = QJsonDocument::fromJson(takeString(a.bestMode(snap, id.constData(), "wayland_color_managed", kHdr10)).toUtf8()).object();
+      r.peak = rec.value("target_peak_nits").toDouble();
+    }
+  }
+  a.snapshotFree(snap);
+  return r;
+}
+}
+
 QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool wayland, bool gamescope)
 {
   Api& a = api();
@@ -155,19 +180,10 @@ QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool
   Cached& c = cache[screenName];
   const qint64 now = QDateTime::currentMSecsSinceEpoch();
   if (now - c.at > 5000) {
-    void* snap = a.probe(a.ctx, R"({"fields":["identity","modes","vrr","hdr","sink","effective","findings"]})", nullptr);
-    if (!snap) { qWarning().noquote() << "Icefin display: DisplayCaps probe failed:" << QString::fromUtf8(a.lastError()); return probe; }
-    const QJsonObject root = QJsonDocument::fromJson(takeString(a.snapshotJson(snap)).toUtf8()).object();
-    c = Cached{now, viewFromSnapshot(root, screenName), {}, 0};
-    if (!c.view.endpoint.isEmpty()) {
-      const QByteArray id = c.view.endpoint.toUtf8();
-      c.canShow = QJsonDocument::fromJson(takeString(a.canShow(snap, id.constData(), "wayland_color_managed", kHdr10)).toUtf8()).object();
-      if (c.canShow.value("answer").toString() == "yes") {
-        const QJsonObject rec = QJsonDocument::fromJson(takeString(a.bestMode(snap, id.constData(), "wayland_color_managed", kHdr10)).toUtf8()).object();
-        c.peak = rec.value("target_peak_nits").toDouble();
-      }
-    }
-    a.snapshotFree(snap);
+    bool ok = false;
+    const Answer ans = answerFrom(a, a.ctx, screenName, &ok);
+    if (!ok) return probe;
+    c = Cached{now, ans.view, ans.canShow, ans.peak};
     const QVariantMap out = combineDisplay(probe, c.view, c.canShow, c.peak, wayland, gamescope);
     const QVariantMap dc = out.value("displaycaps").toMap();
     qInfo().noquote() << QString("Icefin display: DisplayCaps for screen %1: %2").arg(screenName,
@@ -180,6 +196,26 @@ QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool
     return out;
   }
   return combineDisplay(probe, c.view, c.canShow, c.peak, wayland, gamescope);
+}
+
+QVariantMap displayFromCapture(const QVariantMap& probe, const QString& captureDir, const QString& screenName, bool wayland, bool gamescope,
+                               QString* error)
+{
+  Api& a = api();
+  auto fail = [&](const QString& why) { if (error) *error = why; return QVariantMap(); };
+  if (!a.lib) return fail("DisplayCaps " + a.status);
+  using NewFixture = void* (*)(const char*);
+  using Free = void (*)(void*);
+  auto newFixture = reinterpret_cast<NewFixture>(dlsym(a.lib, "dc_context_new_fixture"));
+  auto freeCtx = reinterpret_cast<Free>(dlsym(a.lib, "dc_context_free"));
+  if (!newFixture || !freeCtx) return fail("no dc_context_new_fixture in this DisplayCaps");
+  void* ctx = newFixture(captureDir.toUtf8().constData());
+  if (!ctx) return fail("dc_context_new_fixture: " + QString::fromUtf8(a.lastError()));
+  bool ok = false;
+  const Answer ans = answerFrom(a, ctx, screenName, &ok);
+  freeCtx(ctx);
+  if (!ok) return fail("probe failed");
+  return combineDisplay(probe, ans.view, ans.canShow, ans.peak, wayland, gamescope);
 }
 
 QString displayCapsStatus() { return api().status; }

@@ -6,6 +6,7 @@
 #include "icefin/render/MpvTarget.h"
 #include "icefin/display/DisplayCapsHdr.h"
 #include <QJsonDocument>
+#include <QFileInfo>
 
 using namespace Icefin::Render;
 
@@ -23,6 +24,36 @@ class TestRouter : public QObject
   Q_OBJECT
 private slots:
   // 2.0 step 5 (D66): the window's endpoint from a DisplayCaps snapshot, and when its HDR answer decides.
+  // D66 against a recorded capture: DisplayCaps' own lab-plasma fixture (KDE Wayland on a virtual display, fetched at
+  // its v1.0.0 commit by scripts/icefin/fetch-displaycaps-fixtures.sh, never committed here) replayed through the same
+  // path as a live probe. The window's screen matches the endpoint by wl_output and the sink is measured (QEMU's EDID
+  // is known), but DisplayCaps' HDR10 answer is unknown (no HDR data, no compositor HDR state), so
+  // HdrCapabilityProbe's answer stands: a measured sink alone doesn't let DisplayCaps decide. The case where DisplayCaps decides yes or no
+  // follows once DisplayCaps has a capture with a measured HDR sink (after refinement pass 1).
+  void displayCapsReplaysLabCaptures()
+  {
+    using namespace Icefin::Display;
+    const QString dir = qEnvironmentVariable("ICEFIN_DC_FIXTURES");
+    if (dir.isEmpty() || !QFileInfo::exists(dir + "/lab-plasma/manifest.json")) QSKIP("no DisplayCaps fixtures (ICEFIN_DC_FIXTURES)");
+    QString err;
+    const QVariantMap probe{{"hdr", "no"}, {"source", "wayland"}};
+    const QVariantMap out = displayFromCapture(probe, dir + "/lab-plasma", "Virtual-1", true, false, &err);
+    if (out.isEmpty() && err.startsWith("DisplayCaps ")) QSKIP(qPrintable(err));  // the library isn't on the path
+    QVERIFY2(!out.isEmpty(), qPrintable(err));
+    const QVariantMap dc = out.value("displaycaps").toMap();
+    QCOMPARE(dc.value("endpoint").toString(), QString("card0-Virtual-1"));
+    QVERIFY(dc.value("sinkKnown").toBool());
+    QCOMPARE(dc.value("canShowHdr10").toString(), QString("unknown"));
+    QCOMPARE(dc.value("decides").toBool(), false);
+    QCOMPARE(out.value("hdr").toString(), QString("no"));  // HdrCapabilityProbe's answer
+    QVERIFY(out.value("source").toString() != "displaycaps");
+    // The same capture under Gamescope or X11 never lets DisplayCaps decide either.
+    QCOMPARE(displayFromCapture(probe, dir + "/lab-plasma", "Virtual-1", true, true).value("displaycaps").toMap().value("decides").toBool(), false);
+    // A screen the capture doesn't have: no endpoint.
+    QVERIFY(displayFromCapture(probe, dir + "/lab-plasma", "HDMI-A-1", true, false).value("displaycaps").toMap().value("endpoint").toString().isEmpty());
+    QVERIFY(out.value("refreshHz").toList().contains(60.0));  // the capture's modes reach the capability model
+  }
+
   void displayCapsDecidesForMeasuredSinks()
   {
     using namespace Icefin::Display;

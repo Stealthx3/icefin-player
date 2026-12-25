@@ -34,6 +34,11 @@ QVariantMap combineDisplay(const QVariantMap& probe, const DisplayCapsView& view
 // Probes DisplayCaps at most every few seconds per screen.
 QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool wayland, bool gamescope);
 
+// displayFor's answer from a recorded capture (dc_context_new_fixture on a fixture directory DisplayCaps' own tests use)
+// instead of the live system, for the replay test. Empty map, and *error, when the library or the capture can't answer.
+QVariantMap displayFromCapture(const QVariantMap& probe, const QString& captureDir, const QString& screenName, bool wayland,
+                               bool gamescope, QString* error = nullptr);
+
 // "displaycaps (ABI 1, schema 1.x)", or why it isn't loaded.
 QString displayCapsStatus();
 }
