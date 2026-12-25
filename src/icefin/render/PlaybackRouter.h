@@ -27,6 +27,9 @@ struct System
   DisplayState display = DisplayState::Unknown;
   HdrPreference hdr = HdrPreference::Auto;
   bool serverTranscode = false;   // the server lets this user transcode
+  // Why the display isn't in HDR, when DisplayCaps decided "no" for a measured sink (2.0 step 5, D66): its reason and
+  // finding, e.g. "DisplayCaps: HDR is off in the compositor (HDR_AVAILABLE_NOT_ENABLED)". Empty otherwise.
+  QString displayWhy;
 };
 
 enum class Output { Sdr, ToneMappedSdr, Hdr, Prompt };

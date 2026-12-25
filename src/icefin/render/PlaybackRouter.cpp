@@ -68,6 +68,8 @@ Route route(Range source, const System& sys)
 {
   Route r;
   const bool hdrShown = sys.display == DisplayState::Hdr && sys.hdr == HdrPreference::Auto;
+  // D66: when DisplayCaps said the display can't show HDR, the reason says why (the log, the overlay, the prompt).
+  const QString why = sys.display == DisplayState::Sdr && !sys.displayWhy.isEmpty() ? " (" + sys.displayWhy + ")" : QString();
   if (sys.renderer == Renderer::OpenGlFallback) {
     if (source == Range::Sdr) { r.output = Output::Sdr; r.reason = "SDR source"; return r; }
     if (source == Range::Hdr) { r.output = Output::ToneMappedSdr; r.reason = "OpenGL fallback tone-maps HDR10/HLG"; return r; }
@@ -87,18 +89,18 @@ Route route(Range source, const System& sys)
       r.output = hdrShown ? Output::Hdr : Output::ToneMappedSdr;
       r.reason = rangeName(source) + (hdrShown ? " on an HDR display"
                                               : sys.hdr == HdrPreference::Off ? ", HDR output turned off: tone-mapped"
-                                              : ", display not in HDR: tone-mapped");
+                                              : ", display not in HDR" + why + ": tone-mapped");
       return r;
     case Range::DolbyVision7:
       // Base layer as HDR10 by default; the prompt offers the full grade by server transcode when there is one.
       r.baseLayerOnly = true;
       if (sys.serverTranscode) {
         r.output = Output::Prompt;
-        r.reason = "Dolby Vision 7: only the HDR10 base layer plays locally";
+        r.reason = "Dolby Vision 7: only the HDR10 base layer plays locally" + (why.isEmpty() ? QString() : ", display not in HDR" + why);
         r.options = promptOptions(sys, true);
       } else {
         r.output = hdrShown ? Output::Hdr : Output::ToneMappedSdr;
-        r.reason = "Dolby Vision 7 from its HDR10 base layer" + QString(hdrShown ? "" : ", tone-mapped");
+        r.reason = "Dolby Vision 7 from its HDR10 base layer" + QString(hdrShown ? "" : ", tone-mapped" + why);
       }
       return r;
   }
