@@ -41,28 +41,55 @@ static void reserveFor(const Output& out, Backend backend)
 
 // While a track plays as PCM because the receiver wasn't ready (Standby::Wake), watch its ELD; once it has been ready
 // for kWakeDelayMs, decide again for the playing track, which reopens the audio with the bitstream (PLAN 3.9).
+// 2.0 step 4: AudioCaps' watch tells when the receiver's ELD or jack changes; without it (no library, or one older
+// than 1.1) the ELD is read every 500 ms as in 1.0. Watch updates only record the state: the decision runs from the
+// event loop afterwards, so it never frees the watch from inside AudioCaps' callback.
 class WakeWatch : public QObject
 {
 public:
-  WakeWatch() { m_timer.setInterval(500); connect(&m_timer, &QTimer::timeout, this, &WakeWatch::tick); }
+  WakeWatch()
+  {
+    m_timer.setInterval(500);
+    connect(&m_timer, &QTimer::timeout, this, &WakeWatch::poll);
+    m_settle.setSingleShot(true);
+    connect(&m_settle, &QTimer::timeout, this, &WakeWatch::evaluate);
+  }
   void arm(MpvController* mpv, const QStringList& codecs, bool hdmi, const Output& out)
   {
+    disarm();
     m_mpv = mpv; m_codecs = codecs; m_hdmi = hdmi; m_out = out;
     m_path = mpv->getProperty("path").toString();
     m_gate.reset();
+    m_ready = false;
     m_clock.start();
-    m_timer.start();
+    m_watch = SinkWatch::start(out.card, out.hdmiIndex, [this](bool ready, const QString& name, const QString& diff) {
+      m_ready = ready;
+      if (!name.isEmpty()) m_name = name;
+      m_diff = diff;
+      m_settle.start(0);  // decide from the event loop, outside AudioCaps' callback
+    });
+    if (m_watch) qInfo().noquote() << "Icefin audio: waiting for the receiver through AudioCaps' watch";
+    else m_timer.start();
   }
-  void disarm() { m_timer.stop(); }
+  void disarm() { m_timer.stop(); m_settle.stop(); m_watch.reset(); }
 
 private:
-  void tick()
+  void poll()
+  {
+    const auto e = readEld(m_out.card, m_out.hdmiIndex);
+    m_ready = e && e->valid;
+    if (e) m_name = e->monitorName;
+    evaluate();
+  }
+  void evaluate()
   {
     if (!m_mpv || m_mpv->getProperty("idle-active").toBool() || m_mpv->getProperty("path").toString() != m_path) { disarm(); return; }
-    const auto e = readEld(m_out.card, m_out.hdmiIndex);
-    const bool ready = e && e->valid;
+    if (m_watch && !m_diff.isEmpty()) {
+      qInfo().noquote() << "Icefin audio: AudioCaps watch update -" << (m_ready ? "receiver ready" : "receiver not ready") << m_diff;
+      m_diff.clear();
+    }
     const bool wasWaiting = m_gate.waiting();
-    if (m_gate.update(ready, m_clock.elapsed())) {
+    if (m_gate.update(m_ready, m_clock.elapsed())) {
       disarm();
       qInfo().noquote() << "Icefin audio: receiver ready for" << kWakeDelayMs / 1000.0 << "s - deciding again for the playing track";
       const QString before = m_mpv->getProperty("audio-spdif").toString();
@@ -77,15 +104,29 @@ private:
       }
       return;
     }
-    if (ready && !wasWaiting)
-      qInfo().noquote() << "Icefin audio: receiver woke (" + e->monitorName + ") - bitstream in" << kWakeDelayMs / 1000.0 << "s if it stays ready";
-    else if (!ready && wasWaiting)
+    if (m_ready && !wasWaiting) {
+      m_readyAt = m_clock.elapsed();
+      qInfo().noquote() << "Icefin audio: receiver woke (" + m_name + ") - bitstream in" << kWakeDelayMs / 1000.0 << "s if it stays ready";
+    } else if (!m_ready && wasWaiting) {
       qInfo().noquote() << "Icefin audio: receiver not ready again - waiting for it";
+    }
+    // With the watch no update comes while the receiver stays ready: look again when the delay has passed (also after
+    // an unrelated update during the wait, which restarted the single-shot timer).
+    if (m_watch) {
+      if (m_gate.waiting()) m_settle.start(int(qMax<qint64>(0, kWakeDelayMs - (m_clock.elapsed() - m_readyAt))) + 50);
+      else m_settle.stop();
+    }
   }
 
-  QTimer m_timer;
+  QTimer m_timer;   // fallback: read the ELD every 500 ms
+  QTimer m_settle;  // with the watch: decide after an update, and again once the delay has passed
   QElapsedTimer m_clock;
   WakeGate m_gate;
+  std::unique_ptr<SinkWatch> m_watch;
+  bool m_ready = false;
+  qint64 m_readyAt = 0;
+  QString m_name;
+  QString m_diff;
   MpvController* m_mpv = nullptr;
   QStringList m_codecs;
   bool m_hdmi = false;

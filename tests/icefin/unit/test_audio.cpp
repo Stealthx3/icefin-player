@@ -182,6 +182,29 @@ private slots:
     QVERIFY(unused->asked.isEmpty());
   }
 
+  // 2.0 step 4: no AudioCaps callback after a SinkWatch is destroyed, however soon after its start (armed and disarmed
+  // quickly, as a flapping receiver does); some watches get their first update first, some are freed before it.
+  void audioCapsWatchStopsOnDestroy()
+  {
+    using namespace Icefin::Audio;
+    if (!audioCapsStatus().startsWith("audiocaps")) QSKIP("AudioCaps isn't loaded here");
+    auto late = std::make_shared<int>(0);
+    auto delivered = std::make_shared<int>(0);
+    for (int i = 0; i < 40; ++i) {
+      auto alive = std::make_shared<bool>(true);
+      auto w = SinkWatch::startScope("{}", [alive, late, delivered](bool, const QString&, const QString&) {
+        ++*(*alive ? delivered : late);
+      });
+      if (!w) QSKIP("this AudioCaps has no watch functions");
+      QTest::qWait(i % 10 == 0 ? 400 : (i % 3) * 5);
+      w.reset();
+      *alive = false;
+    }
+    QTest::qWait(500);
+    QCOMPARE(*late, 0);
+    QVERIFY(*delivered > 0);
+  }
+
   void standbyKeepsLastKnown()
   {
     auto standby = fixture("standby.txt");
