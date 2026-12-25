@@ -1,7 +1,10 @@
-# Icefin: daily upstream canary (docs/BRANCHING.md), through forkkit's shared workflow (icesuite fork canary).
-# Test-merges the upstream/master mirror branch into main in a throwaway worktree and reports conflicts. Nothing
-# is pushed; a red run means upstream drift needs attention before the next upstream merge. The mirror
+# Icefin: daily upstream canary (docs/BRANCHING.md). Test-merges the upstream/master mirror branch into main in a
+# throwaway worktree with forkkit's `icesuite fork canary` and reports conflicts. Nothing is pushed. The mirror
 # (icefin-upstream-mirror.yml) runs first, at 08:47 UTC.
+# Informational until the break-away is recorded (D65): the job passes on conflicts (it fails only when the tool
+# itself fails, with no report) and writes the count of upstream
+# commits not merged and the conflicting files to the run summary. These are forkkit's fork-canary.yml@v1.0.0 steps,
+# inlined because a job that calls a reusable workflow can't continue on error.
 name: icefin-upstream-canary
 
 on:
@@ -12,7 +15,53 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: forkkit-${{ github.repository }}-canary
+  cancel-in-progress: false
+
 jobs:
   canary:
-    uses: Stealthx3/icesuite-forkkit/.github/workflows/fork-canary.yml@v1.0.0
+    runs-on: ubuntu-latest
     permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          token: ${{ github.token }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: Stealthx3/icesuite-devkit@v1.0.0
+        with:
+          doctor: 'false'
+      - name: Install forkkit (the pinned version)
+        run: |
+          v="$(node -p "require('./.icesuite.json').plugins['icesuite-forkkit']")"
+          npm install -g --no-audit --no-fund "https://github.com/Stealthx3/icesuite-forkkit/releases/download/v$v/icesuite-forkkit-$v.tgz"
+          icesuite doctor
+      - name: Commit identity
+        run: |
+          echo "FORKKIT_GIT_NAME=github-actions[bot]" >> "$GITHUB_ENV"
+          echo "FORKKIT_GIT_EMAIL=41898282+github-actions[bot]@users.noreply.github.com" >> "$GITHUB_ENV"
+      - name: icesuite fork canary (informational, D65)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          icesuite fork canary > canary.txt 2>&1
+          rc=$?
+          cat canary.txt
+          {
+            echo "## Upstream canary (informational until the break-away, D65)"
+            echo
+            if [ "$rc" -eq 0 ]; then echo "Upstream merges cleanly."; else echo "Exit code $rc: upstream doesn't merge cleanly. Nothing fails until the break-away."; fi
+            echo
+            echo '```'
+            grep -E "^canary |upstream commit|conflict:" canary.txt | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # A conflict exits non-zero too (code 1, like any error), so tell them apart by the report: without a
+          # "canary " line the tool itself failed, and that fails the job.
+          grep -q "^canary " canary.txt || { echo "::error::icesuite fork canary failed before reporting (exit $rc)"; exit 1; }
+          exit 0
