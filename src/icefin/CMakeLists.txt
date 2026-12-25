@@ -1,5 +1,5 @@
 # Icefin sources compiled into upstream's jmp_core library (added by an ICEFIN-HOOK in src/CMakeLists.txt).
-add_sources(display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
+add_sources(suite/SuiteLibrary.cpp suite/SuiteLibrary.h display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h display/DisplayManagerKde.cpp display/DisplayManagerKde.h display/RefreshPause.cpp display/RefreshPause.h audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
             audio/AudioOutput.cpp audio/AudioOutput.h audio/AudioPolicy.cpp audio/AudioPolicy.h
             audio/Fallback.cpp audio/Fallback.h
             audio/DeviceReservation.cpp audio/DeviceReservation.h
@@ -20,6 +20,12 @@ add_sources(display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h audio/Eld.cpp au
             input/DuplicateGuard.cpp input/DuplicateGuard.h input/Lirc.cpp input/Lirc.h
             steam/SteamComponent.cpp steam/SteamComponent.h)
 # AudioCaps (2.0) is loaded at run time with dlopen (AudioCapsEld.cpp).
+# IceSuite's libraries all load through suite/SuiteLibrary (D67). 2.0 ships on IceCaps, the combined library: configure
+# with -DICEFIN_ICECAPS_SONAME=<its soname> and AudioCaps and DisplayCaps both resolve to it.
+set(ICEFIN_ICECAPS_SONAME "" CACHE STRING "IceCaps' soname: load it for every IceSuite library (2.0, D67); empty loads each on its own")
+if(ICEFIN_ICECAPS_SONAME)
+  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_compile_definitions jmp_core PRIVATE ICEFIN_ICECAPS_SONAME="${ICEFIN_ICECAPS_SONAME}")
+endif()
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_link_libraries jmp_core ${CMAKE_DL_LIBS})
 option(ICEFIN_AUDIOCAPS_PINNED "This build runs against the pinned AudioCaps release (the Flatpak, the lab): ac_can_play is asked with the carrier when the library has no ac_version" OFF)
 if(ICEFIN_AUDIOCAPS_PINNED)
@@ -73,6 +79,27 @@ if(ICEFIN_WAYLAND_SCANNER AND ICEFIN_WLC_FOUND AND EXISTS "${ICEFIN_CM_XML}")
   message(STATUS "Icefin: HDR capability probe with wp_color_manager_v1")
 else()
   message(STATUS "Icefin: HDR capability probe without wp_color_manager_v1 (wayland-scanner, wayland-client or wayland-protocols >= 1.41 missing)")
+endif()
+
+# KDE's output configuration (kde_output_device_v2, kde_output_management_v2) for refresh matching on Plasma (2.0 step 6,
+# D66). From plasma-wayland-protocols (the KDE SDK has it; Debian: plasma-wayland-protocols); without it the KDE backend
+# is compiled out and Wayland has no refresh switching, as in 1.0.
+find_package(PlasmaWaylandProtocols QUIET)
+set(ICEFIN_KDE_DEV_XML "${PLASMA_WAYLAND_PROTOCOLS_DIR}/kde-output-device-v2.xml")
+set(ICEFIN_KDE_MGMT_XML "${PLASMA_WAYLAND_PROTOCOLS_DIR}/kde-output-management-v2.xml")
+if(ICEFIN_WAYLAND_SCANNER AND ICEFIN_WLC_FOUND AND PlasmaWaylandProtocols_FOUND AND EXISTS "${ICEFIN_KDE_DEV_XML}" AND EXISTS "${ICEFIN_KDE_MGMT_XML}")
+  set(gen "${CMAKE_CURRENT_BINARY_DIR}")
+  foreach(p kde-output-device-v2 kde-output-management-v2)
+    set(xml "${PLASMA_WAYLAND_PROTOCOLS_DIR}/${p}.xml")
+    execute_process(COMMAND ${ICEFIN_WAYLAND_SCANNER} client-header "${xml}" "${gen}/${p}-client-protocol.h" COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND ${ICEFIN_WAYLAND_SCANNER} private-code "${xml}" "${gen}/${p}-protocol.c" COMMAND_ERROR_IS_FATAL ANY)
+    add_sources("${gen}/${p}-protocol.c")
+  endforeach()
+  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_link_libraries jmp_core PkgConfig::ICEFIN_WLC)
+  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_compile_definitions jmp_core PRIVATE ICEFIN_KDE_OUTPUT)
+  message(STATUS "Icefin: refresh switching on KDE Plasma (kde_output_management_v2)")
+else()
+  message(STATUS "Icefin: no refresh switching on KDE Plasma (wayland-scanner, wayland-client or plasma-wayland-protocols missing)")
 endif()
 
 # SDL3 gamepad layer (PLAN 7.1). It replaces upstream's SDL2 InputSDL: SDL2 and SDL3 export the same symbol names, so

@@ -18,6 +18,7 @@
 #endif
 
 #include "dummy/DisplayManagerDummy.h"
+#include "icefin/display/DisplayManagerKde.h" // ICEFIN-HOOK: refresh switching on KDE Plasma (2.0 step 6, D66)
 #include "input/InputComponent.h"
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -62,6 +63,7 @@ bool DisplayComponent::componentInitialize()
 #elif defined(Q_OS_WIN)
   m_displayManager = new DisplayManagerWin(this);
 #endif
+  if (auto* kde = Icefin::Display::createKdeManager(this)) { delete m_displayManager; m_displayManager = kde; } // ICEFIN-HOOK: the KDE Wayland backend (2.0 step 6, D66)
 
   if (initializeDisplayManager())
   {
@@ -125,7 +127,7 @@ bool DisplayComponent::switchToBestVideoMode(float frameRate)
   qDebug() << "Current display:" << currentDisplay << "mode:" << currentMode;
 
   DMMatchMediaInfo matchInfo(frameRate, false);
-  int bestmode = m_displayManager->findBestMatch(currentDisplay, matchInfo);
+  int bestmode = Icefin::Display::bestModeFor(m_displayManager, currentDisplay, frameRate, matchInfo); // ICEFIN-HOOK: DisplayCaps' best mode first (D66)
   if (bestmode >= 0)
   {
     if (bestmode != currentMode)
