@@ -13,6 +13,7 @@
 #include <QtDebug>
 #include <algorithm>
 #include <dlfcn.h>
+#include "icefin/suite/SuiteLibrary.h"
 
 namespace Icefin::Audio
 {
@@ -50,8 +51,9 @@ Api& api()
 {
   static Api a = [] {
     Api a;
-    a.lib = dlopen("libaudiocaps.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (!a.lib) { a.status = QString("not loaded: %1").arg(QString::fromUtf8(dlerror())); return a; }
+    QString err;
+    a.lib = Suite::open(Suite::Library::AudioCaps, &err);  // the suite seam (D67): IceCaps' combined library in 2.0
+    if (!a.lib) { a.status = QString("not loaded: %1").arg(err); return a; }
     auto sym = [&](auto& f, const char* name) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(dlsym(a.lib, name)); return f != nullptr; };
     const bool ok = sym(a.abiVersion, "ac_abi_version") && sym(a.schemaVersion, "ac_schema_version") && sym(a.lastError, "ac_last_error")
         && sym(a.stringFree, "ac_string_free") && sym(a.contextNew, "ac_context_new") && sym(a.probe, "ac_probe")
@@ -59,7 +61,7 @@ Api& api()
         && sym(a.canPlay, "ac_can_play");
     if (!ok || a.abiVersion() != 1) {
       a.status = ok ? QString("ABI %1, Icefin needs 1").arg(a.abiVersion()) : QString("missing functions");
-      dlclose(a.lib); a.lib = nullptr; return a;
+      Suite::close(a.lib); a.lib = nullptr; return a;
     }
     a.presence = QVersionNumber::fromString(QString::fromUtf8(a.schemaVersion())) >= QVersionNumber(1, 8);
     sym(a.version, "ac_version");  // optional (1.2)

@@ -5,6 +5,7 @@
 #include "icefin/render/VulkanDevice.h"
 #include "icefin/render/MpvTarget.h"
 #include "icefin/display/DisplayCapsHdr.h"
+#include "icefin/suite/SuiteLibrary.h"
 #include <QJsonDocument>
 
 using namespace Icefin::Render;
@@ -23,6 +24,22 @@ class TestRouter : public QObject
   Q_OBJECT
 private slots:
   // 2.0 step 5 (D66): the window's endpoint from a DisplayCaps snapshot, and when its HDR answer decides.
+  // D67: every IceSuite library loads through one seam; a build with ICEFIN_ICECAPS_SONAME maps them all to IceCaps.
+  void suiteLibrariesLoadThroughOneSeam()
+  {
+    using namespace Icefin::Suite;
+#ifdef ICEFIN_ICECAPS_SONAME
+    QCOMPARE(QString(soname(Library::AudioCaps)), QString(soname(Library::DisplayCaps)));
+#else
+    QCOMPARE(QString(soname(Library::AudioCaps)), QString("libaudiocaps.so.1"));
+    QCOMPARE(QString(soname(Library::DisplayCaps)), QString("libdisplaycaps.so.1"));
+#endif
+    QString err;
+    void* h = open(Library::DisplayCaps, &err);
+    QVERIFY(h || !err.isEmpty());  // loaded, or the loader's reason
+    close(h);
+  }
+
   void displayCapsDecidesForMeasuredSinks()
   {
     using namespace Icefin::Display;
