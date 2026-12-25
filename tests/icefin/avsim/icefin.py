@@ -31,7 +31,7 @@ Rows:
   icefin/fallback-silent    the HDMI device held and no other device: all three steps, the on-screen notice, and
                             the track still plays to the end silently instead of stalling
 """
-import json, os, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "web"))
@@ -68,6 +68,9 @@ class Icefin:
             if "not found" in out:
                 raise SystemExit("matrix: AudioCaps can't load in this client (missing libraries):\n" + out)
             libpath = "LD_LIBRARY_PATH=/tmp/ac "
+            ver = os.environ.get("AVSIM_AUDIOCAPS_VERSION", "")
+            if re.fullmatch(r"[0-9.]+", ver):  # the pinned release's version: IceFin asks with the carrier from 1.1.3
+                libpath += f"ICEFIN_AUDIOCAPS_VERSION={ver} "
         rc, out = M.client("ldd /tmp/icefin-player | grep 'not found' || true")
         if "not found" in out:
             raise SystemExit("matrix: Icefin can't run in this client (missing libraries); start it from the Icefin disk:\n"
