@@ -4,6 +4,8 @@
 #include "icefin/render/HdrCapabilityProbe.h"
 #include "icefin/render/VulkanDevice.h"
 #include "icefin/render/MpvTarget.h"
+#include "icefin/display/DisplayCapsHdr.h"
+#include <QJsonDocument>
 
 using namespace Icefin::Render;
 
@@ -20,6 +22,67 @@ class TestRouter : public QObject
 {
   Q_OBJECT
 private slots:
+  // 2.0 step 5 (D66): the window's endpoint from a DisplayCaps snapshot, and when its HDR answer decides.
+  void displayCapsDecidesForMeasuredSinks()
+  {
+    using namespace Icefin::Display;
+    const QByteArray json = R"({
+      "endpoints": [
+        {"id": "card1-DP-1", "correlation": [{"id": {"kind": "wl_output", "name": "DP-1"}, "confidence": "measured"}],
+         "layers": [{"layer": "sink_chain", "availability": {"state": "unknown", "reason": "no_sink"}, "caps": {}}],
+         "sink": null, "effective": []},
+        {"id": "card1-HDMI-A-1",
+         "correlation": [{"id": {"kind": "drm_connector", "name": "card1-HDMI-A-1"}, "confidence": "measured"},
+                         {"id": {"kind": "wl_output", "name": "HDMI-A-1"}, "confidence": "measured"}],
+         "layers": [{"layer": "sink_chain", "availability": {"state": "read"}, "caps": {}}],
+         "sink": {"edid": {"state": "known", "value": {"version": "1.3"}}},
+         "effective": [
+           {"presentation_path": "wayland", "caps": {}},
+           {"presentation_path": "wayland_color_managed", "caps": {
+             "modes": {"state": "known", "value": [{"width": 3840, "height": 2160, "refresh_millihz": 60000},
+                                                   {"width": 3840, "height": 2160, "refresh_millihz": 23976},
+                                                   {"width": 1920, "height": 1080, "refresh_millihz": 60000}]},
+             "vrr": {"state": "known", "value": {"min_millihz": 48000, "max_millihz": 120000, "kind": "edid"}}}}]}],
+      "findings": [{"code": "HDR_AVAILABLE_NOT_ENABLED", "severity": "info", "endpoint": "card1-HDMI-A-1"}]})";
+    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    const DisplayCapsView tv = viewFromSnapshot(root, "HDMI-A-1");
+    QCOMPARE(tv.endpoint, QString("card1-HDMI-A-1"));
+    QVERIFY(tv.sinkKnown);
+    QCOMPARE(tv.refreshHz, (QList<double>{60.0, 23.98}));
+    QCOMPARE(tv.vrrMaxHz, 120.0);
+    QCOMPARE(tv.hdrFinding, QString("HDR_AVAILABLE_NOT_ENABLED"));
+    const DisplayCapsView monitor = viewFromSnapshot(root, "DP-1");
+    QVERIFY(!monitor.endpoint.isEmpty() && !monitor.sinkKnown);  // no measured sink
+    QVERIFY(viewFromSnapshot(root, "HDMI-A-2").endpoint.isEmpty());
+
+    const QVariantMap probeYes{{"hdr", "yes"}, {"source", "wayland"}};
+    const QJsonObject no{{"answer", "no"}, {"hop", "compositor"}, {"reason", "HDR is off in the compositor"}};
+    const QJsonObject yes{{"answer", "yes"}};
+    const QJsonObject unknown{{"answer", "unknown"}};
+    // A measured sink on Wayland: DisplayCaps' no decides, with its reason and finding.
+    QVariantMap d = combineDisplay(probeYes, tv, no, 0, true, false);
+    QCOMPARE(d.value("hdr").toString(), QString("no"));
+    QCOMPARE(d.value("source").toString(), QString("displaycaps"));
+    QCOMPARE(d.value("reason").toString(), QString("HDR is off in the compositor"));
+    QCOMPARE(d.value("finding").toString(), QString("HDR_AVAILABLE_NOT_ENABLED"));
+    QCOMPARE(d.value("probeHdr").toString(), QString("yes"));
+    // Its yes decides too, with the peak from best_mode.
+    d = combineDisplay(QVariantMap{{"hdr", "unknown"}}, tv, yes, 1000, true, false);
+    QCOMPARE(d.value("hdr").toString(), QString("yes"));
+    QCOMPARE(d.value("peakNits").toDouble(), 1000.0);
+    // Anything less, and Icefin's probe answers as in 1.0: unknown, no measured sink, Gamescope, X11, no endpoint.
+    QCOMPARE(combineDisplay(probeYes, tv, unknown, 0, true, false).value("hdr").toString(), QString("yes"));
+    QCOMPARE(combineDisplay(probeYes, monitor, no, 0, true, false).value("hdr").toString(), QString("yes"));
+    QCOMPARE(combineDisplay(probeYes, tv, no, 0, true, true).value("hdr").toString(), QString("yes"));
+    QCOMPARE(combineDisplay(probeYes, tv, no, 0, false, false).value("hdr").toString(), QString("yes"));
+    QCOMPARE(combineDisplay(probeYes, DisplayCapsView{}, no, 0, true, false).value("source").toString(), QString("wayland"));
+    // The refresh rates and VRR range are reported either way; what DisplayCaps said is kept for the log.
+    d = combineDisplay(probeYes, tv, unknown, 0, true, true);
+    QCOMPARE(d.value("refreshHz").toList().size(), 2);
+    QCOMPARE(d.value("vrr").toMap().value("minHz").toDouble(), 48.0);
+    QCOMPARE(d.value("displaycaps").toMap().value("decides").toBool(), false);
+  }
+
   void ranges()
   {
     QCOMPARE(rangeFromJellyfin("SDR"), Range::Sdr);

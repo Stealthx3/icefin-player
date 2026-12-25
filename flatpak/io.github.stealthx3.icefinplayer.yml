@@ -23,6 +23,22 @@ finish-args:
   - --talk-name=org.freedesktop.ScreenSaver
   - --own-name=org.freedesktop.ReserveDevice1.*  # exclusive ALSA device reservation (3.5)
   - --own-name=org.mpris.MediaPlayer2.IcefinPlayer.*
+  # DisplayCaps (2.0 step 5, D66): the display chain (HDR capability, modes, VRR), from the pinned release's prebuilt
+  # library (LGPL-2.1-or-later). Icefin loads libdisplaycaps.so.1 at run time and uses its own HDR probe without it.
+  # The lab takes the same archive (scripts/icefin/fetch-displaycaps.sh).
+  - name: displaycaps
+    buildsystem: simple
+    only-arches:
+      - x86_64
+    build-commands:
+      - install -Dm755 lib/libdisplaycaps.so.1 ${FLATPAK_DEST}/lib/libdisplaycaps.so.1
+      - install -d ${FLATPAK_DEST}/share/displaycaps && cp -r share/displaycaps/. ${FLATPAK_DEST}/share/displaycaps/
+      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/displaycaps share/doc/displaycaps/LICENSE share/doc/displaycaps/NOTICE
+    sources:
+      - type: archive
+        url: https://github.com/Stealthx3/displaycaps/releases/download/v1.0.0/displaycaps-1.0.0-linux-x86_64.tar.gz
+        sha256: 0082993956e1ea70b7b09ebeb1786c8c50d79525a441777554aa120d34b56c67
+
   # Add to Steam (Steam Shortcut Standard v1, D43): Steam's folders only, never home. The same three paths Heroic Games
   # Launcher has on Flathub for its Add to Steam. Flathub justification: "Writes this app's own non-Steam shortcut and
   # its library artwork into Steam's userdata, on the user's request only."

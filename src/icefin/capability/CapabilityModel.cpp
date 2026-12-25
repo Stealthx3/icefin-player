@@ -1,4 +1,5 @@
 #include "CapabilityModel.h"
+#include "icefin/display/DisplayCapsHdr.h"
 #include <QCoreApplication>
 #include <QDebug>
 #include <QGuiApplication>
@@ -163,7 +164,7 @@ Inputs CapabilityModel::gather() const
   in.vulkanUsable = in.vulkanRenderer || (in.vulkanVideoPath && vulkanUsable());
   in.compositor = compositorState().toMap();
   in.hdrOutput = vulkanHdrOutput();
-  in.display = HdrCapabilityProbe::instance().current().toMap();
+  const QVariantMap probeDisplay = HdrCapabilityProbe::instance().current().toMap();
   const QString env = qEnvironmentVariable("ICEFIN_HDR_OUTPUT");
   const QVariant hs = SettingsComponent::Get().value(SETTINGS_SECTION_MAIN, "icefin_hdr_output");
   in.hdrSetting = !env.isEmpty() ? env : hs.isValid() && !hs.toString().isEmpty() ? hs.toString() : QString("auto");
@@ -187,6 +188,9 @@ Inputs CapabilityModel::gather() const
   } else {
     in.screen = {{"gamescope", gamescope}};
   }
+  // 2.0 step 5 (D66): DisplayCaps decides HDR for a measured sink on the Wayland colour-managed path; else the probe.
+  in.display = Display::displayFor(probeDisplay, scr ? scr->name() : QString(),
+                                   QGuiApplication::platformName().startsWith("wayland"), gamescope);
   if (m_mpv) {
     in.hwdecInterop = m_mpv->getProperty("hwdec-interop").toString();
     in.hwdecCurrent = m_mpv->getProperty("hwdec-current").toString();
