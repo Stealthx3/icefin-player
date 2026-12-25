@@ -101,14 +101,14 @@ QString acCodec(Codec c)
 
 // 2.0 step 3: AudioCaps' ac_can_play for one output, over the snapshot its sink was read from (held until the last
 // Eld with it goes). The alsa_direct path: Icefin sets the sound server's IEC958 formats itself after deciding.
-// TODO(AudioCaps 1.1.2): ask with the carrier (kAskCarrier = true) once ac_can_play checks the IEC 61937 carrier
-// against the path's own range. Through 1.1.1 it checks it against the path's LPCM caps, which the sink's LPCM block
-// limits, so a TV with 2 ch / 48 kHz LPCM "can't carry" E-AC-3 or TrueHD it plays (12 public sinks in the lab, D64).
-// Until then AudioCaps answers for the codec and Icefin checks the carrier from the ELD (Passthrough.cpp).
+// Asked with the IEC 61937 carrier (D64, done with the 1.1.3 pin): AudioCaps checks it against the kernel's HDMI
+// union for the path. Older releases refused E-AC-3 or TrueHD that 12 public sinks play (1.1.0 and 1.1.1 checked
+// the sink's LPCM block; 1.1.2 kept the first sink's range for the whole process), so they were asked codec-only. Icefin's own carrier check from the ELD stays after a yes
+// (Passthrough.cpp); the parity run judges both together.
 class AcCheck final : public SinkCheck
 {
 public:
-  static constexpr bool kAskCarrier = false;
+  static constexpr bool kAskCarrier = true;
   AcCheck(void* snap, QString endpoint) : m_snap(snap), m_endpoint(std::move(endpoint)) {}
   ~AcCheck() override { api().snapshotFree(m_snap); }
   Answer canPlay(Codec c, int carrierChannels, int carrierRate, QString* why) const override
