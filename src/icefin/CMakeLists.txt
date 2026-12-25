@@ -1,5 +1,5 @@
 # Icefin sources compiled into upstream's jmp_core library (added by an ICEFIN-HOOK in src/CMakeLists.txt).
-add_sources(display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
+add_sources(suite/SuiteLibrary.cpp suite/SuiteLibrary.h display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
             audio/AudioOutput.cpp audio/AudioOutput.h audio/AudioPolicy.cpp audio/AudioPolicy.h
             audio/Fallback.cpp audio/Fallback.h
             audio/DeviceReservation.cpp audio/DeviceReservation.h
@@ -20,6 +20,12 @@ add_sources(display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h audio/Eld.cpp au
             input/DuplicateGuard.cpp input/DuplicateGuard.h input/Lirc.cpp input/Lirc.h
             steam/SteamComponent.cpp steam/SteamComponent.h)
 # AudioCaps (2.0) is loaded at run time with dlopen (AudioCapsEld.cpp).
+# IceSuite's libraries all load through suite/SuiteLibrary (D67). 2.0 ships on IceCaps, the combined library: configure
+# with -DICEFIN_ICECAPS_SONAME=<its soname> and AudioCaps and DisplayCaps both resolve to it.
+set(ICEFIN_ICECAPS_SONAME "" CACHE STRING "IceCaps' soname: load it for every IceSuite library (2.0, D67); empty loads each on its own")
+if(ICEFIN_ICECAPS_SONAME)
+  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_compile_definitions jmp_core PRIVATE ICEFIN_ICECAPS_SONAME="${ICEFIN_ICECAPS_SONAME}")
+endif()
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_link_libraries jmp_core ${CMAKE_DL_LIBS})
 option(ICEFIN_AUDIOCAPS_PINNED "This build runs against the pinned AudioCaps release (the Flatpak, the lab): ac_can_play is asked with the carrier when the library has no ac_version" OFF)
 if(ICEFIN_AUDIOCAPS_PINNED)

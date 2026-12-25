@@ -8,6 +8,7 @@
 #include <QtDebug>
 #include <algorithm>
 #include <dlfcn.h>
+#include "icefin/suite/SuiteLibrary.h"
 
 namespace Icefin::Display
 {
@@ -35,8 +36,9 @@ Api& api()
 {
   static Api a = [] {
     Api a;
-    a.lib = dlopen("libdisplaycaps.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (!a.lib) { a.status = QString("not loaded: %1").arg(QString::fromUtf8(dlerror())); return a; }
+    QString err;
+    a.lib = Suite::open(Suite::Library::DisplayCaps, &err);  // the suite seam (D67): IceCaps' combined library in 2.0
+    if (!a.lib) { a.status = QString("not loaded: %1").arg(err); return a; }
     auto sym = [&](auto& f, const char* name) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(dlsym(a.lib, name)); return f != nullptr; };
     const bool ok = sym(a.abiVersion, "dc_abi_version") && sym(a.schemaVersion, "dc_schema_version") && sym(a.lastError, "dc_last_error")
         && sym(a.stringFree, "dc_string_free") && sym(a.contextNew, "dc_context_new") && sym(a.probe, "dc_probe")
@@ -44,7 +46,7 @@ Api& api()
         && sym(a.canShow, "dc_snapshot_can_show") && sym(a.bestMode, "dc_snapshot_best_mode");
     if (!ok || a.abiVersion() != 1) {
       a.status = ok ? QString("ABI %1, Icefin needs 1").arg(a.abiVersion()) : QString("missing functions");
-      dlclose(a.lib); a.lib = nullptr; return a;
+      Suite::close(a.lib); a.lib = nullptr; return a;
     }
     a.ctx = a.contextNew();
     a.status = a.ctx ? QString("displaycaps (ABI 1, schema %1)").arg(QString::fromUtf8(a.schemaVersion()))
