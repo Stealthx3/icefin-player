@@ -52,6 +52,9 @@ DisplayManager* createKdeManager(QObject* parent);
 using RestoreStore = std::pair<std::function<QString()>, std::function<void(const QString&)>>;
 void setRestoreStore(RestoreStore s);
 
+// How refresh switching works in this session (the KDE backend, X11, or why none), and a mode waiting to be restored.
+QString refreshSwitchStatus();
+
 // The mode for upstream's DisplayComponent::switchToBestVideoMode: DisplayCaps' answer on the KDE backend, else
 // DisplayManager::findBestMatch.
 int bestModeFor(DisplayManager* dm, int display, float fps, DMMatchMediaInfo& info);

@@ -185,10 +185,12 @@ void applyForCurrentTrack(MpvController* mpv, const QStringList& passthroughCode
   const Backend backend = out.backend ? *out.backend
                         : chosen ? *chosen : autoBackend(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
   std::optional<Eld> eld;
+  QString sinkSource;  // for the capability model and the diagnostics report
   if (hdmiDevice && out.card >= 0) {
     // A receiver in standby: AudioCaps' last_sink is the remembered sink (2.0), EldMonitor's own memory the fallback.
     std::optional<Eld> last;
     eld = monitor().update(device, readSinkEld(out.card, out.hdmiIndex, &last), last);
+    if (eld) sinkSource = eld->stale ? (last ? "AudioCaps' last sink" : "Icefin's memory") : eld->fromAudioCaps ? "AudioCaps" : "Icefin's ELD reader";
     if (eld && eld->stale)
       qInfo().noquote() << "Icefin audio: receiver not ready; deciding on"
                         << (last ? QString("AudioCaps' last sink, read %1 (%2 s ago)")
@@ -207,7 +209,8 @@ void applyForCurrentTrack(MpvController* mpv, const QStringList& passthroughCode
   Capability::CapabilityModel::instance().setSink({{"device", device}, {"hdmi", hdmiDevice}, {"present", eld && eld->present},
                                                    {"valid", eld && eld->valid}, {"stale", eld && eld->stale},
                                                    {"name", eld ? eld->monitorName : QString()},
-                                                   {"lpcmChannels", eld ? eld->lpcmChannels : 0}, {"codecs", eldCodecs}});
+                                                   {"lpcmChannels", eld ? eld->lpcmChannels : 0}, {"codecs", eldCodecs},
+                                                   {"source", sinkSource}});
   // Sound-server output: make sure the sink accepts the bitstream before mpv opens it (3.4).
   if (!d.spdif.isEmpty() && (backend == Backend::PipeWire || backend == Backend::PulseAudio)) {
     const QString sink = sinkFromDevice(device);
