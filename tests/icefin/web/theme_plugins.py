@@ -83,8 +83,9 @@ def main():
         page.wait_for("!!window.api && !!window.api.theme && !!document.querySelector('.skinHeader')", timeout=90)
         js = page.eval
         sess = None
+        dev = page.eval("window.ApiClient.deviceId()")  # this app's own session: a shared server has others of the same user
         for _ in range(30):
-            c = [s for s in srv.call("GET", "/Sessions?activeWithinSeconds=120") if s.get("UserName") == cred["user"] and s.get("SupportsRemoteControl")]
+            c = [s for s in srv.call("GET", "/Sessions?activeWithinSeconds=120") if s.get("UserName") == cred["user"] and s.get("SupportsRemoteControl") and s.get("DeviceId") == dev]
             if c:
                 sess = c[0]
                 break
