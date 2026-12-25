@@ -94,4 +94,7 @@ bool carrierFor(const char* version, bool pinned, QString* why = nullptr);
 
 // "audiocaps (ABI 1, schema 1.8.0)", or why it isn't loaded.
 QString audioCapsStatus();
+
+// How ac_can_play is asked (D64): "with the carrier - why" or "codec-only - why"; empty without the library.
+QString audioCapsCarrierMode();
 }

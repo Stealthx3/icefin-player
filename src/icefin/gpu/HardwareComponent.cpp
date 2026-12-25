@@ -22,6 +22,10 @@
 #include "Branding.h"
 #include "Version.h"
 #include "icefin/audio/AudioState.h"
+#include "icefin/audio/AudioCapsEld.h"
+#include "icefin/display/DisplayCapsHdr.h"
+#include "icefin/display/DisplayManagerKde.h"
+#include "icefin/suite/SuiteLibrary.h"
 #include "icefin/capability/CapabilityModel.h"
 #include "icefin/diag/Report.h"
 #include "icefin/log/Recent.h"
@@ -240,6 +244,12 @@ QString HardwareComponent::report() const
   const QVariantMap all = settings.allValues().toMap();
   for (const QString& section : Diag::reportSections())
     if (all.contains(section)) in.settings[section] = all.value(section);
+  in.suite = {{"audiocaps", Audio::audioCapsStatus()}, {"audiocapsCarrier", Audio::audioCapsCarrierMode()},
+              {"displaycaps", Display::displayCapsStatus()},
+              {"loader", QString::fromLatin1(Suite::soname(Suite::Library::AudioCaps)) == QLatin1String(Suite::soname(Suite::Library::DisplayCaps))
+                             ? QString("one library for all (%1, IceCaps)").arg(Suite::soname(Suite::Library::AudioCaps))
+                             : QString("separate libraries (%1, %2)").arg(Suite::soname(Suite::Library::AudioCaps), Suite::soname(Suite::Library::DisplayCaps))},
+              {"refresh", Display::refreshSwitchStatus()}};
   in.nowPlaying = PlayerComponent::Get().videoInformation();
   in.recentLog = Icefin::Log::recentLines();
   in.home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);

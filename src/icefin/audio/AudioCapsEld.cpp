@@ -159,6 +159,7 @@ static std::optional<Eld> eldFromSink(const QJsonObject& sink)
   if (!sads.isArray() || sads.toArray().isEmpty()) return std::nullopt;
   Eld e;
   e.readAtMs = sink.value("audio_descriptors").toObject().value("provenance").toObject().value("read_at_ms").toInteger();
+  e.fromAudioCaps = true;
   e.present = e.valid = true;  // AudioCaps reports a sink only from a valid ELD (or the EDID) of a present monitor
   e.monitorName = known(sink.value("identity").toObject().value("model_name")).toString();
   for (const QJsonValue& v : sads.toArray()) {
@@ -419,4 +420,11 @@ bool carrierFor(const char* version, bool pinned, QString* why)
 }
 
 QString audioCapsStatus() { return api().status; }
+
+QString audioCapsCarrierMode()
+{
+  const Api& a = api();
+  if (!a.lib) return QString();
+  return QString(a.carrier ? "with the carrier" : "codec-only") + " - " + a.carrierWhy;
+}
 }

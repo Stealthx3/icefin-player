@@ -80,7 +80,28 @@ static QString audioLine(const QVariantMap& audio, const QVariantMap& sink)
   } else {
     line += sink.value("hdmi").toBool() ? QString("; HDMI sink without a valid ELD") : QString("; no receiver read yet");
   }
+  if (!sink.value("source").toString().isEmpty()) line += "; sink from " + sink.value("source").toString();
   line += audio.value("bitstream").toBool() ? QString("; bitstreaming now") : QString();
+  return line;
+}
+
+// What DisplayCaps said for the window's screen (2.0 step 5, D66), by endpoint ID (a connector name, never a serial).
+static QString displayCapsLine(const QVariantMap& d)
+{
+  const QVariantMap dc = d.value("displaycaps").toMap();
+  if (dc.isEmpty()) return "not consulted";
+  if (dc.value("endpoint").toString().isEmpty()) return "no endpoint for this screen; Icefin's own probe decides";
+  QString line = dc.value("endpoint").toString() + ", sink " + (dc.value("sinkKnown").toBool() ? "measured" : "not measured")
+                 + ", HDR10 on wayland_color_managed: " + orUnknown(dc.value("canShowHdr10"));
+  if (dc.contains("reason")) line += " (" + dc.value("reason").toString() + ")";
+  if (dc.contains("finding")) line += ", " + dc.value("finding").toString();
+  line += dc.value("decides").toBool() ? QString(" -> DisplayCaps decides (HDR %1, Icefin's probe said %2)").arg(orUnknown(d.value("hdr")), orUnknown(d.value("probeHdr")))
+                                       : QString(" -> Icefin's own probe decides");
+  QStringList hz;
+  for (const QVariant& v : d.value("refreshHz").toList()) hz << QString::number(v.toDouble(), 'f', 2);
+  if (!hz.isEmpty()) line += "; modes at " + hz.join(", ") + " Hz";
+  const QVariantMap vrr = d.value("vrr").toMap();
+  if (!vrr.isEmpty()) line += QString("; VRR %1-%2 Hz").arg(vrr.value("minHz").toDouble(), 0, 'f', 0).arg(vrr.value("maxHz").toDouble(), 0, 'f', 0);
   return line;
 }
 
@@ -117,8 +138,15 @@ QString build(const ReportInputs& in)
     << (web.value("gbm").isValid() && !web.value("gbm").toBool() ? ", GBM off" : "") << "\n";
   o << "- **Display**: " << displayLine(caps.value("display").toMap()) << "; HDR output setting " << orUnknown(caps.value("hdrSetting"))
     << (renderer.value("hdrOutput").toBool() ? ", HDR output on" : "") << "\n";
+  o << "- **DisplayCaps**: " << displayCapsLine(caps.value("display").toMap()) << "\n";
+  const QVariant autoSwitch = in.settings.value("video").toMap().value("refreshrate.auto_switch");
+  o << "- **Refresh matching**: Display Refresh Rate Sync " << (autoSwitch.isValid() ? (autoSwitch.toBool() ? "on" : "off") : "?")
+    << ", switching " << orUnknown(in.suite.value("refresh")) << "\n";
   o << "- **Playback here**: " << (plays.isEmpty() ? QString("?") : plays.join(" · ")) << "\n";
   o << "- **Audio**: " << audioLine(in.audio, caps.value("audio").toMap()) << "\n";
+  o << "- **IceSuite libraries**: AudioCaps " << orUnknown(in.suite.value("audiocaps"))
+    << (in.suite.value("audiocapsCarrier").toString().isEmpty() ? QString() : ", ac_can_play " + in.suite.value("audiocapsCarrier").toString())
+    << "; DisplayCaps " << orUnknown(in.suite.value("displaycaps")) << "; " << orUnknown(in.suite.value("loader")) << "\n";
   // mpv says "mpv v0.40.0"; libass's version is a number (LIBASS_VERSION, 0x01703000 for 0.17.3), shown in hex.
   QString mpvVersion = orUnknown(versions.value("mpv"));
   if (mpvVersion.startsWith("mpv ")) mpvVersion = mpvVersion.mid(4);

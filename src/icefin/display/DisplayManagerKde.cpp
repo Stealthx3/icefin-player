@@ -23,6 +23,7 @@ namespace Icefin::Display
 namespace
 {
 const char* kStore = "icefin_refresh_restore";  // {"output","width","height","refreshMilliHz"} until restored
+QString g_status;  // how refresh switching works in this session, for the diagnostics report
 
 RestoreStore& store()
 {
@@ -407,20 +408,41 @@ int DisplayManagerKde::displayCapsMode(int display, float fps)
 
 void setRestoreStore(RestoreStore s) { store() = std::move(s); }
 
+QString refreshSwitchStatus()
+{
+  QString s = g_status;
+  if (s.isEmpty()) {
+    const QString platform = QGuiApplication::platformName();
+#ifdef ICEFIN_KDE_OUTPUT
+    s = platform.startsWith("wayland") ? QString("none") : platform == "xcb" ? QString("upstream's X11 (xrandr)") : QString("none on ") + platform;
+#else
+    s = platform == "xcb" ? QString("upstream's X11 (xrandr)") : QString("none (built without KDE's output configuration)");
+#endif
+  }
+  const QJsonObject r = loadRestore();
+  if (!r.isEmpty())
+    s += QString("; %1 waits to be restored to %2x%3@%4").arg(r.value("output").toString()).arg(r.value("width").toInt()).arg(r.value("height").toInt())
+             .arg(r.value("refreshMilliHz").toInt() / 1000.0, 0, 'f', 3);
+  return s;
+}
+
 DisplayManager* createKdeManager(QObject* parent)
 {
 #ifdef ICEFIN_KDE_OUTPUT
   if (!QGuiApplication::platformName().startsWith("wayland")) return nullptr;
   if (inGamescope()) {
+    g_status = "off: inside Gamescope, which owns the output";
     qInfo() << "Icefin display: inside Gamescope, no refresh switching (Gamescope owns the output)";
     return nullptr;
   }
   auto* m = new DisplayManagerKde(parent);
   if (!m->usable()) {
+    g_status = "none: the compositor doesn't offer KDE's output configuration";
     qInfo() << "Icefin display: the compositor doesn't offer KDE's output configuration; no refresh switching on Wayland";
     delete m;
     return nullptr;
   }
+  g_status = "KDE's output configuration (kde_output_management_v2)";
   qInfo() << "Icefin display: refresh switching through KDE's output configuration (kde_output_management_v2)";
   return m;
 #else

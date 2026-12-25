@@ -33,6 +33,7 @@ struct Eld
   int maxRate = 0;
   int maxChannels = 0;
   bool stale = false;       // set by EldMonitor when this is a remembered result
+  bool fromAudioCaps = false;  // read by AudioCaps (2.0), not by Icefin's own ELD reader (the diagnostics report says which)
   std::shared_ptr<const SinkCheck> check;  // AudioCaps' answer for this output's sink (valid ELDs only), or null
   qint64 readAtMs = 0;      // when AudioCaps read it (ms since the epoch; its provenance), 0 = not known
 

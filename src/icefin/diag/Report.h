@@ -1,7 +1,8 @@
 // Icefin: the diagnostics report beta testers attach to a bug report (PLAN 11.4, D28, docs/BETA-CHECKLIST.md).
 //
 // Client Settings -> Hardware -> Copy report puts it on the clipboard. Plain text in Markdown, so it pastes into a
-// GitHub issue as is: a summary first (what a triager reads), then the capability model, display and HDR state, the
+// GitHub issue as is: a summary first (what a triager reads; with 2.0 also what AudioCaps and DisplayCaps answered,
+// by endpoint ID only, and how refresh switching works), then the capability model, display and HDR state, the
 // audio sink and passthrough setup, the client's settings, what is playing now, and the recent Icefin, player-state
 // and warning lines from the log (src/icefin/log/Recent.h).
 //
@@ -25,6 +26,7 @@ struct ReportInputs
   QVariantMap capabilities;   // CapabilityModel snapshot (router.capabilities())
   QVariantMap web;            // HardwareComponent::results().web (4.3)
   QVariantMap audio;          // {bitstream, device, passthrough, ...}
+  QVariantMap suite;          // 2.0: {audiocaps, audiocapsCarrier, displaycaps, loader, refresh} status lines
   QVariantMap settings;       // section -> {key: value}; sections listed in reportSections()
   QString nowPlaying;         // PlayerComponent::videoInformation(), empty when idle
   QStringList recentLog;      // Icefin::Log::recentLines()

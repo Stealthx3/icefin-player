@@ -65,17 +65,22 @@ private slots:
     in.capabilities = {
       {"renderer", QVariantMap{{"api", "vulkan"}, {"videoPath", true}, {"hdrOutput", true},
                                {"compositor", QVariantMap{{"active", true}, {"output", "hdr10"}}}}},
-      {"display", QVariantMap{{"hdr", "yes"}, {"transfer", "pq"}, {"primaries", "bt2020"}, {"maxLuminance", 1000}, {"referenceLuminance", 203}}},
+      {"display", QVariantMap{{"hdr", "yes"}, {"transfer", "pq"}, {"primaries", "bt2020"}, {"maxLuminance", 1000}, {"referenceLuminance", 203},
+                              {"probeHdr", "yes"}, {"refreshHz", QVariantList{60.0, 23.98}}, {"vrr", QVariantMap{{"minHz", 48.0}, {"maxHz", 120.0}}},
+                              {"displaycaps", QVariantMap{{"endpoint", "card1-HDMI-A-1"}, {"sinkKnown", true}, {"canShowHdr10", "yes"}, {"decides", true}}}}},
       {"hdrSetting", "auto"},
       {"video", QVariantMap{{"hdr10", QVariantMap{{"output", "hdr10"}}}, {"sdr", QVariantMap{{"output", "sdr"}}}}},
       {"decoders", QVariantMap{{"hwdec", "auto"}, {"interop", "vaapi"}, {"current", "vaapi"},
                                {"samples", QVariantList{QVariantMap{{"codec", "hevc"}, {"ok", true}, {"hardware", true}, {"hwdec", "vaapi"}}}},
                                {"transcode", QStringList{"av1"}}}},
-      {"audio", QVariantMap{{"valid", true}, {"name", "AVR"}, {"codecs", QStringList{"ac3", "eac3"}}, {"lpcmChannels", 8}}},
+      {"audio", QVariantMap{{"valid", true}, {"name", "AVR"}, {"codecs", QStringList{"ac3", "eac3"}}, {"lpcmChannels", 8}, {"source", "AudioCaps"}}},
       {"versions", QVariantMap{{"mpv", "mpv v0.42.0"}, {"libass", 24129536}, {"qt", "6.11.0"}}}};
     in.web = {{"accelerated", true}, {"features", QVariantMap{{"Rasterization", "Hardware accelerated"}, {"Compositing", "Hardware accelerated"}}}};
     in.audio = {{"backend", "pipewire"}, {"device", "hdmi"}, {"deviceType", "hdmi"}, {"passthrough", QStringList{"ac3", "eac3"}}, {"bitstream", true}};
-    in.settings = {{"main", QVariantMap{{"userWebClient", "http://198.51.100.5:8096/web"}}}};
+    in.settings = {{"main", QVariantMap{{"userWebClient", "http://198.51.100.5:8096/web"}}}, {"video", QVariantMap{{"refreshrate.auto_switch", true}}}};
+    in.suite = {{"audiocaps", "audiocaps (ABI 1, schema 1.8.0)"}, {"audiocapsCarrier", "with the carrier - built against the pinned AudioCaps release"},
+                {"displaycaps", "displaycaps (ABI 1, schema 1.0.0)"}, {"loader", "separate libraries (libaudiocaps.so.1, libdisplaycaps.so.1)"},
+                {"refresh", "KDE's output configuration (kde_output_management_v2)"}};
     in.screens = {QVariantMap{{"name", "HDMI-A-1"}, {"size", "3840x2160"}, {"refresh", "60.00"}, {"dpr", 1.0}, {"primary", true}, {"window", true}}};
     in.nowPlaying = "URL: http://198.51.100.5:8096/Videos/1/stream?api_key=abcdef";
     in.recentLog = {"10:00:00.000 [info] Icefin router: HDR10 -> hdr10"};
@@ -85,7 +90,11 @@ private slots:
     for (const char* want : {"# IceFin Player diagnostics report", "## Summary", "Vulkan (compositor, HDR10 output)", "HDR (pq, bt2020, peak 1000 nits",
                              "hevc vaapi", "the server converts av1", "GPU-accelerated", "hdr10: hdr10", "receiver AVR (ac3, eac3, 8 ch)",
                              "passthrough ac3 eac3", "bitstreaming now", "Flatpak org.kde.Platform/x86_64/6.10", "mpv v0.42.0, FFmpeg", "libass 0x01703000", "HDMI-A-1: 3840x2160 @ 60.00 Hz",
-                             "## Now playing", "## Recent log", "Icefin router: HDR10 -> hdr10", "## Capability model", "## Settings",
+                             "## Now playing", "## Recent log",
+                             "**DisplayCaps**: card1-HDMI-A-1, sink measured, HDR10 on wayland_color_managed: yes -> DisplayCaps decides (HDR yes",
+                             "modes at 60.00, 23.98 Hz; VRR 48-120 Hz", "Display Refresh Rate Sync on, switching KDE's output configuration",
+                             "sink from AudioCaps", "**IceSuite libraries**: AudioCaps audiocaps (ABI 1, schema 1.8.0), ac_can_play with the carrier",
+                             "DisplayCaps displaycaps (ABI 1, schema 1.0.0); separate libraries", "Icefin router: HDR10 -> hdr10", "## Capability model", "## Settings",
                              "http://[server]/web", "http://[server]/Videos/1/stream"})
       QVERIFY2(r.contains(QLatin1String(want)), qPrintable(QString("missing: ") + want + "\n" + r));
     QVERIFY(!r.contains("198.51.100.5"));
@@ -95,6 +104,7 @@ private slots:
   {
     const QString r = Icefin::Diag::build({});
     QVERIFY(r.contains("## Summary") && r.contains("Nothing.") && r.contains("(none)") && r.contains("self-test not run"));
+    QVERIFY(r.contains("**DisplayCaps**: not consulted") && r.contains("Display Refresh Rate Sync ?") && r.contains("**IceSuite libraries**: AudioCaps ?"));
   }
 };
 
