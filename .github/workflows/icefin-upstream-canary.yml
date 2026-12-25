@@ -1,7 +1,8 @@
 # Icefin: daily upstream canary (docs/BRANCHING.md). Test-merges the upstream/master mirror branch into main in a
 # throwaway worktree with forkkit's `icesuite fork canary` and reports conflicts. Nothing is pushed. The mirror
 # (icefin-upstream-mirror.yml) runs first, at 08:47 UTC.
-# Informational until the break-away is recorded (D65): the job always passes and writes the count of upstream
+# Informational until the break-away is recorded (D65): the job passes on conflicts (it fails only when the tool
+# itself fails, with no report) and writes the count of upstream
 # commits not merged and the conflicting files to the run summary. These are forkkit's fork-canary.yml@v1.0.0 steps,
 # inlined because a job that calls a reusable workflow can't continue on error.
 name: icefin-upstream-canary
@@ -60,4 +61,7 @@ jobs:
             grep -E "^canary |upstream commit|conflict:" canary.txt | head -60
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # A conflict exits non-zero too (code 1, like any error), so tell them apart by the report: without a
+          # "canary " line the tool itself failed, and that fails the job.
+          grep -q "^canary " canary.txt || { echo "::error::icesuite fork canary failed before reporting (exit $rc)"; exit 1; }
           exit 0
