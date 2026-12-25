@@ -1,4 +1,4 @@
-// Icefin: the receiver's capabilities from AudioCaps (2.0, D57: libraries first). AudioCaps (v1.1.2, LGPL-2.1-or-later) is
+// Icefin: the receiver's capabilities from AudioCaps (2.0, D57: libraries first). AudioCaps (v1.1.3, LGPL-2.1-or-later) is
 // loaded at run time (libaudiocaps.so.1); without it, or when it can't read the output, Icefin's own ELD reader answers.
 #pragma once
 #include "Eld.h"

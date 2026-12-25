@@ -30,7 +30,7 @@ import argparse, glob, json, os, signal, subprocess, sys, time
 HOME = os.path.expanduser("~")
 MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
 # AudioCaps (2.0), the pinned release from scripts/icefin/fetch-audiocaps.sh; without it Icefin reads ELDs itself.
-AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.2/lib"
+AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.3/lib"
 
 
 def entries(a):
