@@ -34,6 +34,35 @@ QVariantMap combineDisplay(const QVariantMap& probe, const DisplayCapsView& view
 // Probes DisplayCaps at most every few seconds per screen.
 QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool wayland, bool gamescope);
 
+// Refresh matching (2.0 step 6, D66). A display mode as DisplayCaps and KDE's output configuration both describe it.
+struct OutputMode
+{
+  int width = 0, height = 0, refreshMilliHz = 0;
+  QString text() const { return QString("%1x%2@%3").arg(width).arg(height).arg(refreshMilliHz / 1000.0, 0, 'f', 3); }
+};
+
+// What DisplayCaps advises for a video on the window's endpoint. Switch: REFRESH_MISMATCH fired and
+// dc_snapshot_best_mode names the mode. Keep: DisplayCaps knows the modes and the active refresh fits. NoAnswer: no
+// library, no endpoint, or nothing to go on; the caller's own matcher decides.
+struct RefreshAdvice
+{
+  enum class Kind { NoAnswer, Keep, Switch };
+  Kind kind = Kind::NoAnswer;
+  QString endpoint;
+  OutputMode mode;
+  QString why;
+};
+
+// From a snapshot probed with the content in its options (`root`) and dc_snapshot_best_mode's JSON for the window's
+// endpoint (`best`, empty when it gave none).
+RefreshAdvice refreshAdviceFrom(const QJsonObject& root, const QString& screenName, const QJsonObject& best);
+
+// The index in `modes` of `want` (the same size, the closest refresh within 10 mHz), or -1.
+int modeIndexFor(const QList<OutputMode>& modes, const OutputMode& want);
+
+// Probes DisplayCaps with the video's frame rate and the current mode's size, then asks best_mode.
+RefreshAdvice refreshAdvice(const QString& screenName, double fps, const OutputMode& current);
+
 // "displaycaps (ABI 1, schema 1.x)", or why it isn't loaded.
 QString displayCapsStatus();
 }

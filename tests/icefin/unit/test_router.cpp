@@ -5,6 +5,7 @@
 #include "icefin/render/VulkanDevice.h"
 #include "icefin/render/MpvTarget.h"
 #include "icefin/display/DisplayCapsHdr.h"
+#include "icefin/display/RefreshPause.h"
 #include "icefin/suite/SuiteLibrary.h"
 #include <QJsonDocument>
 
@@ -24,6 +25,61 @@ class TestRouter : public QObject
   Q_OBJECT
 private slots:
   // 2.0 step 5 (D66): the window's endpoint from a DisplayCaps snapshot, and when its HDR answer decides.
+  // 2.0 step 6 (D66): DisplayCaps' REFRESH_MISMATCH and best_mode pick the mode; anything less leaves upstream's
+  // matcher to decide.
+  // D66: pause to the menu restores the mode and resuming in fullscreen switches again; turning the setting off
+  // during a switch restores at once.
+  void refreshPauseRule()
+  {
+    using namespace Icefin::Display;
+    //                      setting switched suspended paused fullscreen minimised
+    QCOMPARE(pauseAction(true, true, false, true, false, false), PauseAction::Restore);    // paused, left fullscreen
+    QCOMPARE(pauseAction(true, true, false, true, true, true), PauseAction::Restore);      // paused, minimised
+    QCOMPARE(pauseAction(true, true, false, true, true, false), PauseAction::None);        // paused in fullscreen
+    QCOMPARE(pauseAction(true, true, false, false, false, false), PauseAction::None);      // playing in a window
+    QCOMPARE(pauseAction(true, false, true, false, true, false), PauseAction::Reswitch);   // resumed in fullscreen
+    QCOMPARE(pauseAction(true, false, true, true, true, false), PauseAction::None);        // back to fullscreen, still paused
+    QCOMPARE(pauseAction(true, false, true, false, false, false), PauseAction::None);      // resumed in a window
+    QCOMPARE(pauseAction(false, true, false, false, true, false), PauseAction::Restore);   // setting turned off mid-film
+    QCOMPARE(pauseAction(false, false, true, false, true, false), PauseAction::None);      // off: no switch back
+    QCOMPARE(pauseAction(true, false, false, false, true, false), PauseAction::None);      // nothing switched
+  }
+
+  void displayCapsRefreshAdvice()
+  {
+    using namespace Icefin::Display;
+    const QByteArray json = R"({
+      "endpoints": [
+        {"id": "card1-HDMI-A-1", "correlation": [{"id": {"kind": "wl_output", "name": "HDMI-A-1"}, "confidence": "measured"}],
+         "layers": [{"layer": "sink_chain", "availability": {"state": "read"}, "caps": {}}],
+         "sink": {"edid": {"state": "known", "value": {"version": "1.3"}}}, "effective": []},
+        {"id": "card1-DP-1", "correlation": [{"id": {"kind": "wl_output", "name": "DP-1"}, "confidence": "measured"}],
+         "layers": [], "sink": null, "effective": []}],
+      "findings": [{"code": "REFRESH_MISMATCH", "severity": "warning", "endpoint": "card1-HDMI-A-1"}]})";
+    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    const QJsonObject best = QJsonDocument::fromJson(R"({"mode": {"width": 3840, "height": 2160, "refresh_millihz": 23976}})").object();
+
+    const RefreshAdvice tv = refreshAdviceFrom(root, "HDMI-A-1", best);
+    QCOMPARE(tv.kind, RefreshAdvice::Kind::Switch);
+    QCOMPARE(tv.endpoint, QString("card1-HDMI-A-1"));
+    QCOMPARE(tv.mode.refreshMilliHz, 23976);
+    QVERIFY(tv.why.contains("REFRESH_MISMATCH"));
+
+    QCOMPARE(refreshAdviceFrom(root, "DP-1", best).kind, RefreshAdvice::Kind::Keep);  // no mismatch on this endpoint
+    QCOMPARE(refreshAdviceFrom(root, "DP-1", {}).kind, RefreshAdvice::Kind::NoAnswer);  // nothing recommended
+    QCOMPARE(refreshAdviceFrom(root, "HDMI-A-1", {}).kind, RefreshAdvice::Kind::NoAnswer);  // a mismatch, no mode
+    QCOMPARE(refreshAdviceFrom(root, "HDMI-A-2", best).kind, RefreshAdvice::Kind::NoAnswer);  // no endpoint
+
+    // KWin's modes (as kde_output_device_v2 lists them) against the advice: same size, the closest refresh within 10 mHz.
+    const QList<OutputMode> kwin{{3840, 2160, 60000}, {3840, 2160, 23976}, {1920, 1080, 23976}, {3840, 2160, 24000}};
+    QCOMPARE(modeIndexFor(kwin, {3840, 2160, 23976}), 1);
+    QCOMPARE(modeIndexFor(kwin, {3840, 2160, 23978}), 1);  // rounding
+    QCOMPARE(modeIndexFor(kwin, {3840, 2160, 23950}), -1);
+    QCOMPARE(modeIndexFor(kwin, {3840, 2160, 24000}), 3);
+    QCOMPARE(modeIndexFor(kwin, {2560, 1440, 23976}), -1);
+    QCOMPARE(modeIndexFor(kwin, {3840, 2160, 50000}), -1);
+  }
+
   // D67: every IceSuite library loads through one seam; a build with ICEFIN_ICECAPS_SONAME maps them all to IceCaps.
   void suiteLibrariesLoadThroughOneSeam()
   {

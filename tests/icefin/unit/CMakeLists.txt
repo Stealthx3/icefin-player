@@ -22,6 +22,14 @@ target_link_libraries(test_icefin_router jmp_core Qt6::Test)
 target_include_directories(test_icefin_router PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME test_icefin_router COMMAND test_icefin_router)
 
+# Needs a compositor (QT_QPA_PLATFORM=wayland, ICEFIN_KDE_EXPECT): ctest runs it offscreen, where it skips;
+# tests/icefin/web/refresh_kde.py runs it on kwin_wayland and Weston in the lab.
+add_executable(test_icefin_kde_output test_kde_output.cpp)
+target_link_libraries(test_icefin_kde_output jmp_core Qt6::Test)
+target_include_directories(test_icefin_kde_output PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME test_icefin_kde_output COMMAND test_icefin_kde_output)
+set_tests_properties(test_icefin_kde_output PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")  # CI has no display
+
 add_executable(test_icefin_log test_log.cpp)
 target_link_libraries(test_icefin_log jmp_core Qt6::Test)
 target_include_directories(test_icefin_log PRIVATE ${CMAKE_SOURCE_DIR}/src)
