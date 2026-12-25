@@ -154,6 +154,18 @@ def stop_left(app):
     return len(found)
 
 
+def pinned(build):
+    """ICEFIN_AUDIOCAPS_PINNED from a build directory's CMakeCache.txt: True, False, or None without a cache."""
+    try:
+        with open(os.path.join(build, "CMakeCache.txt")) as f:
+            for line in f:
+                if line.startswith("ICEFIN_AUDIOCAPS_PINNED:"):
+                    return line.split("=", 1)[1].strip().upper() in ("ON", "1", "TRUE", "YES")
+        return False
+    except OSError:
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=f"{HOME}/src-matrix")
@@ -165,6 +177,8 @@ def main():
     ap.add_argument("--skip", default="")
     ap.add_argument("--out", default=f"{HOME}/lab-matrix/{time.strftime('%Y%m%d-%H%M')}")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--codec-only", action="store_true",
+                    help="run builds configured without ICEFIN_AUDIOCAPS_PINNED (ac_can_play asked codec-only) on purpose")
     a = ap.parse_args()
     # The app runs under its own process name: other lab sessions clear stray apps with pkill -x icefin-player.
     os.makedirs(a.out, exist_ok=True)
@@ -173,6 +187,14 @@ def main():
         os.symlink(f"{a.build}/src/icefin-player", a.app)
     groups, only, skip = set(a.groups.split(",")), set(filter(None, (a.only or "").split(","))), set(filter(None, a.skip.split(",")))
     todo = [e for e in entries(a) if (e["name"] in only if only else e["group"] in groups) and e["name"] not in skip]
+    # D64's gate: with AudioCaps on the path, a build without ICEFIN_AUDIOCAPS_PINNED asks ac_can_play codec-only, and
+    # a parity run would quietly compare the wrong thing. Refuse unless --codec-only says that's the point.
+    if os.path.exists(f"{AUDIOCAPS_LIB}/libaudiocaps.so.1") and not a.codec_only and not a.list:
+        for b in {a.build, a.build_av}:
+            if pinned(b) is False:
+                sys.exit(f"lab-matrix: {b} is configured without -DICEFIN_AUDIOCAPS_PINNED=ON, so IceFin would ask AudioCaps "
+                         f"codec-only. Reconfigure it as docs/LAB.md says (cmake -S <src> -B {b} ... -DICEFIN_AUDIOCAPS_PINNED=ON), "
+                         "or pass --codec-only to test that path on purpose.")
     if a.list:
         for e in todo:
             print(f"{e['group']:6} {e['name']}")

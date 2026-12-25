@@ -205,6 +205,22 @@ private slots:
     QVERIFY(*delivered > 0);
   }
 
+  // D64's gate: the carrier only from a library known to be 1.1.3 or later.
+  void audioCapsCarrierGate()
+  {
+    using namespace Icefin::Audio;
+    QString why;
+    QVERIFY(carrierFor("1.2.0", false, &why));   // 1: ac_version decides, even in a build that isn't pinned
+    QVERIFY(why.contains("1.2.0"));
+    QVERIFY(carrierFor("1.1.3", false));
+    QVERIFY(!carrierFor("1.1.2", true, &why));   // an older library reporting its version: codec-only, pinned or not
+    QVERIFY(why.contains("needs 1.1.3"));
+    QVERIFY(carrierFor(nullptr, true, &why));    // 2: no ac_version, a pinned build (Flatpak, lab)
+    QVERIFY(why.contains("ICEFIN_AUDIOCAPS_PINNED"));
+    QVERIFY(!carrierFor(nullptr, false, &why));  // 3: no ac_version, not pinned (a native build on a system library)
+    QVERIFY(why.contains("version unknown"));
+  }
+
   void standbyKeepsLastKnown()
   {
     auto standby = fixture("standby.txt");
