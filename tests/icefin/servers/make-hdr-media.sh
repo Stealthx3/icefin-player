@@ -4,8 +4,9 @@
 # Usage: tests/icefin/servers/make-hdr-media.sh [DEST]   (default ~/jf/media)
 #
 # Needs ffmpeg (libx265), mkvmerge (mkvtoolnix) and quietvoid's open-source hdr10plus_tool and dovi_tool
-# (`cargo install --locked hdr10plus_tool dovi_tool`; Debian's x265 drops dhdr10-info, so HDR10+ is injected after
-# encoding). Everything is generated: test patterns and tones, metadata written here. No third-party media.
+# (not on crates.io; build them from their GitHub tags: `cargo install --locked --git
+# https://github.com/quietvoid/hdr10plus_tool --tag 1.7.2 hdr10plus_tool`, and dovi_tool the same way at tag 2.3.1).
+# Debian's x265 drops dhdr10-info, so HDR10+ is injected after encoding. Everything is generated: test patterns and tones, metadata written here. No third-party media.
 # The pictures are not graded: they exist so Jellyfin classifies them (VideoRangeType) and Icefin routes them; a real
 # Dolby Vision grade's look is a beta row (docs/BETA-CHECKLIST.md).
 set -euo pipefail
