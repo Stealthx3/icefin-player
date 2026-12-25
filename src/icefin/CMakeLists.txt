@@ -21,6 +21,10 @@ add_sources(audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.
             steam/SteamComponent.cpp steam/SteamComponent.h)
 # AudioCaps (2.0) is loaded at run time with dlopen (AudioCapsEld.cpp).
 cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_link_libraries jmp_core ${CMAKE_DL_LIBS})
+option(ICEFIN_AUDIOCAPS_PINNED "This build runs against the pinned AudioCaps release (the Flatpak, the lab): ac_can_play is asked with the carrier when the library has no ac_version" OFF)
+if(ICEFIN_AUDIOCAPS_PINNED)
+  cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_compile_definitions jmp_core PRIVATE ICEFIN_AUDIOCAPS_PINNED)
+endif()
 
 # Native backdrop (PLAN 8.4): Qt ShaderTools bakes built-in themes' GLSL backdrops at load. Optional: without it
 # only precompiled .qsb backdrops load, and themes fall back to their web-layer effects.
