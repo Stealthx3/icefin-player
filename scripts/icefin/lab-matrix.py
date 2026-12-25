@@ -31,6 +31,7 @@ HOME = os.path.expanduser("~")
 MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
 # AudioCaps (2.0), the pinned release from scripts/icefin/fetch-audiocaps.sh; without it Icefin reads ELDs itself.
 AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.3/lib"
+DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.0.0/lib"  # the pin (fetch-displaycaps.sh, 2.0 step 5)
 
 
 def entries(a):
@@ -42,7 +43,8 @@ def entries(a):
         E.append({"name": name, "group": group, "cmd": cmd, "timeout": timeout, "env": env or {}, "out": out})
 
     have_ac = os.path.exists(f"{AUDIOCAPS_LIB}/libaudiocaps.so.1")
-    native = {"LD_LIBRARY_PATH": MPV_LIB + (f":{AUDIOCAPS_LIB}" if have_ac else "")}
+    have_dc = os.path.exists(f"{DISPLAYCAPS_LIB}/libdisplaycaps.so.1")
+    native = {"LD_LIBRARY_PATH": MPV_LIB + (f":{AUDIOCAPS_LIB}" if have_ac else "") + (f":{DISPLAYCAPS_LIB}" if have_dc else "")}
     add("unit", "unit", ["ctest", "--test-dir", a.build, "-R", "test_icefin", "--output-on-failure"], 900,
         {"QT_QPA_PLATFORM": "offscreen", **native})
     # The lab's only Vulkan device is lavapipe, which the app refuses unless told (vulkan_video's own lab note).
