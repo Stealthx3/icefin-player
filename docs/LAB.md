@@ -285,6 +285,7 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   cmake -S ~/src-matrix -B ~/build-matrix -G Ninja -DUSE_STATIC_MPVQT=ON -DENABLE_SDL2=OFF -DICEFIN_SDL3=ON -DICEFIN_AUDIOCAPS_PINNED=ON   # with the patched libmpv's PKG_CONFIG_PATH
   cmake -S ~/src-matrix -B ~/build-matrix-av -G Ninja -DUSE_STATIC_MPVQT=ON -DICEFIN_AUDIOCAPS_PINNED=ON                                 # stock libraries, for the Virtual AV client
   ```
+  `-DICEFIN_AUDIOCAPS_PINNED=ON` says the build runs against the pinned AudioCaps, so IceFin asks `ac_can_play` with the carrier (D64). With AudioCaps on the path, `lab-matrix.py` refuses a build directory without it (a parity run would quietly compare codec-only answers) unless `--codec-only` is passed to test that path on purpose.
   and the Flatpak installed from the same tree for `hdr_protocol` and `dbus_drop`.
 - **Sharing the VM:** before each test it waits while another session's test runs (the shared pads, displays and
   CPU), and the app runs under another process name so other sessions' `pkill -x icefin-player` leaves it alone.
