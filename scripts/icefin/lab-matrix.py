@@ -46,8 +46,10 @@ def entries(a):
     have_ac = os.path.exists(f"{AUDIOCAPS_LIB}/libaudiocaps.so.1")
     have_dc = os.path.exists(f"{DISPLAYCAPS_LIB}/libdisplaycaps.so.1")
     native = {"LD_LIBRARY_PATH": MPV_LIB + (f":{AUDIOCAPS_LIB}" if have_ac else "") + (f":{DISPLAYCAPS_LIB}" if have_dc else "")}
+    # DisplayCaps' own captures for the replay test (fetch-displaycaps-fixtures.sh); it skips without them
+    fixtures = {"ICEFIN_DC_FIXTURES": f"{HOME}/displaycaps-fixtures"} if os.path.isdir(f"{HOME}/displaycaps-fixtures") else {}
     add("unit", "unit", ["ctest", "--test-dir", a.build, "-R", "test_icefin", "--output-on-failure"], 900,
-        {"QT_QPA_PLATFORM": "offscreen", **native})
+        {"QT_QPA_PLATFORM": "offscreen", **native, **fixtures})
     # The lab's only Vulkan device is lavapipe, which the app refuses unless told (vulkan_video's own lab note).
     lavapipe = {**native, "ICEFIN_RENDERER_ALLOW_SOFTWARE": "1"}
     for t, extra in [("audio_delay_device", ["--server", "jf1011"]), ("audio_test_page", []),
