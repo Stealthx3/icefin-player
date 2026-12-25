@@ -3,8 +3,13 @@
 #pragma once
 #include "Eld.h"
 #include <QJsonObject>
+#include <QMap>
+#include <functional>
+#include <memory>
 #include <QString>
 #include <optional>
+
+class QSocketNotifier;
 
 namespace Icefin::Audio
 {
@@ -53,6 +58,33 @@ std::optional<Eld> readSinkEld(int card, int hdmiIndex = -1, std::optional<Eld>*
 
 // One endpoint's JSON as an Eld (exposed for the unit test). nullopt when it has no known sink.
 std::optional<Eld> eldFromEndpoint(const QJsonObject& endpoint);
+
+// 2.0 step 4: AudioCaps' watch on the hdmiIndex-th HDMI output of `card` (hdmiIndex < 0 as readEldAudioCaps), in
+// dispatch mode on the creating thread's event loop. onUpdate gets whether a sink is ready (attached with a valid
+// ELD), its name, and AudioCaps' diff; the first update is the state at start. After the SinkWatch is destroyed no
+// callback runs (its notifier goes first); the watch itself is freed on a worker thread. start returns nullptr without
+// a 1.1 library that has the watch functions: callers fall back to reading the ELD on a timer.
+class SinkWatch
+{
+public:
+  using Update = std::function<void(bool ready, const QString& name, const QString& diff)>;
+  static std::unique_ptr<SinkWatch> start(int card, int hdmiIndex, Update onUpdate);
+  // Any scope (the unit test's arm-and-disarm run); updates then always say not ready.
+  static std::unique_ptr<SinkWatch> startScope(const QByteArray& scopeJson, Update onUpdate);
+  ~SinkWatch();
+  SinkWatch(const SinkWatch&) = delete;
+  SinkWatch& operator=(const SinkWatch&) = delete;
+
+private:
+  SinkWatch() = default;
+  static void callback(void* user, const void* snap, const char* diff);
+  void* m_watch = nullptr;
+  std::unique_ptr<QSocketNotifier> m_notifier;
+  Update m_update;
+  int m_card = -1;
+  int m_index = -1;
+  QMap<int, QString> m_names;
+};
 
 // "audiocaps (ABI 1, schema 1.8.0)", or why it isn't loaded.
 QString audioCapsStatus();
