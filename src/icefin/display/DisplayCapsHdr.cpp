@@ -7,6 +7,7 @@
 #include <QVersionNumber>
 #include <QtDebug>
 #include <algorithm>
+#include <cmath>
 #include <dlfcn.h>
 
 namespace Icefin::Display
@@ -69,6 +70,13 @@ QString takeString(char* s)
 }
 
 const char* kHdr10 = R"({"hdr":"hdr10"})";
+
+// One probe at a time on the shared context.
+QMutex& probeLock()
+{
+  static QMutex m;
+  return m;
+}
 }
 
 DisplayCapsView viewFromSnapshot(const QJsonObject& root, const QString& screenName)
@@ -149,9 +157,8 @@ QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool
   Api& a = api();
   if (!a.ctx || screenName.isEmpty()) return probe;
   struct Cached { qint64 at = 0; DisplayCapsView view; QJsonObject canShow; double peak = 0; };
-  static QMutex lock;
   static QHash<QString, Cached> cache;
-  QMutexLocker locker(&lock);
+  QMutexLocker locker(&probeLock());
   Cached& c = cache[screenName];
   const qint64 now = QDateTime::currentMSecsSinceEpoch();
   if (now - c.at > 5000) {
@@ -180,6 +187,65 @@ QVariantMap displayFor(const QVariantMap& probe, const QString& screenName, bool
     return out;
   }
   return combineDisplay(probe, c.view, c.canShow, c.peak, wayland, gamescope);
+}
+
+RefreshAdvice refreshAdviceFrom(const QJsonObject& root, const QString& screenName, const QJsonObject& best)
+{
+  RefreshAdvice r;
+  r.endpoint = viewFromSnapshot(root, screenName).endpoint;
+  if (r.endpoint.isEmpty()) { r.why = QString("DisplayCaps has no endpoint for screen %1").arg(screenName); return r; }
+  bool mismatch = false;
+  for (const QJsonValue& f : root.value("findings").toArray()) {
+    const QJsonObject o = f.toObject();
+    if (o.value("code").toString() == "REFRESH_MISMATCH" && o.value("endpoint").toString() == r.endpoint) mismatch = true;
+  }
+  const QJsonObject m = best.value("mode").toObject();
+  const OutputMode want{m.value("width").toInt(), m.value("height").toInt(), m.value("refresh_millihz").toInt()};
+  if (want.width <= 0 || want.height <= 0 || want.refreshMilliHz <= 0) {
+    r.why = mismatch ? QString("DisplayCaps: REFRESH_MISMATCH on %1 but no recommended mode").arg(r.endpoint)
+                     : QString("DisplayCaps gave no recommendation for %1").arg(r.endpoint);
+    return r;
+  }
+  r.mode = want;
+  r.kind = mismatch ? RefreshAdvice::Kind::Switch : RefreshAdvice::Kind::Keep;
+  r.why = mismatch ? QString("DisplayCaps: REFRESH_MISMATCH on %1, best mode %2").arg(r.endpoint, want.text())
+                   : QString("DisplayCaps: the active refresh on %1 fits the video").arg(r.endpoint);
+  return r;
+}
+
+int modeIndexFor(const QList<OutputMode>& modes, const OutputMode& want)
+{
+  // The closest refresh within 10 mHz: KWin and DisplayCaps round a timing's rate apart by a millihertz or two, while
+  // 23.976 and 24 Hz are 24 mHz apart.
+  int best = -1, gap = 11;
+  for (int i = 0; i < modes.size(); ++i) {
+    const int d = std::abs(modes[i].refreshMilliHz - want.refreshMilliHz);
+    if (modes[i].width == want.width && modes[i].height == want.height && d < gap) { best = i; gap = d; }
+  }
+  return best;
+}
+
+RefreshAdvice refreshAdvice(const QString& screenName, double fps, const OutputMode& current)
+{
+  Api& a = api();
+  RefreshAdvice r;
+  if (!a.ctx) { r.why = "DisplayCaps " + a.status; return r; }
+  QJsonObject content{{"frame_rate_millihz", qRound(fps * 1000)}};
+  if (current.width > 0) { content["width"] = current.width; content["height"] = current.height; }
+  const QByteArray contentJson = QJsonDocument(content).toJson(QJsonDocument::Compact);
+  const QByteArray options = QJsonDocument(QJsonObject{{"content", content}}).toJson(QJsonDocument::Compact);
+  QMutexLocker locker(&probeLock());
+  void* snap = a.probe(a.ctx, R"({"fields":["identity","modes","sink","effective","findings"]})", options.constData());
+  if (!snap) { r.why = "DisplayCaps probe failed: " + QString::fromUtf8(a.lastError()); return r; }
+  const QJsonObject root = QJsonDocument::fromJson(takeString(a.snapshotJson(snap)).toUtf8()).object();
+  QJsonObject best;
+  const QString ep = viewFromSnapshot(root, screenName).endpoint;
+  if (!ep.isEmpty()) {
+    const QByteArray id = ep.toUtf8();
+    best = QJsonDocument::fromJson(takeString(a.bestMode(snap, id.constData(), nullptr, contentJson.constData())).toUtf8()).object();
+  }
+  a.snapshotFree(snap);
+  return refreshAdviceFrom(root, screenName, best);
 }
 
 QString displayCapsStatus() { return api().status; }

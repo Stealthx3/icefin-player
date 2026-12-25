@@ -8,7 +8,8 @@ Groups (default: all but "public"):
   theme   the theme engine and every theme's tests, plus clone_layout.py for every reference spec
   av      the Virtual AV tier: the lab rows and Icefin's own rows (matrix.py --player icefin)
   hdr     the virtual HDR display (hdr_protocol.py, the Flatpak), headless Gamescope (gamescope_hdr.py), and the HDR
-          probe's answer and the picture paths on every lab display (display_decisions.py)
+          probe's answer and the picture paths on every lab display (display_decisions.py), refresh matching's KDE
+          backend on kwin_wayland and Weston (refresh_kde.py)
   public  the 40 public sinks (matrix.py --profiles public, ~40 min)
   walk    the controller walk over every screen, stock and every theme, a pad family each and one inside Steam (7.6,
           up to ~2.5 h), and input_walk (11.7, D40: pad, keys and mouse, hours; --only input_walk);
@@ -95,6 +96,7 @@ def entries(a):
     add("hdr_protocol", "hdr", ["python3", f"{web}/hdr_protocol.py", "--app", a.flatpak], 1800)
     add("gamescope_hdr", "hdr", ["python3", f"{web}/gamescope_hdr.py", "--app", B], 1800, native)
     add("display_decisions", "hdr", ["python3", f"{web}/display_decisions.py", "--app", B, "--flatpak", a.flatpak], 1800, native)
+    add("refresh_kde", "hdr", ["python3", f"{web}/refresh_kde.py", "--build", a.build, "--app", B], 900, native)
     return E
 
 
