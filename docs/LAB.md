@@ -282,8 +282,8 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   `--list` prints the tests; `--only` / `--skip` take names. The budget test runs in `lab-icefin-htpcsim` (above).
 - **Tree and builds:** `~/src-matrix` (`git archive` of the commit plus the mpvqt submodule), built twice:
   ```
-  cmake -S ~/src-matrix -B ~/build-matrix -G Ninja -DUSE_STATIC_MPVQT=ON -DENABLE_SDL2=OFF -DICEFIN_SDL3=ON   # with the patched libmpv's PKG_CONFIG_PATH
-  cmake -S ~/src-matrix -B ~/build-matrix-av -G Ninja -DUSE_STATIC_MPVQT=ON                                   # stock libraries, for the Virtual AV client
+  cmake -S ~/src-matrix -B ~/build-matrix -G Ninja -DUSE_STATIC_MPVQT=ON -DENABLE_SDL2=OFF -DICEFIN_SDL3=ON -DICEFIN_AUDIOCAPS_PINNED=ON   # with the patched libmpv's PKG_CONFIG_PATH
+  cmake -S ~/src-matrix -B ~/build-matrix-av -G Ninja -DUSE_STATIC_MPVQT=ON -DICEFIN_AUDIOCAPS_PINNED=ON                                 # stock libraries, for the Virtual AV client
   ```
   and the Flatpak installed from the same tree for `hdr_protocol` and `dbus_drop`.
 - **Sharing the VM:** before each test it waits while another session's test runs (the shared pads, displays and

@@ -51,6 +51,7 @@ modules:
       - -DCMAKE_BUILD_TYPE=Release
       - -DUSE_STATIC_MPVQT=ON
       - -DICEFIN_FLATPAK=ON
+      - -DICEFIN_AUDIOCAPS_PINNED=ON   # the AudioCaps module below is the pinned release (D64 carrier gate)
       - -DENABLE_SDL2=OFF   # Icefin: SDL3 gamepad layer replaces InputSDL (PLAN 7.1)
       - -DICEFIN_SDL3=ON
     run-tests: true

@@ -5,7 +5,6 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
-#include <QFileInfo>
 #include <QMutex>
 #include <QRegularExpression>
 #include <QSocketNotifier>
@@ -38,8 +37,7 @@ struct Api
   int (*watchDispatch)(void*) = nullptr;
   void (*watchFree)(void*) = nullptr;
   bool watch = false;
-  // ac_can_play with the carrier (D64) only from a library known to be 1.1.3 or later: 1.1.0 to 1.1.2 share schema
-  // 1.8 and refuse E-AC-3 or TrueHD that plays. See carrierMode().
+  // ac_can_play with the carrier (D64) only from a library known to be 1.1.3 or later (carrierFor).
   const char* (*version)() = nullptr;
   bool carrier = false;
   QString carrierWhy;
@@ -47,30 +45,6 @@ struct Api
   QString status;
   bool presence = false;  // schema 1.8 or later: endpoints carry sink_presence and ac_can_play takes the carrier (1.1)
 };
-
-// Whether to ask ac_can_play with the carrier. AudioCaps 1.1.3 has no version call (ac_version is expected in 1.2), so:
-// the library's own ac_version when it has one; else the version the lab harness declares for the pinned release it
-// put on the path (ICEFIN_AUDIOCAPS_VERSION); else a library loaded from IceFin's own bundle (the Flatpak's /app,
-// which ships the pinned 1.1.3). Anything else, such as an older system library on a native build: codec-only.
-static void carrierMode(Api& a)
-{
-  static const QVersionNumber need(1, 1, 3);
-  QString known;
-  if (a.version) known = QString("AudioCaps %1").arg(QString::fromUtf8(a.version()));
-  else if (qEnvironmentVariableIsSet("ICEFIN_AUDIOCAPS_VERSION")) known = QString("AudioCaps %1 (declared)").arg(qEnvironmentVariable("ICEFIN_AUDIOCAPS_VERSION"));
-  if (!known.isEmpty()) {
-    const QVersionNumber v = QVersionNumber::fromString(a.version ? QString::fromUtf8(a.version()) : qEnvironmentVariable("ICEFIN_AUDIOCAPS_VERSION"));
-    a.carrier = v >= need;
-    a.carrierWhy = a.carrier ? known : known + ", the carrier needs 1.1.3";
-    return;
-  }
-  Dl_info info{};
-  const QString path = dladdr(reinterpret_cast<void*>(a.schemaVersion), &info) && info.dli_fname
-      ? QFileInfo(QString::fromUtf8(info.dli_fname)).canonicalFilePath() : QString();
-  a.carrier = path.startsWith("/app/");
-  a.carrierWhy = a.carrier ? QString("IceFin's bundled AudioCaps (%1)").arg(path)
-                           : QString("library version unknown (%1), the carrier needs 1.1.3").arg(path.isEmpty() ? QString("?") : path);
-}
 
 Api& api()
 {
@@ -92,7 +66,12 @@ Api& api()
     a.watch = a.presence && sym(a.watchNew, "ac_watch_new") && sym(a.watchFd, "ac_watch_fd")
         && sym(a.watchDispatch, "ac_watch_dispatch") && sym(a.watchFree, "ac_watch_free");
     a.ctx = a.contextNew();
-    carrierMode(a);
+#ifdef ICEFIN_AUDIOCAPS_PINNED
+    constexpr bool pinned = true;
+#else
+    constexpr bool pinned = false;
+#endif
+    a.carrier = carrierFor(a.version ? a.version() : nullptr, pinned, &a.carrierWhy);
     qInfo().noquote() << "Icefin audio: AudioCaps can_play" << (a.carrier ? "with the carrier" : "codec-only") << "-" << a.carrierWhy;
     a.status = a.ctx ? QString("audiocaps (ABI 1, schema %1)").arg(QString::fromUtf8(a.schemaVersion()))
                      : QString("no context: %1").arg(QString::fromUtf8(a.lastError()));
@@ -134,7 +113,7 @@ QString acCodec(Codec c)
 
 // 2.0 step 3: AudioCaps' ac_can_play for one output, over the snapshot its sink was read from (held until the last
 // Eld with it goes). The alsa_direct path: Icefin sets the sound server's IEC958 formats itself after deciding.
-// Asked with the IEC 61937 carrier (D64) when carrierMode() trusts the library: AudioCaps 1.1.3 checks it against the
+// Asked with the IEC 61937 carrier (D64) when carrierFor() trusts the library: AudioCaps 1.1.3 checks it against the
 // kernel's HDMI union for the path. Older releases refused E-AC-3 or TrueHD that 12 public sinks play (1.1.0 and 1.1.1
 // checked the sink's LPCM block; 1.1.2 kept the first sink's range for the whole process), so they are asked
 // codec-only. Icefin's own carrier check from the ELD stays after a yes (Passthrough.cpp).
@@ -416,6 +395,25 @@ void SinkWatch::callback(void* user, const void* snap, const char* diff)
     if (i >= 0 && sinks[i].eld) { ready = sinks[i].eld->valid; name = sinks[i].eld->monitorName; }
   }
   self->m_update(ready, name, QString::fromUtf8(diff ? diff : ""));
+}
+
+bool carrierFor(const char* version, bool pinned, QString* why)
+{
+  static const QVersionNumber need(1, 1, 3);
+  bool yes;
+  QString w;
+  if (version) {
+    yes = QVersionNumber::fromString(QString::fromUtf8(version)) >= need;
+    w = QString("AudioCaps %1").arg(QString::fromUtf8(version)) + (yes ? "" : ", the carrier needs 1.1.3");
+  } else if (pinned) {
+    yes = true;
+    w = "built against the pinned AudioCaps release (ICEFIN_AUDIOCAPS_PINNED)";
+  } else {
+    yes = false;
+    w = "library version unknown (no ac_version, not a pinned build), the carrier needs 1.1.3";
+  }
+  if (why) *why = w;
+  return yes;
 }
 
 QString audioCapsStatus() { return api().status; }

@@ -86,6 +86,12 @@ private:
   QMap<int, QString> m_names;
 };
 
+// Whether to ask ac_can_play with the IEC 61937 carrier (D64), which only AudioCaps 1.1.3 or later answers right
+// (1.1.0 to 1.1.2 share schema 1.8 and refuse E-AC-3 or TrueHD that plays). `version` is the library's ac_version
+// (AudioCaps 1.2), or nullptr without one: then `pinned`, the build-time ICEFIN_AUDIOCAPS_PINNED ("this build runs
+// against the pinned release": the Flatpak and the lab), decides. `why` gets the line IceFin logs once at load.
+bool carrierFor(const char* version, bool pinned, QString* why = nullptr);
+
 // "audiocaps (ABI 1, schema 1.8.0)", or why it isn't loaded.
 QString audioCapsStatus();
 }
