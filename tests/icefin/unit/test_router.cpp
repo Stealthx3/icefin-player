@@ -5,6 +5,7 @@
 #include "icefin/render/VulkanDevice.h"
 #include "icefin/render/MpvTarget.h"
 #include "icefin/display/DisplayCapsHdr.h"
+#include "icefin/display/RefreshPause.h"
 #include <QJsonDocument>
 
 using namespace Icefin::Render;
@@ -25,6 +26,24 @@ private slots:
   // 2.0 step 5 (D66): the window's endpoint from a DisplayCaps snapshot, and when its HDR answer decides.
   // 2.0 step 6 (D66): DisplayCaps' REFRESH_MISMATCH and best_mode pick the mode; anything less leaves upstream's
   // matcher to decide.
+  // D66: pause to the menu restores the mode and resuming in fullscreen switches again; turning the setting off
+  // during a switch restores at once.
+  void refreshPauseRule()
+  {
+    using namespace Icefin::Display;
+    //                      setting switched suspended paused fullscreen minimised
+    QCOMPARE(pauseAction(true, true, false, true, false, false), PauseAction::Restore);    // paused, left fullscreen
+    QCOMPARE(pauseAction(true, true, false, true, true, true), PauseAction::Restore);      // paused, minimised
+    QCOMPARE(pauseAction(true, true, false, true, true, false), PauseAction::None);        // paused in fullscreen
+    QCOMPARE(pauseAction(true, true, false, false, false, false), PauseAction::None);      // playing in a window
+    QCOMPARE(pauseAction(true, false, true, false, true, false), PauseAction::Reswitch);   // resumed in fullscreen
+    QCOMPARE(pauseAction(true, false, true, true, true, false), PauseAction::None);        // back to fullscreen, still paused
+    QCOMPARE(pauseAction(true, false, true, false, false, false), PauseAction::None);      // resumed in a window
+    QCOMPARE(pauseAction(false, true, false, false, true, false), PauseAction::Restore);   // setting turned off mid-film
+    QCOMPARE(pauseAction(false, false, true, false, true, false), PauseAction::None);      // off: no switch back
+    QCOMPARE(pauseAction(true, false, false, false, true, false), PauseAction::None);      // nothing switched
+  }
+
   void displayCapsRefreshAdvice()
   {
     using namespace Icefin::Display;

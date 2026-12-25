@@ -1,5 +1,5 @@
 # Icefin sources compiled into upstream's jmp_core library (added by an ICEFIN-HOOK in src/CMakeLists.txt).
-add_sources(display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h display/DisplayManagerKde.cpp display/DisplayManagerKde.h audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
+add_sources(display/DisplayCapsHdr.cpp display/DisplayCapsHdr.h display/DisplayManagerKde.cpp display/DisplayManagerKde.h display/RefreshPause.cpp display/RefreshPause.h audio/Eld.cpp audio/Eld.h audio/AudioCapsEld.cpp audio/AudioCapsEld.h audio/Passthrough.cpp audio/Passthrough.h
             audio/AudioOutput.cpp audio/AudioOutput.h audio/AudioPolicy.cpp audio/AudioPolicy.h
             audio/Fallback.cpp audio/Fallback.h
             audio/DeviceReservation.cpp audio/DeviceReservation.h

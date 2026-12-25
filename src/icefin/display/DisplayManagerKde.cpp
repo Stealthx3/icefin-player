@@ -1,5 +1,6 @@
 #include "DisplayManagerKde.h"
 #include "DisplayCapsHdr.h"
+#include "RefreshPause.h"
 #include "settings/SettingsComponent.h"
 #include <QGuiApplication>
 #include <QJsonDocument>
@@ -314,6 +315,7 @@ bool DisplayManagerKde::setDisplayMode(int display, int mode)
   if (ok) {
     qInfo().noquote() << QString("Icefin display: %1 %2 from %3 to %4 (KDE output configuration)").arg(restoring ? "restored" : "switched", name, from, to);
     if (restoring) saveRestore({});
+    else RefreshPause::ensure(this);  // from the first switch on: pause to the menu, the setting turned off
   } else {
     qWarning().noquote() << QString("Icefin display: KWin refused %1 on %2 (from %3); the mode stays").arg(to, name, from);
     if (created) saveRestore({});  // nothing changed, nothing to restore
@@ -430,6 +432,7 @@ DisplayManager* createKdeManager(QObject* parent)
 int bestModeFor(DisplayManager* dm, int display, float fps, DMMatchMediaInfo& info)
 {
   if (auto* kde = dynamic_cast<DisplayManagerKde*>(dm)) {
+    RefreshPause::noteFrameRate(fps);
     const int m = kde->displayCapsMode(display, fps);
     if (m != -2) return m;
   }
