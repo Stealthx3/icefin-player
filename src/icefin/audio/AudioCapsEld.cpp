@@ -7,6 +7,8 @@
 #include <QFile>
 #include <QMutex>
 #include <QRegularExpression>
+#include <QSocketNotifier>
+#include <QThreadPool>
 #include <QVersionNumber>
 #include <QtDebug>
 #include <algorithm>
@@ -29,6 +31,12 @@ struct Api
   void (*snapshotFree)(void*) = nullptr;
   char* (*snapshotJson)(const void*) = nullptr;
   int (*canPlay)(const void*, const char*, const char*, const char*, char**) = nullptr;
+  // The watch (2.0 step 4), optional: without it the wake watch reads the ELD on a timer.
+  void* (*watchNew)(void*, const char*, const char*, uint32_t, void (*)(void*, const void*, const char*), void*) = nullptr;
+  int (*watchFd)(const void*) = nullptr;
+  int (*watchDispatch)(void*) = nullptr;
+  void (*watchFree)(void*) = nullptr;
+  bool watch = false;
   void* ctx = nullptr;
   QString status;
   bool presence = false;  // schema 1.8 or later: endpoints carry sink_presence and ac_can_play takes the carrier (1.1)
@@ -50,6 +58,8 @@ Api& api()
       dlclose(a.lib); a.lib = nullptr; return a;
     }
     a.presence = QVersionNumber::fromString(QString::fromUtf8(a.schemaVersion())) >= QVersionNumber(1, 8);
+    a.watch = a.presence && sym(a.watchNew, "ac_watch_new") && sym(a.watchFd, "ac_watch_fd")
+        && sym(a.watchDispatch, "ac_watch_dispatch") && sym(a.watchFree, "ac_watch_free");
     a.ctx = a.contextNew();
     a.status = a.ctx ? QString("audiocaps (ABI 1, schema %1)").arg(QString::fromUtf8(a.schemaVersion()))
                      : QString("no context: %1").arg(QString::fromUtf8(a.lastError()));
@@ -171,40 +181,32 @@ EndpointSink sinkFromEndpoint(const QJsonObject& endpoint, bool usePresence)
   return r;
 }
 
-AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
+// The card's playback devices as a scope (a few ms against the whole system's, and no other card in the count), and
+// each PCM's ALSA name, for a device whose transport AudioCaps doesn't know.
+struct CardScope
 {
-  AudioCapsSink r;
-  Api& a = api();
-  if (!a.ctx || card < 0) return r;
-  // Only this card's playback devices (a few ms against the whole system's, and no other card in the count).
   QStringList ids;
-  QMap<int, QString> names;  // pcm -> its name, for a device whose transport AudioCaps doesn't know
+  QMap<int, QString> names;
+  QByteArray json() const { return QString(R"({"endpoints":[%1]})").arg(ids.join(',')).toUtf8(); }
+};
+static CardScope cardScope(int card)
+{
+  CardScope c;
   static const QRegularExpression pcmDir(R"(^pcm(\d+)p$)");
   for (const QString& d : QDir(QString("/proc/asound/card%1").arg(card)).entryList(QDir::Dirs)) {
     const auto m = pcmDir.match(d);
     if (!m.hasMatch()) continue;
-    ids << QString("\"alsa:card%1/%2\"").arg(card).arg(d);
+    c.ids << QString("\"alsa:card%1/%2\"").arg(card).arg(d);
     QFile info(QString("/proc/asound/card%1/%2/info").arg(card).arg(d));
-    if (info.open(QIODevice::ReadOnly)) names[m.captured(1).toInt()] = QString::fromUtf8(info.readAll());
+    if (info.open(QIODevice::ReadOnly)) c.names[m.captured(1).toInt()] = QString::fromUtf8(info.readAll());
   }
-  if (ids.isEmpty()) return r;
-  QJsonObject root;
-  void* held = nullptr;  // the snapshot: kept for ac_can_play when the output has a valid sink, else freed below
-  {
-    QMutexLocker lock(&probeLock());
-    QElapsedTimer t;
-    t.start();
-    void* snap = a.probe(a.ctx, QString(R"({"endpoints":[%1]})").arg(ids.join(',')).toUtf8().constData(), nullptr);
-    if (!snap) { qWarning().noquote() << "Icefin audio: AudioCaps probe failed:" << QString::fromUtf8(a.lastError()); return r; }
-    char* json = a.snapshotJson(snap);
-    root = QJsonDocument::fromJson(QByteArray(json ? json : "")).object();
-    a.stringFree(json);
-    held = snap;
-    r.ms = t.elapsed();
-  }
-  r.answered = true;
-  // HDMI playback devices of the card ("alsa:card1/pcm3p"), in PCM order: the n-th is Icefin's hdmiIndex. A device
-  // whose transport AudioCaps doesn't know counts when ALSA names it HDMI, so it doesn't shift the count.
+  return c;
+}
+
+// HDMI playback devices of the card ("alsa:card1/pcm3p"), in PCM order: the n-th is Icefin's hdmiIndex. A device
+// whose transport AudioCaps doesn't know counts when ALSA names it HDMI, so it doesn't shift the count.
+static QList<QPair<int, QJsonObject>> hdmiEndpoints(const QJsonObject& root, int card, const QMap<int, QString>& names)
+{
   static const QRegularExpression id(R"(^alsa:card(\d+)/pcm(\d+)p$)");
   QList<QPair<int, QJsonObject>> hdmi;
   for (const QJsonValue& v : root.value("endpoints").toArray()) {
@@ -216,16 +218,45 @@ AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
     if (transport == "hdmi_dp" || (transport.isEmpty() && names.value(pcm).contains("HDMI"))) hdmi.append({pcm, ep});
   }
   std::sort(hdmi.begin(), hdmi.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+  return hdmi;
+}
+
+// hdmiIndex < 0: the first output with a valid sink; else, with sink_presence, the first with a sink attached, then
+// the first output (as Icefin's reader takes the first valid ELD, then the first ELD file). -1: none.
+static int chooseOutput(const QList<EndpointSink>& sinks, int hdmiIndex)
+{
+  if (hdmiIndex >= 0) return hdmiIndex < sinks.size() ? hdmiIndex : -1;
+  for (int i = 0; i < sinks.size(); ++i) if (sinks[i].eld && sinks[i].eld->valid) return i;
+  for (int i = 0; i < sinks.size(); ++i) if (sinks[i].presence && sinks[i].eld->present) return i;
+  return !sinks.isEmpty() && sinks[0].presence ? 0 : -1;
+}
+
+AudioCapsSink readEldAudioCaps(int card, int hdmiIndex)
+{
+  AudioCapsSink r;
+  Api& a = api();
+  if (!a.ctx || card < 0) return r;
+  const CardScope scope = cardScope(card);
+  if (scope.ids.isEmpty()) return r;
+  QJsonObject root;
+  void* held = nullptr;  // the snapshot: kept for ac_can_play when the output has a valid sink, else freed below
+  {
+    QMutexLocker lock(&probeLock());
+    QElapsedTimer t;
+    t.start();
+    void* snap = a.probe(a.ctx, scope.json().constData(), nullptr);
+    if (!snap) { qWarning().noquote() << "Icefin audio: AudioCaps probe failed:" << QString::fromUtf8(a.lastError()); return r; }
+    char* json = a.snapshotJson(snap);
+    root = QJsonDocument::fromJson(QByteArray(json ? json : "")).object();
+    a.stringFree(json);
+    held = snap;
+    r.ms = t.elapsed();
+  }
+  r.answered = true;
+  const auto hdmi = hdmiEndpoints(root, card, scope.names);
   QList<EndpointSink> sinks;
   for (const auto& h : hdmi) sinks.append(sinkFromEndpoint(h.second, a.presence));
-  // hdmiIndex < 0: the first output with a valid sink; else, with sink_presence, the first with a sink attached, then
-  // the first output (as Icefin's reader takes the first valid ELD, then the first ELD file).
-  int chosen = hdmiIndex >= 0 ? (hdmiIndex < sinks.size() ? hdmiIndex : -1) : -1;
-  if (hdmiIndex < 0) {
-    for (int i = 0; i < sinks.size() && chosen < 0; ++i) if (sinks[i].eld && sinks[i].eld->valid) chosen = i;
-    for (int i = 0; i < sinks.size() && chosen < 0; ++i) if (sinks[i].presence && sinks[i].eld->present) chosen = i;
-    if (chosen < 0 && !sinks.isEmpty() && sinks[0].presence) chosen = 0;
-  }
+  const int chosen = chooseOutput(sinks, hdmiIndex);
   if (chosen >= 0) {
     r.eld = sinks[chosen].eld;
     r.presence = sinks[chosen].presence;
@@ -291,6 +322,67 @@ std::optional<Eld> readSinkEld(int card, int hdmiIndex, std::optional<Eld>* last
   }
   if (last) *last = ac.eld ? ac.last : std::nullopt;
   return e;
+}
+
+// 2.0 step 4. Dispatch mode: AudioCaps writes to a pipe and its callback runs only inside ac_watch_dispatch, which
+// only the notifier calls, on this object's thread. So once the notifier is gone no callback can run, and the watch
+// is freed on a worker thread (ac_watch_free waits for an in-flight re-probe, up to the probe deadline).
+std::unique_ptr<SinkWatch> SinkWatch::start(int card, int hdmiIndex, Update onUpdate)
+{
+  if (card < 0) return nullptr;
+  const CardScope scope = cardScope(card);
+  if (scope.ids.isEmpty()) return nullptr;
+  auto w = startScope(scope.json(), std::move(onUpdate));
+  if (w) { w->m_card = card; w->m_index = hdmiIndex; w->m_names = scope.names; }
+  return w;
+}
+
+std::unique_ptr<SinkWatch> SinkWatch::startScope(const QByteArray& scopeJson, Update onUpdate)
+{
+  Api& a = api();
+  if (!a.ctx || !a.watch) return nullptr;
+  std::unique_ptr<SinkWatch> w(new SinkWatch);
+  w->m_update = std::move(onUpdate);
+  w->m_watch = a.watchNew(a.ctx, scopeJson.constData(), R"({"deadline_ms":150})", 0 /* AC_WATCH_DISPATCH */,
+                          &SinkWatch::callback, w.get());
+  if (!w->m_watch) { qWarning().noquote() << "Icefin audio: AudioCaps watch failed:" << QString::fromUtf8(a.lastError()); return nullptr; }
+  const int fd = a.watchFd(w->m_watch);
+  if (fd < 0) { void* h = w->m_watch; w->m_watch = nullptr; QThreadPool::globalInstance()->start([h] { api().watchFree(h); }); return nullptr; }
+  w->m_notifier = std::make_unique<QSocketNotifier>(fd, QSocketNotifier::Read);
+  SinkWatch* self = w.get();
+  QObject::connect(w->m_notifier.get(), &QSocketNotifier::activated, w->m_notifier.get(), [self] {
+    if (self->m_watch) api().watchDispatch(self->m_watch);
+  });
+  return w;
+}
+
+SinkWatch::~SinkWatch()
+{
+  if (m_notifier) m_notifier->setEnabled(false);
+  m_notifier.reset();  // no more dispatch, so no more callbacks
+  if (void* h = m_watch) {
+    m_watch = nullptr;
+    QThreadPool::globalInstance()->start([h] { api().watchFree(h); });
+  }
+}
+
+void SinkWatch::callback(void* user, const void* snap, const char* diff)
+{
+  auto* self = static_cast<SinkWatch*>(user);
+  if (!self->m_watch || !self->m_update) return;
+  bool ready = false;
+  QString name;
+  if (self->m_card >= 0) {
+    Api& a = api();
+    char* json = a.snapshotJson(snap);
+    const QJsonObject root = QJsonDocument::fromJson(QByteArray(json ? json : "")).object();
+    a.stringFree(json);
+    QList<EndpointSink> sinks;
+    for (const auto& h : hdmiEndpoints(root, self->m_card, self->m_names)) sinks.append(sinkFromEndpoint(h.second, true));
+    const int i = chooseOutput(sinks, self->m_index);
+    if (i >= 0 && sinks[i].eld) { ready = sinks[i].eld->valid; name = sinks[i].eld->monitorName; }
+  }
+  self->m_update(ready, name, QString::fromUtf8(diff ? diff : ""));
 }
 
 QString audioCapsStatus() { return api().status; }
