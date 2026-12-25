@@ -16,7 +16,7 @@ namespace Icefin::Audio
 {
 namespace
 {
-// The functions of AudioCaps' C ABI (include/audiocaps.h of v1.1.2) Icefin uses; ABI 1.
+// The functions of AudioCaps' C ABI (include/audiocaps.h of v1.1.3) Icefin uses; ABI 1.
 struct Api
 {
   void* lib = nullptr;
