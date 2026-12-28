@@ -48,6 +48,12 @@
     <color type="primary" scheme_preference="dark">#06445e</color>
   </branding>
   <releases>
+    <release version="1.0.3" date="2026-12-27" type="stable">
+      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.3</url>
+      <description>
+        <p>Client Settings → Theme keeps a choice made just after Apply, and the tick box that allows an installed theme's scripts stays ticked. On Jellyfin's Home preferences inside a theme, the first tick box no longer covers its label.</p>
+      </description>
+    </release>
     <release version="1.0.2" date="2026-12-16" type="stable">
       <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2</url>
       <description>
