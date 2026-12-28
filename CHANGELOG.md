@@ -4,6 +4,13 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-27
+
+Three fixes to Client Settings → Theme and the Home preferences.
+
+### Known limitations
+- The limitations listed for 1.0.0 still hold; the two listed for 1.0.2 are fixed.
+
 ### Fixed
 - Client Settings → Theme: the tick box that allows a theme you installed to run its scripts didn't stay ticked, so its scripts couldn't be allowed there. 1.0.0 to 1.0.2 have this.
 - On Jellyfin's own Home preferences inside a theme, the first tick box no longer covers the start of its label (Harbor, Orbit, Mosaic, Lumen, Almanac, Arcade and Tide).
@@ -181,7 +188,8 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
