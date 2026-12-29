@@ -1,3 +1,4 @@
 [submodule "external/mpvqt"]
 	path = external/mpvqt
-	url = https://invent.kde.org/libraries/mpvqt.git
+	# ICEFIN-HOOK: KDE's official GitHub mirror; invent.kde.org answers 403 to GitHub's runners (2026-12-24)
+	url = https://github.com/KDE/mpvqt.git

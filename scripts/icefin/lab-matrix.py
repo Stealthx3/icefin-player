@@ -19,7 +19,7 @@ test runs on the workstation; the hardware rows are docs/BETA-CHECKLIST.md.
 Builds of the same tree (--src, default ~/src-matrix):
   --build     native, configured like the Flatpak (SDL3, the patched libmpv): the app, theme and HDR tests
   --build-av  native with the guest's stock libraries: the Virtual AV client gets only the binary
-  the Flatpak (--flatpak), installed from that tree: hdr_protocol.py and dbus_drop.py
+  the Flatpak (--flatpak), installed from that tree: hdr_protocol.py, dbus_drop.py and gamescope_picture.py
 Between tests it waits while another lab session's test runs (the lab's convention: tests share the VM's virtual
 pads, displays and CPU); it lives outside tests/icefin so its own long run doesn't hold the others up.
   lab-matrix.py [--groups app,theme] [--only NAME,...] [--list] [--out DIR]
@@ -89,6 +89,7 @@ def entries(a):
 
     add("hdr_protocol", "hdr", ["python3", f"{web}/hdr_protocol.py", "--app", a.flatpak], 1800)
     add("gamescope_hdr", "hdr", ["python3", f"{web}/gamescope_hdr.py", "--app", B], 1800, native)
+    add("gamescope_picture", "hdr", ["python3", f"{web}/gamescope_picture.py", "--app", FP], 1500)
     add("display_decisions", "hdr", ["python3", f"{web}/display_decisions.py", "--app", B, "--flatpak", a.flatpak], 1800, native)
     return E
 

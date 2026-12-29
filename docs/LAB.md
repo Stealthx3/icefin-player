@@ -225,6 +225,13 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   ```
   The Flatpak path (Flathub's `VulkanLayer.gamescope` extension) and a real TV stay with beta row H4.
   Mutter can't stand in: 48.7's headless virtual monitor has only the default colour mode.
+  `tests/icefin/web/gamescope_picture.py` checks the picture itself in game mode's setup: the installed Flatpak in
+  headless Gamescope through its Xwayland on the OpenGL renderer (Auto), signed in and playing the SDR H.264 film
+  through jellyfin-web. It checks that Qt's OpenGL runs on EGL, not GLX (#257), and samples Qt's own render of the
+  window over the video area, so a black picture with sound fails even when mpv reports its first frame. Its
+  `glx-vaapi` row forces GLX with Hardware Decoding on VA-API and checks the app copies the frames (vaapi-copy) and
+  logs why; it runs on Xvfb, as the lab's Gamescope Xwayland drops a GLX client. `--rows xvfb` runs the picture check
+  outside Gamescope as a control. The lab decodes in software; AMD's zero-copy VA-API stays with beta row V1.
 - **Limits:** no real decoder behind the sink, so no lip sync, no receiver display, no CEC, no HDCP, and no
   check of how a real receiver treats a borderline stream. Those rows stay on the HTPC.
 

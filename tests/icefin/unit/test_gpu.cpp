@@ -44,9 +44,28 @@ private slots:
     QCOMPARE(hwdecFor("auto", true), QString("auto-copy-safe"));
     QCOMPARE(hwdecFor("enabled", true), QString("auto-copy-safe"));
     QCOMPARE(hwdecFor("nonsense", true), QString("auto-copy-safe"));
-    QCOMPARE(hwdecFor("nvdec", true), QString("nvdec"));  // an explicit choice is kept
-    QCOMPARE(hwdecFor("vaapi", true), QString("vaapi"));
+    // An explicit VA-API or NVDEC choice keeps its decoder but copies, as Auto does: the choice used to skip the rule
+    // and keep zero-copy where it's blank (found 2026-12-28 while looking into a black picture with sound on a Deck in
+    // game mode; the cause on that device isn't confirmed yet).
+    QCOMPARE(hwdecFor("nvdec", true), QString("nvdec-copy"));
+    QCOMPARE(hwdecFor("vaapi", true), QString("vaapi-copy"));
+    QCOMPARE(hwdecFor("vulkan", true), QString("vulkan"));  // not through mpv's OpenGL interop
+    QCOMPARE(hwdecFor("copy", true), QString("auto-copy-safe"));
     QCOMPARE(hwdecFor("off", true), QString("no"));
+    // where zero-copy works, every choice is kept
+    QCOMPARE(hwdecFor("vaapi", false), QString("vaapi"));
+    QCOMPARE(hwdecFor("nvdec", false), QString("nvdec"));
+  }
+  void hwdecExplicitVaapiOnGlx()
+  {
+    // Qt's OpenGL on GLX (Gamescope's Xwayland with EGL unavailable, or the user's QT_XCB_GL_INTEGRATION=xcb_glx):
+    // hwdecFor(setting) passes autoNeedsCopy for GLX as for NVIDIA on OpenGL, so VA-API takes the same copy path.
+    // Here the rule itself, as hwdecFor(setting) applies it with glx == true on an AMD or Intel GPU:
+    const bool nvidia = false, openGl = true, glx = true;
+    QCOMPARE(hwdecFor("vaapi", (nvidia && openGl) || glx), QString("vaapi-copy"));
+    QCOMPARE(hwdecFor("auto", (nvidia && openGl) || glx), QString("auto-copy-safe"));
+    // on EGL (the default since #257), AMD or Intel: nothing calls for the copy path, so VA-API stays zero-copy
+    QCOMPARE(hwdecFor("vaapi", false), QString("vaapi"));
   }
   void hwdecChangeMidPlayback()
   {
