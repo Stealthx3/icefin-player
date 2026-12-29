@@ -4,6 +4,15 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-28
+
+Video with Hardware Decoding set to VA-API or NVDEC where IceFin can't hand the decoder's frames straight to the picture.
+
+1.0.3 was tagged but not published to the IceSuite repository, so for those installs this is the first release with 1.0.3's fixes, listed under 1.0.3 below.
+
+### Known limitations
+- The limitations listed for 1.0.0 still hold.
+
 ### Fixed
 - Video stayed black with sound where IceFin can't hand the decoder's frames straight to the picture (Qt's OpenGL on GLX, which Steam's Gaming Mode can fall back to, and NVIDIA with the OpenGL renderer) when Hardware Decoding was set to VA-API or NVDEC rather than Auto. Those choices now copy the frames there, as Auto does, and the log says so. 1.0.0 to 1.0.3 have this; there, set Hardware Decoding to Auto or Copy.
 
@@ -191,7 +200,8 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/Stealthx3/icefin-player/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
