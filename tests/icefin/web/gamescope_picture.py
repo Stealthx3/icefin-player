@@ -195,7 +195,8 @@ def main():
         if hwdec:
             check(f"{row}: Qt's OpenGL on GLX, as the row forces", r.get("gl") == "glx", f"gl={r.get('gl')!r}")
             check(f"{row}: Hardware Decoding is {hwdec}", dec.get("hwdec") == hwdec, f"hwdec={dec.get('hwdec')}")
-            line = next((l for l in t.splitlines() if l.startswith("Icefin hwdec:") and "copy mode" in l), "")
+            # Auto's own line comes first at startup; this row wants the line for the chosen decoder
+            line = next((l for l in t.splitlines() if l.startswith("Icefin hwdec:") and f"({hwdec}-copy)" in l), "")
             check(f"{row}: {hwdec} takes the copy path on GLX ({hwdec}-copy), and the log says why",
                   f"({hwdec}-copy)" in line and "GLX" in line, line[:160] or "no 'Icefin hwdec: … copy mode' line")
             check(f"{row}: no crash", "Segmentation fault" not in t and "core dumped" not in t)
