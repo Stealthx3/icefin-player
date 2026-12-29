@@ -4,6 +4,9 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+- Video stayed black with sound where IceFin can't hand the decoder's frames straight to the picture (Qt's OpenGL on GLX, which Steam's Gaming Mode can fall back to, and NVIDIA with the OpenGL renderer) when Hardware Decoding was set to VA-API or NVDEC rather than Auto. Those choices now copy the frames there, as Auto does, and the log says so. 1.0.0 to 1.0.3 have this; there, set Hardware Decoding to Auto or Copy.
+
 ### Changed
 - The receiver's capabilities come from AudioCaps 1.1.3, IceSuite's audio capability library, shipped with the app, including a receiver in standby and the sink it had before. IceFin's own HDMI ELD reader stays only for when the library is missing. Every audio decision stays the same as in 1.0.0.
 - AudioCaps also answers whether the receiver takes each bitstream format (AC-3, E-AC-3, DTS, DTS-HD, TrueHD) on the HDMI path IceFin opens; when it says no, IceFin plays PCM and the log gives AudioCaps' reason. AudioCaps also checks that the path carries the rate and channels each format needs, and IceFin checks them against the receiver's capabilities too. Every audio decision stays the same as in 1.0.0.
