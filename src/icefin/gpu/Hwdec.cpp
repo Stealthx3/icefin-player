@@ -41,14 +41,20 @@ QString hwdecFor(const QString& setting)
   const bool openGl = QQuickWindow::graphicsApi() != QSGRendererInterface::Vulkan;
   const bool glx = openGl && glIntegration() == "glx";
   const QString v = hwdecFor(setting, (nvidia && openGl) || glx);
-  static bool logged = false;  // hwdecFor runs on every settings refresh: say why once
-  if (v == "auto-copy-safe" && setting != "copy" && !logged) {
-    logged = true;
-    if (nvidia && openGl)
-      qInfo() << "Icefin hwdec: Auto uses copy mode on NVIDIA with the OpenGL renderer (zero-copy shows a blank picture there)";
-    if (glx)
-      qInfo() << "Icefin hwdec: Auto uses copy mode: Qt's OpenGL runs on GLX, where mpv's VA-API interop is missing"
-                 " (zero-copy shows a black picture there; QT_XCB_GL_INTEGRATION=xcb_egl avoids it)";
+  static QString logged;  // hwdecFor runs on every settings refresh: say why once per resulting value
+  if (v.endsWith("-copy-safe") || v.endsWith("-copy")) {
+    if (setting != "copy" && logged != v) {
+      logged = v;
+      const QString who = v == "auto-copy-safe" ? QString("Auto") : setting == "vaapi" ? QString("VA-API") : QString("NVDEC");
+      if (nvidia && openGl)
+        qInfo().noquote() << "Icefin hwdec:" << who << "uses copy mode (" + v + ") on NVIDIA with the OpenGL renderer"
+                             " (zero-copy shows a blank picture there)";
+      if (glx)
+        qInfo().noquote() << "Icefin hwdec:" << who << "uses copy mode (" + v + "): Qt's OpenGL runs on GLX, where mpv's"
+                             " VA-API interop is missing (zero-copy shows a black picture there; QT_XCB_GL_INTEGRATION=xcb_egl avoids it)";
+    }
+  } else {
+    logged.clear();
   }
   return v;
 }
@@ -86,7 +92,10 @@ QString hwdecFor(const QString& setting, bool autoNeedsCopy)
     {"enabled", "auto-safe"}, {"osx_compat", "auto-safe"}, {"disabled", "no"},
   };
   const QString v = map.value(setting, "auto-safe");
-  return (autoNeedsCopy && v == "auto-safe") ? QString("auto-copy-safe") : v;
+  if (!autoNeedsCopy) return v;
+  if (v == "auto-safe") return "auto-copy-safe";
+  if (v == "vaapi" || v == "nvdec") return v + "-copy";  // the chosen decoder, copied back: zero-copy is blank here
+  return v;
 }
 
 QString interopFor(const QString& setting)

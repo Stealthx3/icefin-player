@@ -14,7 +14,10 @@ namespace Icefin::Gpu
 //    blank picture there (NVIDIA workstation, Plasma Wayland, Flatpak, 2026-11-09);
 //  - Qt's OpenGL on GLX (xcb, so X11 and Gamescope's XWayland): mpv's VA-API interop needs EGL; without it AMD showed a
 //    black picture with sound in Gamescope. applyGlEnv() asks for EGL; this covers EGL failing or the user's xcb_glx.
-// An explicit decoder choice (VA-API, NVDEC, Vulkan) is kept.
+// An explicit VA-API or NVDEC choice keeps its decoder but takes the same copy path there (vaapi-copy, nvdec-copy):
+// the choice alone used to skip both rules, keeping zero-copy where it shows a blank picture. Found 2026-12-28 while
+// looking into a black picture with sound on a Deck in game mode (the cause on that device isn't confirmed yet).
+// Vulkan is kept as chosen (it doesn't go through mpv's OpenGL interop).
 QString hwdecFor(const QString& setting);
 QString hwdecFor(const QString& setting, bool autoNeedsCopy);
 // Before QApplication (ICEFIN-HOOK in main.cpp): EGL instead of GLX for Qt's xcb OpenGL contexts, unless the user set

@@ -64,3 +64,23 @@ flatpak build-update-repo --gpg-sign=<key> --gpg-homedir=$GNUPGHOME <site>/flatp
 `~/.var/app/<old>` to the new ID (leaving a link at the old path), so settings stay. Checked in the lab on 12 Dec. The desktop
 file's `X-Flatpak-RenamedFrom` and the metainfo's `<replaces>` let desktops and software centres follow. The old ref
 stays until every known install has moved (check one in the lab first).
+
+## `master` follows `stable` (2026-12-28)
+The default `.flatpakref` and the old ID's rebase put users on `master`, which stopped getting builds after 1.0.0, so
+those installs stayed on 1.0.0. `master` gets an end-of-life rebase to `stable`: their next `flatpak update` installs
+`stable` in place of `master` (settings stay; the app ID is the same). Flatpak's `--end-of-life-rebase=OLD=NEW` only
+renames the ID and keeps the branch, so the rebase ref is set in full on a new `master` commit (in the guest, on a
+fresh `sync`ed site, after `stable` has the release):
+```bash
+R=<site>/flatpak/repo; A=app/io.github.stealthx3.icefinplayer/x86_64
+ostree commit --repo=$R --branch=$A/master --tree=ref=$A/stable \
+  --add-metadata-string=xa.metadata="$(ostree cat --repo=$R $A/stable /metadata)" \
+  --add-metadata-string=ostree.endoflife-rebase=$A/stable \
+  --add-metadata-string=ostree.endoflife="IceFin Player's master branch now follows stable" -s "master follows stable"
+flatpak build-sign --gpg-sign=<key> --gpg-homedir=$GNUPGHOME $R io.github.stealthx3.icefinplayer x86_64 master
+flatpak build-update-repo --gpg-sign=<key> --gpg-homedir=$GNUPGHOME $R
+```
+Then `check` and push as usual. Checked in the lab on 28 Dec with a local unsigned remote: an install on `master` ran
+"Updating to rebased version", installed `stable` and removed `master`. To undo, republish `master` without the two
+`ostree.endoflife*` keys; installs already moved stay on `stable`. Point the default `.flatpakref` at `stable` in the
+same push.
