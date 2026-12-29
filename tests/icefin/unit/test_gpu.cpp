@@ -45,7 +45,8 @@ private slots:
     QCOMPARE(hwdecFor("enabled", true), QString("auto-copy-safe"));
     QCOMPARE(hwdecFor("nonsense", true), QString("auto-copy-safe"));
     // An explicit VA-API or NVDEC choice keeps its decoder but copies, as Auto does: the choice used to skip the rule
-    // (black picture with sound on a Deck in game mode set to VA-API, 2026-12-28).
+    // and keep zero-copy where it's blank (found 2026-12-28 while looking into a black picture with sound on a Deck in
+    // game mode; the cause on that device isn't confirmed yet).
     QCOMPARE(hwdecFor("nvdec", true), QString("nvdec-copy"));
     QCOMPARE(hwdecFor("vaapi", true), QString("vaapi-copy"));
     QCOMPARE(hwdecFor("vulkan", true), QString("vulkan"));  // not through mpv's OpenGL interop
@@ -63,8 +64,8 @@ private slots:
     const bool nvidia = false, openGl = true, glx = true;
     QCOMPARE(hwdecFor("vaapi", (nvidia && openGl) || glx), QString("vaapi-copy"));
     QCOMPARE(hwdecFor("auto", (nvidia && openGl) || glx), QString("auto-copy-safe"));
-    // on EGL (the default since #257) VA-API stays zero-copy
-    QCOMPARE(hwdecFor("vaapi", (nvidia && openGl) || !glx), QString("vaapi"));
+    // on EGL (the default since #257), AMD or Intel: nothing calls for the copy path, so VA-API stays zero-copy
+    QCOMPARE(hwdecFor("vaapi", false), QString("vaapi"));
   }
   void hwdecChangeMidPlayback()
   {

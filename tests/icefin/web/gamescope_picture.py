@@ -10,7 +10,8 @@ Per row, in headless Gamescope (SDR, 1920x1080):
   default   the platform the app picks from Gamescope's environment;
   glx-vaapi Qt's OpenGL forced onto GLX (QT_XCB_GL_INTEGRATION=xcb_glx: what EGL failing looks like) with Hardware
             Decoding set to VA-API: the app must take the copy path (vaapi-copy) and say so. An explicit VA-API choice
-            used to skip the rule Auto follows there, and gave a black picture with sound on a Deck (2026-12-28).
+            used to skip the rule Auto follows there and keep zero-copy, which is blank there (found 2026-12-28 while
+            looking into a black picture with sound on a Deck in game mode; the cause on that device isn't confirmed).
             The lab can't show that picture itself (no VA-API decoder), so this row checks the decision in the log.
             It runs on Xvfb: in the lab, Gamescope's Xwayland drops the app's X connection on GLX (llvmpipe), and the
             decision depends only on Qt's OpenGL running on GLX under xcb, which Xvfb gives the same way;
