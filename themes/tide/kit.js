@@ -29,6 +29,18 @@
     D.uid = () => { const c = D.client(); return c ? c.getCurrentUserId() : ''; };
     D.details = (id) => T.ctx.navigate(`#/details?id=${id}&serverId=${D.sid()}`);
     D.params = () => new URLSearchParams((location.hash.split('?')[1] || ''));
+    // Back out of a screen, to the page the user came from; opened directly, with none of the app's pages behind it, to
+    // `otherwise` in its place, so Back never adds a page (Back from the guide did: it opened Live TV as a new page, whose
+    // own Back returned to the guide, and the two went round for good). A sign-in page behind a screen (a profile switch)
+    // isn't where the user came from; between those pages themselves it is.
+    const SIGNIN = /^#\/(login|selectserver|addserver|quickconnect|forgotpassword)\b/;
+    D.leave = (otherwise) => {
+        const nav = window.navigation, here = nav && nav.currentEntry, page = location.href.split('#')[0];
+        const prev = here && here.index > 0 ? nav.entries()[here.index - 1] : null;
+        const hash = prev && prev.url && prev.url.split('#')[0] === page ? prev.url.slice(page.length) : '';
+        const ours = here ? hash.startsWith('#/') && (!SIGNIN.test(hash) || SIGNIN.test(location.hash)) : history.length > 1;
+        if (ours) history.back(); else location.replace(page + otherwise);
+    };
     D.time = (d) => (d || new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     D.clockText = () => new Date().toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     D.dur = (ms) => ui.motion.duration(ms);
