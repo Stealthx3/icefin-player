@@ -2,6 +2,7 @@
 #include "GamepadNames.h"
 #include "GamepadComponent.h"
 #include "DuplicateGuard.h"
+#include "InputCapsPads.h"
 #include <QCoreApplication>
 #include <QDebug>
 #include <QHash>
@@ -22,7 +23,7 @@ public:
   std::atomic<bool> stop{false};
 
 private:
-  struct Pad { SDL_Gamepad* pad; QString name, family, mapping; QHash<QString, QString> axisDir; };
+  struct Pad { SDL_Gamepad* pad; QString name, family, mapping; QHash<QString, QString> axisDir; QString capsId; QVariantMap caps; };
   void refresh();
   void emitKey(const Pad& p, const QString& keycode, bool down);
   GamepadService* m_svc;
@@ -46,8 +47,10 @@ void GamepadWorker::refresh()
   for (auto it = m_pads.begin(); it != m_pads.end(); ++it) {
     int percent = -1;
     const SDL_PowerState ps = SDL_GetGamepadPowerInfo(it->pad, &percent);
-    list << QVariantMap{{"id", int(it.key())}, {"name", it->name}, {"family", it->family}, {"mapping", it->mapping},
-                        {"battery", batteryName(ps)}, {"percent", percent}};
+    QVariantMap pad{{"id", int(it.key())}, {"name", it->name}, {"family", it->family}, {"mapping", it->mapping},
+                    {"battery", batteryName(ps)}, {"percent", percent}};
+    if (!it->caps.isEmpty()) pad.insert("inputcaps", it->caps);  // 2.0 field test: what InputCaps says about this pad
+    list << pad;
     if (ps == SDL_POWERSTATE_ON_BATTERY && percent >= 0 && percent <= 10)
       qWarning().noquote() << "Icefin gamepad:" << it->name << "battery low:" << percent << "%";
   }
@@ -82,6 +85,7 @@ void GamepadWorker::run()
     return;
   }
   qInfo().noquote() << "Icefin gamepad: SDL" << SDL_MAJOR_VERSION << SDL_MINOR_VERSION << "gamepad layer running";
+  qInfo().noquote() << "Icefin input: InputCaps" << InputCaps::instance().status();  // 2.0 field test (D68); optional
   while (!stop) {
     SDL_Event ev;
     if (!SDL_WaitEventTimeout(&ev, 200)) continue;
@@ -94,10 +98,37 @@ void GamepadWorker::run()
         if (!g) break;
         Pad p{g, QString::fromUtf8(SDL_GetGamepadName(g)), QString(), QString(), {}};
         p.family = familyFor(QString::fromUtf8(SDL_GetGamepadStringForType(SDL_GetGamepadType(g))), p.name);
+        // InputCaps (2.0 field test, D68): this pad as InputCaps sees it, matched by SDL GUID, else by its ids.
+        const CapsPad* cp = nullptr;
+        const QList<CapsPad> caps = InputCaps::instance().probePads();
+        if (!caps.isEmpty()) {
+          char guid[33] = {};
+          SDL_GUIDToString(SDL_GetGamepadGUIDForID(ev.gdevice.which), guid, int(sizeof guid));
+          QStringList taken;
+          for (const Pad& q : m_pads) if (!q.capsId.isEmpty()) taken << q.capsId;
+          cp = matchPad(caps, SDL_GetGamepadVendor(g), SDL_GetGamepadProduct(g), QString::fromLatin1(guid), taken);
+          if (cp) {
+            p.capsId = cp->id;
+            p.caps = padFields(*cp);
+            qInfo().noquote() << "Icefin input: InputCaps sees" << p.name << "as" << p.caps.value("origin").toString()
+                              << "mapping" << (cp->mapping.isEmpty() ? QString("unknown") : cp->mapping)
+                              << (cp->shadowOf.isEmpty() ? QString() : "mirroring " + cp->shadowOf + " (" + cp->shadowConfidence + ")")
+                              << (cp->findings.isEmpty() ? QString() : "findings " + cp->findings.join(','));
+          } else {
+            qInfo().noquote() << "Icefin input: InputCaps has no device for" << p.name;
+          }
+        }
         if (p.family == "generic" && isSteamVirtualGamepad(SDL_GetGamepadVendor(g), SDL_GetGamepadProduct(g))) {
           // Launched from Steam inside the Flatpak: SDL can't read Steam's /tmp file naming the pad behind it.
-          p.family = familyBehindSteam(qEnvironmentVariable("SDL_GAMECONTROLLER_IGNORE_DEVICES"));
-          qInfo().noquote() << "Icefin gamepad: Steam Virtual Gamepad; the pads Steam took over are" << p.family;
+          // Steam's list decides as in 1.0; InputCaps' shadow link only when the list names no pad.
+          const QString list = qEnvironmentVariable("SDL_GAMECONTROLLER_IGNORE_DEVICES");
+          QString source;
+          p.family = steamVirtualFamily(list, cp, &source);
+          qInfo().noquote() << "Icefin gamepad: Steam Virtual Gamepad; the pads Steam took over are" << p.family
+                            << "(" + source + ")";
+          const QString capsFamily = cp ? familyFromShadow(*cp) : QString();
+          if (source == "steam list" && !capsFamily.isEmpty() && capsFamily != p.family)
+            qInfo().noquote() << "Icefin input: InputCaps disagrees: its shadow link says" << capsFamily;
         }
         char* m = SDL_GetGamepadMapping(g);
         p.mapping = m ? "SDL mapping database" : "none";

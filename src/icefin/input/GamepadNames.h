@@ -28,5 +28,9 @@ QString stickDirection(const QString& axis, int value, int deadzone = 16000);
 // SDL_GAMECONTROLLER_IGNORE_DEVICES ("0x054c/0x0ce6,0x045e/0x0b13", which does reach the sandbox): their family is the
 // virtual pad's. Mixed families or an empty list: "xbox", the layout Steam's virtual pad has.
 bool isSteamVirtualGamepad(quint16 vendor, quint16 product);
+// The family of a physical pad from its USB ids: Sony, Nintendo, Valve, else "xbox" (Microsoft and XInput pads).
+QString familyForIds(quint16 vendor, quint16 product);
 QString familyBehindSteam(const QString& ignoreDevices);
+// How many physical pads Steam's list names (entries that parse and aren't a virtual pad): 0 when Steam named none.
+int padsInSteamList(const QString& ignoreDevices);
 }

@@ -33,6 +33,7 @@ MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
 # AudioCaps (2.0), the pinned release from scripts/icefin/fetch-audiocaps.sh; without it Icefin reads ELDs itself.
 AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.3/lib"
 DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.0.0/lib"  # the pin (fetch-displaycaps.sh, 2.0 step 5)
+INPUTCAPS_LIB = f"{HOME}/inputcaps-0c443f8/lib"  # the pin (fetch-inputcaps.sh, 2.0 field test, D68)
 
 
 def entries(a):
@@ -45,7 +46,9 @@ def entries(a):
 
     have_ac = os.path.exists(f"{AUDIOCAPS_LIB}/libaudiocaps.so.1")
     have_dc = os.path.exists(f"{DISPLAYCAPS_LIB}/libdisplaycaps.so.1")
-    native = {"LD_LIBRARY_PATH": MPV_LIB + (f":{AUDIOCAPS_LIB}" if have_ac else "") + (f":{DISPLAYCAPS_LIB}" if have_dc else "")}
+    have_ic = os.path.exists(f"{INPUTCAPS_LIB}/libinputcaps.so.1") and not os.environ.get("ICEFIN_NO_INPUTCAPS")
+    native = {"LD_LIBRARY_PATH": MPV_LIB + (f":{AUDIOCAPS_LIB}" if have_ac else "") + (f":{DISPLAYCAPS_LIB}" if have_dc else "")
+              + (f":{INPUTCAPS_LIB}" if have_ic else "")}
     # DisplayCaps' own captures for the replay test (fetch-displaycaps-fixtures.sh); it skips without them
     fixtures = {"ICEFIN_DC_FIXTURES": f"{HOME}/displaycaps-fixtures"} if os.path.isdir(f"{HOME}/displaycaps-fixtures") else {}
     add("unit", "unit", ["ctest", "--test-dir", a.build, "-R", "test_icefin", "--output-on-failure"], 900,
