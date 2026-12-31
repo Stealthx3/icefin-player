@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "lab-keyboard",
+  "name": "Lab Keyboard (test fixture)",
+  "version": "1.0.0",
+  "description": "A light theme that turns the on-screen keyboard on and has no rule for it: what the engine draws by itself. Not a real theme.",
+  "scripts": ["keyboard.js"]
+}
