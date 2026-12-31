@@ -6,6 +6,7 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ### Fixed
 - Baseline and Media Center: the on-screen keyboard, for typing with a controller or remote, showed as a bare column of letters running off the screen. It's now laid out in the theme's colours, as in the other themes, and any theme you install that doesn't style the keyboard gets the same. 1.0.0 to 1.0.4 have this.
+- Tide: Back from the TV guide goes to the page you came from. It opened Live TV as a new page, and Back from there returned to the guide, so Back never reached the home. 1.0.0 to 1.0.4 have this.
 - Video stayed black with sound where IceFin can't hand the decoder's frames straight to the picture (Qt's OpenGL on GLX, which Steam's Gaming Mode can fall back to, and NVIDIA with the OpenGL renderer) when Hardware Decoding was set to VA-API or NVDEC rather than Auto. Those choices now copy the frames there, as Auto does, and the log says so. 1.0.0 to 1.0.3 have this; there, set Hardware Decoding to Auto or Copy.
 
 ### Changed
