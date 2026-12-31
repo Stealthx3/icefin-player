@@ -15,6 +15,9 @@ Two fixes for using IceFin with a controller or remote.
 - The on-screen keyboard in Baseline and Media Center showed as a bare column of letters running off the screen. It is now a proper keyboard in the theme's colours, inside the screen from 720p to 4K, and it moves to the top when the field you type in is low on the page. An installed theme that turns the keyboard on without styling it gets the same one; the other bundled themes keep their own. 1.0.0 to 1.0.4 have this.
 - Tide: Back from the TV guide goes to the page you came from. It opened Live TV as a new page, and Back from there returned to the guide, so Back never reached the home. 1.0.0 to 1.0.4 have this.
 
+### Security
+- The web engine (Qt WebEngine) is newer than 1.0.4's and includes a security fix from Flathub's base.
+
 ## [1.0.4] - 2026-12-28
 
 Video with Hardware Decoding set to VA-API or NVDEC where IceFin can't hand the decoder's frames straight to the picture.

@@ -53,6 +53,7 @@
       <description>
         <p>Two fixes for a controller or remote. The on-screen keyboard in Baseline and Media Center is now a proper keyboard in the theme's colours, inside the screen from 720p to 4K; it had shown as a bare column of letters running off the screen.</p>
         <p>In Tide, Back from the TV guide goes to the page you came from; it had gone round between Live TV and the guide.</p>
+        <p>The web engine (Qt WebEngine) is newer than 1.0.4's and includes a security fix from Flathub's base.</p>
       </description>
     </release>
     <release version="1.0.4" date="2026-12-28" type="stable">
