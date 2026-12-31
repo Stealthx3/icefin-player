@@ -868,6 +868,50 @@
         Object.getOwnPropertyDescriptor(proto, 'value').set.call(input, v);
         input.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    // The keyboard's own look, for a theme that turns it on without laying out its keys (it showed
+    // as a bare column of letters running off the screen). It applies only then (data-icefin-osk-look), so a
+    // theme that styles the rows gets none of it, and at no specificity (:where), so any rule of a theme's wins. Colours
+    // are the theme's tokens. The insets keep it clear of overscan; its height leaves half the screen for the page.
+    const OSK_LOOK = ((k) => `
+:where(${k}) { box-sizing: border-box; max-height: 50vh; padding: 1.6vh 5vw 4vh; font-size: min(2.6vh, 1.9vw); line-height: 1.2; user-select: none;
+  color: var(--icefin-color-text, CanvasText); background: var(--icefin-color-background, Canvas); box-shadow: 0 0 0 0.2vh var(--icefin-color-divider, GrayText); }
+:where(${k}[data-icefin-osk-dock=top]) { padding: 4vh 5vw 1.6vh; }
+:where(${k} .icefin-osk-preview, ${k} .icefin-osk-keys) { max-width: 120vh; margin: 0 auto; }
+:where(${k} .icefin-osk-preview) { box-sizing: border-box; height: 4.4vh; line-height: 4.4vh; margin-bottom: 0.8vh; padding: 0 1vh; white-space: pre; overflow: hidden;
+  border-bottom: 0.2vh solid var(--icefin-color-focus, Highlight); }
+:where(${k} .icefin-osk-preview:empty)::before { content: attr(data-placeholder); color: var(--icefin-color-textSecondary, inherit); }
+:where(${k} .icefin-osk-row) { display: flex; gap: 0.6vh; margin: 0.6vh 0; }
+:where(${k} .icefin-osk-key) { box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 5.4vh; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  cursor: pointer; border-radius: 0.6vh; color: var(--icefin-color-text, CanvasText); background: var(--icefin-color-surfaceRaised, ButtonFace); }
+:where(${k} .icefin-osk-wide) { flex-grow: 1.6; }
+:where(${k} .icefin-osk-space) { flex-grow: 4; }
+:where(${k} .icefin-osk-key:hover) { box-shadow: inset 0 0 0 0.2vh var(--icefin-color-text, CanvasText); }
+:where(${k} .icefin-osk-key.icefin-focused) { color: var(--icefin-color-onFocus, HighlightText); background: var(--icefin-color-focus, Highlight);
+  outline: 0.35vh solid var(--icefin-color-text, CanvasText); outline-offset: 0.15vh; }`)('#icefin-osk[data-icefin-osk-look]');
+    function oskLook() {
+        const { panel, keys } = osk;
+        const row = keys.querySelector('.icefin-osk-row');
+        if (getComputedStyle(row).display !== 'block') return;  // the theme lays its keys out: the look is all its own
+        if (!document.getElementById('icefin-osk-style')) {
+            const st = document.createElement('style');
+            st.id = 'icefin-osk-style';
+            st.textContent = OSK_LOOK;
+            document.head.prepend(st);
+        }
+        panel.setAttribute('data-icefin-osk-look', 'default');
+        // The field being typed in stays in view: with it under the keyboard, the keyboard docks at the top. Asked again
+        // once a page that scrolls to its focused field has settled.
+        const place = () => {
+            if (!osk || osk.panel !== panel || !osk.input.isConnected) return;
+            const f = osk.input.getBoundingClientRect(), h = panel.offsetHeight;
+            const top = f.bottom > innerHeight - h && f.top >= h;
+            panel.style.top = top ? '0' : 'auto';
+            panel.style.bottom = top ? 'auto' : '0';
+            panel.setAttribute('data-icefin-osk-dock', top ? 'top' : 'bottom');
+        };
+        place();
+        setTimeout(place, 450);
+    }
     function oskOpen(input) {
         if (!oskOn || !isText(input)) return false;
         if (osk) { if (osk.input === input) return true; oskClose(); }
@@ -885,6 +929,7 @@
         osk = { input, panel, keys, preview, layout: 'letters', shift: false, focused: null, route: location.hash.split('?')[0] };
         attr('data-icefin-osk', true);
         oskDraw(null);
+        oskLook();
         E.sound('navigate');
         return true;
     }
@@ -917,6 +962,7 @@
     function oskPreview() {
         const v = osk.input.value || '';
         osk.preview.textContent = osk.input.type === 'password' ? '•'.repeat(v.length) : v;
+        if (osk.panel.hasAttribute('data-icefin-osk-look')) osk.preview.scrollLeft = osk.preview.scrollWidth;  // a long text shows its end
         osk.preview.setAttribute('data-placeholder', osk.input.placeholder || (osk.input.labels && osk.input.labels[0] ? osk.input.labels[0].textContent : '') || '');
     }
     function oskFocus(k) {
