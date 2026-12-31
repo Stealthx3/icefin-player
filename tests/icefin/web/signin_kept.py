@@ -7,7 +7,7 @@ jellyfin-web keeps the sign-in in the page's local storage. Chromium writes that
 switch, so this test is what notices when it stops working. One profile, IceFin killed (SIGKILL) --wait seconds after
 each sign-in:
   - first: a new profile, sign in to --server, kill, start: still signed in, as the same user;
-  - second: the same profile moves to --second (the app's own way to another server), sign in there, kill, start: signed
+  - second: the same profile moves to --second (saved server cleared, app restarted), sign in there, kill, start: signed
     in there, and going back to the first server finds its sign-in too;
   - again: sign out of the second server, sign in again, kill, start: signed in.
 Without the switch "first" fails (1.0.4 does).
@@ -41,6 +41,18 @@ class App:
         self.t0 = time.time()
         self.page = Page(self.port, timeout=120)
         return self.page
+
+    def quit(self):
+        try:
+            self.page.eval("window.api.system.exit(); true")
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            self.p.wait(20)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("the app did not quit")
+        self.log.close()
+        time.sleep(2)
 
     def kill(self):
         if self.app.startswith("flatpak:"):  # SIGKILL to the sandbox; the process group holds only what started it
@@ -91,12 +103,14 @@ def signed_in(page):
     return ""
 
 
-def other_server(page, base):
-    """The way the app itself goes to another server (nativeshell.js): forget the saved one, open the connect page."""
-    page.eval("window.jmpInfo.settings.main.userWebClient = ''; setTimeout(() => { location.href = window.jmpInfo.scriptPath + '/find-webclient.html'; }, 1500); true")
-    time.sleep(4)
-    page.reconnect()
-    connect(page, base)
+def other_server(app, base):
+    """Forget the saved server and start again: the connect page, as for a new one. The page's own Reset Saved Server
+    can't open that page from a server's (Chromium refuses the file: address)."""
+    app.page.eval("window.jmpInfo.settings.main.userWebClient = ''; true")
+    time.sleep(2)
+    app.quit()
+    connect(app.start(), base)
+    return app.page
 
 
 def main():
@@ -140,13 +154,12 @@ def main():
             sign_in(page, creds[a.server])
             page.wait_for(HOME, timeout=60)
             time.sleep(75)
-        other_server(page, two)
+        page = other_server(app, two)
         page, got = kill_and_start("second", two, sign_in(page, creds[a.second]))
-        other_server(page, one)
+        page = other_server(app, one)
         check("second: the first server's sign-in is still there", signed_in(page).startswith(one))
-        other_server(page, two)
-        signed_in(page)
-        if got:
+        page = other_server(app, two)
+        if signed_in(page):
             page.eval("window.ApiClient.logout().then(() => { localStorage.removeItem('jellyfin_credentials'); location.reload(); }); true", await_promise=False)
             time.sleep(5)
             page.reconnect()
