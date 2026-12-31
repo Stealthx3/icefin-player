@@ -77,10 +77,13 @@ ostree commit --repo=$R --branch=$A/master --tree=ref=$A/stable \
   --add-metadata-string=xa.metadata="$(ostree cat --repo=$R $A/stable /metadata)" \
   --add-metadata-string=ostree.endoflife-rebase=$A/stable \
   --add-metadata-string=ostree.endoflife="IceFin Player's master branch now follows stable" -s "master follows stable"
-flatpak build-sign --gpg-sign=<key> --gpg-homedir=$GNUPGHOME $R io.github.stealthx3.icefinplayer x86_64 master
+flatpak build-sign --arch=x86_64 --gpg-sign=<key> --gpg-homedir=$GNUPGHOME $R io.github.stealthx3.icefinplayer master
 flatpak build-update-repo --gpg-sign=<key> --gpg-homedir=$GNUPGHOME $R
 ```
 Then `check` and push as usual. Checked in the lab on 28 Dec with a local unsigned remote: an install on `master` ran
 "Updating to rebased version", installed `stable` and removed `master`. To undo, republish `master` without the two
 `ostree.endoflife*` keys; installs already moved stay on `stable`. Point the default `.flatpakref` at `stable` in the
-same push.
+same push: after the last `check`, copy `flatpak/io.github.stealthx3.icefinplayer-stable.flatpakref` over
+`flatpak/io.github.stealthx3.icefinplayer.flatpakref` in the site. The publisher writes that file from the `master`
+record, so every later publish puts `Branch=master` back: redo the copy before each push. Published this way on
+30 Dec with 1.0.4.
