@@ -48,6 +48,12 @@ void DuplicateGuard::noteDrop(const QString& what)
     qInfo().noquote() << "Icefin gamepad: Steam's desktop layout sends keys for pad presses; duplicate guard on (dropped" << what + ")";
 }
 
+void DuplicateGuard::noteLate(const QString& action, qint64 gap)
+{
+  if (gap > kWindowMs && gap <= kLateMs)
+    qInfo().noquote() << "Icefin gamepad: a pad press and a key press for" << action << "came" << gap << "ms apart, past the duplicate guard's" << kWindowMs << "ms: both count";
+}
+
 bool DuplicateGuard::pad(const QString& k, bool down, qint64 now)
 {
   const QString a = actionForPad(k);
@@ -61,6 +67,7 @@ bool DuplicateGuard::pad(const QString& k, bool down, qint64 now)
     noteDrop("pad " + k);
     return true;
   }
+  if (it != m_key.end()) noteLate(a, now - *it);
   m_pad.insert(a, now);
   return false;
 }
@@ -81,6 +88,7 @@ bool DuplicateGuard::key(int k, bool press, bool autoRepeat, qint64 now)
     noteDrop("key " + QString::number(k, 16));
     return true;
   }
+  if (it != m_pad.end()) noteLate(a, now - *it);
   m_key.insert(a, now);
   return false;
 }
