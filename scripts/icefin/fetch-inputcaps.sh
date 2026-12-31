@@ -4,9 +4,9 @@
 # names (rust-toolchain.toml, through rustup). Lab guests only. Once InputCaps publishes a release archive this becomes a
 # download checked against its SHA-256, like fetch-displaycaps.sh, and the Flatpak takes the same archive.
 # Icefin loads libinputcaps.so.1 at run time.
-# Usage: scripts/icefin/fetch-inputcaps.sh [PREFIX]   (default ~/inputcaps-0c443f8; lab-matrix.py looks there)
+# Usage: scripts/icefin/fetch-inputcaps.sh [PREFIX]   (default ~/inputcaps-a4c3cbb; lab-matrix.py looks there)
 set -euo pipefail
-COMMIT=0c443f8f94203ce9ff1c994ffcd9f48c1510d4a8
+COMMIT=a4c3cbb8144ec44d7ccc81568e318e7b44cd1741
 REPO=https://github.com/Stealthx3/inputcaps.git
 PREFIX="${1:-$HOME/inputcaps-${COMMIT:0:7}}"
 command -v cargo >/dev/null || { echo "fetch-inputcaps: cargo not found (install rustup)" >&2; exit 1; }

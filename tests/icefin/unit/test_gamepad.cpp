@@ -111,16 +111,16 @@ private slots:
     QString src;
     QCOMPARE(familyFromShadow(sv), QString("playstation"));
     QCOMPARE(familyFromShadow(ds), QString());
-    QCOMPARE(steamVirtualFamily("0x045e/0x0b13", &sv, &src), QString("xbox"));
+    QCOMPARE(Icefin::Input::steamVirtualFamily("0x045e/0x0b13", &sv, &src), QString("xbox"));
     QCOMPARE(src, QString("steam list"));
-    QCOMPARE(steamVirtualFamily("", &sv, &src), QString("playstation"));
+    QCOMPARE(Icefin::Input::steamVirtualFamily("", &sv, &src), QString("playstation"));
     QCOMPARE(src, QString("inputcaps"));
-    QCOMPARE(steamVirtualFamily("0x28de/0x11ff", &sv, &src), QString("playstation"));  // only the virtual pad listed
-    QCOMPARE(steamVirtualFamily("", nullptr, &src), QString("xbox"));
+    QCOMPARE(Icefin::Input::steamVirtualFamily("0x28de/0x11ff", &sv, &src), QString("playstation"));  // only the virtual pad listed
+    QCOMPARE(Icefin::Input::steamVirtualFamily("", nullptr, &src), QString("xbox"));
     QCOMPARE(src, QString("default"));
     CapsPad unresolved = sv;
     unresolved.shadowVendor = unresolved.shadowProduct = -1;  // the mirrored pad isn't in the snapshot
-    QCOMPARE(steamVirtualFamily("", &unresolved, &src), QString("xbox"));
+    QCOMPARE(Icefin::Input::steamVirtualFamily("", &unresolved, &src), QString("xbox"));
     QCOMPARE(src, QString("default"));
   }
   void duplicateGuard()

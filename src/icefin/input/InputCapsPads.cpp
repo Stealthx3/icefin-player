@@ -1,6 +1,6 @@
 #include "InputCapsPads.h"
 #include "GamepadNames.h"
-#include "suite/SuiteLibrary.h"
+#include "icefin/suite/SuiteLibrary.h"
 #include <QDebug>
 #include <QHash>
 #include <QJsonArray>

@@ -96,7 +96,7 @@ void GamepadWorker::run()
         if (m_pads.contains(ev.gdevice.which)) break;
         SDL_Gamepad* g = SDL_OpenGamepad(ev.gdevice.which);
         if (!g) break;
-        Pad p{g, QString::fromUtf8(SDL_GetGamepadName(g)), QString(), QString(), {}};
+        Pad p{g, QString::fromUtf8(SDL_GetGamepadName(g)), QString(), QString(), {}, QString(), {}};
         p.family = familyFor(QString::fromUtf8(SDL_GetGamepadStringForType(SDL_GetGamepadType(g))), p.name);
         // InputCaps (2.0 field test, D68): this pad as InputCaps sees it, matched by SDL GUID, else by its ids.
         const CapsPad* cp = nullptr;
