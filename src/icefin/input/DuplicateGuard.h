@@ -20,6 +20,7 @@ class DuplicateGuard
 {
 public:
   static constexpr qint64 kWindowMs = 50;
+  static constexpr qint64 kLateMs = 500;  // a pair this far apart is still worth a log line
   static DuplicateGuard& instance();
   static qint64 nowMs();  // monotonic
 
@@ -34,6 +35,7 @@ public:
 
 private:
   void noteDrop(const QString& what);
+  static void noteLate(const QString& action, qint64 gap);  // both presses count: say how far apart they came
   mutable QMutex m_lock;
   QHash<QString, qint64> m_pad, m_key;  // action -> time of the last unmatched press from each side
   QSet<QString> m_droppedPad;           // pad keycodes whose press was dropped: drop their release

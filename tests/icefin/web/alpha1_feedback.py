@@ -249,17 +249,17 @@ def main():
             time.sleep(1)
             js(f"window.icefinTheme.ctx.play({{ids: ['{chan}'], serverId: window.ApiClient.serverId()}}); true")
             page.wait_for("!!document.getElementById('icefin-live')", timeout=10)
-            st = js("document.getElementById('icefin-live').getAttribute('data-state')")
-            check("starting a channel shows the connecting dialog", st == "connecting" and js("document.querySelectorAll('#icefin-live .icefin-live-steps li').length") == 3, st)
+            # One read each time: the dialog may close between two (the picture is playing by then).
+            live = lambda: js("(() => { const d = document.getElementById('icefin-live'); return d ? d.getAttribute('data-state') + '/' + d.querySelectorAll('.icefin-live-steps li').length : 'closed'; })()")
+            st = live()
+            check("starting a channel shows the connecting dialog", st == "connecting/3", st)
             shot("live-connecting.png")
             end = None
             for _ in range(90):
                 time.sleep(0.5)
-                if not js("!!document.getElementById('icefin-live')"):
-                    end = "closed"
-                    break
-                if js("document.getElementById('icefin-live').getAttribute('data-state')") == "failed":
-                    end = "failed"
+                st = live()
+                if st == "closed" or st.startswith("failed"):
+                    end = st.split("/")[0]
                     break
             playing = js("(() => { const pm = window.icefinPlaybackManager; const p = pm.getCurrentPlayer(); return !!p && pm.currentTime(p) > 0; })()")
             check("the dialog closes when the picture plays, or turns into an error notice", (end == "closed" and playing) or end == "failed", f"{end}, playing={playing}")
