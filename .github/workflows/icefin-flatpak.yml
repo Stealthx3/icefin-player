@@ -35,6 +35,10 @@ jobs:
           bundle: icefin-player-${{ github.sha }}.flatpak
           run-tests: true
           cache-key: flatpak-builder-${{ hashFiles('flatpak/*.yml') }}
+      # Flathub's base changes without a commit here: the summary names the one this build carries. A release compares
+      # it with the last one (docs/dev/TEST-REPO.md).
+      - name: The base this build was made on
+        run: python3 scripts/icefin/build-base.py show flatpak_app --markdown >> "$GITHUB_STEP_SUMMARY"
 
   # The virtual HDR display (PLAN 5.10): this commit's bundle on a headless Weston 16 with colour management, as an HDR
   # output and an SDR one; hdr_protocol.py checks what Icefin tells the compositor per routing row (the HDR10
