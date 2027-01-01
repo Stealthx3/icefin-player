@@ -11,7 +11,7 @@ With --app, the app itself on kwin_wayland --virtual: "Display Refresh Rate Sync
 server played and stopped; its log must show the KDE backend chosen, the video's frame rate and Icefin's decision (on a
 virtual output DisplayCaps has no recommendation, so upstream's matcher keeps the only mode). Then a restore record for
 a mode the output doesn't have is written, the app is killed (an unclean exit) and started again: its log must show the
-record found and forgotten.
+record found and forgotten. Asked to quit, that second run must end without a crash.
 
   python3 tests/icefin/web/refresh_kde.py --build ~/build-ac [--app ~/build-ac/src/icefin-player] [--out DIR]
 Exit 0 when every run passes.
@@ -108,7 +108,7 @@ def app_run(app, out, server="jf12", item="SDR H264 AAC", port=9393):
         return page
 
     setv = "new Promise(r => window.api.settings.setValue({s!r}, {k!r}, {v}, () => r(true)))"
-    ok = True
+    ok, ended = True, None
     try:
         wait_socket(sock)
         time.sleep(2)
@@ -135,7 +135,7 @@ def app_run(app, out, server="jf12", item="SDR H264 AAC", port=9393):
         Page(port, timeout=90)
         time.sleep(8)
         os.killpg(b.pid, 15)
-        b.wait(timeout=15)
+        ended = b.wait(timeout=15)  # below zero: a signal it didn't handle, other than the SIGTERM it was sent
     except Exception as e:  # noqa: BLE001
         print("refresh_kde app: error:", e)
         ok = False
@@ -151,6 +151,7 @@ def app_run(app, out, server="jf12", item="SDR H264 AAC", port=9393):
         "KDE backend chosen": "refresh switching through KDE's output configuration" in log1,
         "decision logged at playback": "Icefin's own matcher decides" in log1 or "DisplayCaps: " in log1,
         "record found after the unclean exit": "after an unclean exit (the output no longer has that mode); forgetting it" in log2,
+        f"quits without a crash (exit {ended})": ended in (0, -15, 143),
     }
     print("== app")
     for line in (log1 + log2).splitlines():
