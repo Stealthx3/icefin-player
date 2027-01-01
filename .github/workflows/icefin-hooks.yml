@@ -21,6 +21,8 @@ jobs:
           fetch-depth: 0
       - name: Theme engine stays theme-agnostic
         run: scripts/icefin/theme-lint.sh
+      - name: Flatpak manifest (no module among the permissions)
+        run: python3 scripts/icefin/manifest-check.py
       - name: Theme colour contrast (every theme, preset and scheme)
         run: python3 scripts/icefin/theme-contrast.py
       - name: Theme sounds match their recipes
