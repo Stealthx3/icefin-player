@@ -28,7 +28,7 @@ public:
   const char* inputName() override { return "Gamepad"; }
   static GamepadService* instance();
 
-  QVariantList pads() const;         // [{id, name, family, mapping, battery, percent}]
+  QVariantList pads() const;         // [{id, name, family, mapping, battery, percent, inputcaps?}]
   QString lastFamily() const;        // glyph family of the pad used last ("" before any input)
   bool nintendoLayout() const;
 
