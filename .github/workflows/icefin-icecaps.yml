@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 53202499941 -R Stealthx3/icecaps -n icecaps-1.0.0-preview.26.g2dba959-linux-x86_64 -D "$RUNNER_TEMP/ice"
+          gh run download 53207856358 -R Stealthx3/icecaps -n icecaps-1.0.0-preview.29.g485bb67-linux-x86_64 -D "$RUNNER_TEMP/ice"
           scripts/icefin/fetch-icecaps.sh "$RUNNER_TEMP"/ice/*.tar.gz ~/icecaps
           scripts/icefin/fetch-audiocaps.sh ~/audiocaps
           scripts/icefin/fetch-displaycaps.sh ~/displaycaps
@@ -63,6 +63,47 @@ jobs:
           tests/icefin/suite/icecaps_compare.py --list-changes --icecaps ~/icecaps/lib --audiocaps ~/audiocaps/lib --displaycaps ~/displaycaps/lib --inputcaps ~/inputcaps/lib \
             --audio-fixtures "$RUNNER_TEMP/src-audiocaps/tests/fixtures" --display-fixtures "$RUNNER_TEMP/src-displaycaps/tests/fixtures" \
             --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
+
+      # IceFin doesn't call this yet; it asked for these answers before IceCaps' interface became a promise.
+      - name: Sound and picture together, with no display named
+        if: ${{ !cancelled() }}
+        run: |
+          git clone -q --filter=blob:none https://github.com/Stealthx3/icecaps.git "$RUNNER_TEMP/src-icecaps"
+          git -C "$RUNNER_TEMP/src-icecaps" -c advice.detachedHead=false checkout -q 485bb67077e57092365d000cffc5b5c4e57c5e74
+          python3 - ~/icecaps/lib/libicecaps.so.1 "$RUNNER_TEMP/src-icecaps/tests/fixtures/scenarios" <<'EOF'
+          import ctypes, glob, json, sys
+          P, S, I = ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int
+          lib = ctypes.CDLL(sys.argv[1])
+          def fn(name, res, *args):
+              f = getattr(lib, name); f.restype, f.argtypes = res, args
+              return f
+          ask = fn("icecaps_can_play", I, P, S, S, S, S, S, S, ctypes.POINTER(P))
+          asked = bad = 0
+          for d in sorted(glob.glob(sys.argv[2] + "/*")):
+              ctx = fn("icecaps_context_new_fixture", P, S)(d.encode())
+              snap = fn("icecaps_probe", P, P, S, S)(ctx, None, None)
+              if not snap:
+                  sys.exit(f"{d}: {fn('icecaps_last_error', S)()}")
+              snapshot = json.loads(ctypes.string_at(fn("icecaps_snapshot_json", P, P)(snap)))
+              def can(audio, display, codec):
+                  why = P()
+                  fmt = json.dumps({"codec": codec, "channels": 2, "rate_hz": 48000}).encode()
+                  r = ask(snap, audio.encode(), display, b"alsa_direct", fmt, None, b'{"width":1920,"height":1080,"frame_rate_millihz":24000}', ctypes.byref(why))
+                  return r, json.loads(ctypes.string_at(why)) if why else None
+              for ep in snapshot["audio"]["endpoints"]:
+                  for codec in ("pcm", "eac3", "true_hd"):
+                      r, why = can(ep["id"], None, codec)
+                      asked += 1
+                      sound = (why or {}).get("audio", {}).get("answer")
+                      ok = r != -2 and why is not None and "display_id" in why and (why["display_id"] is not None or r == (0 if sound == "no" else -1))
+                      bad += not ok
+                      print(f"{'ok  ' if ok else 'FAIL'} {d.rsplit('/', 1)[-1]} {ep['id']} {codec}: {r} {json.dumps(why)[:260] if why else fn('icecaps_last_error', S)()}")
+              r, _ = can("alsa:no-such-output", None, "pcm")
+              bad += r != -2
+              print(f"{'ok  ' if r == -2 else 'FAIL'} {d.rsplit('/', 1)[-1]} an output that doesn't exist: {r}")
+          print(f"can_play: {asked} questions, {bad} wrong")
+          sys.exit(bool(bad or not asked))
+          EOF
 
       - name: Build IceFin twice
         if: ${{ !cancelled() }}
