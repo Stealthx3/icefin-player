@@ -4,6 +4,26 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.6] - 2027-01-01
+
+Two fixes around signing in and choosing a server, and a way back to old settings for people who started with the early test version.
+
+### Known limitations
+- The limitations listed for 1.0.0 still hold.
+
+### Fixed
+- Signing in and losing IceFin soon after (a crash, a forced close) brought it back signed out. In the first minute after starting, a new sign-in could wait up to that minute to be saved; it is now saved about a second later. 1.0.5 and before have this.
+- Client Settings → Reset Saved Server did nothing until the next start. It now opens the page to choose a server right away, and it's there from the first connection on. 1.0.5 and before have this.
+
+### Did IceFin start empty after an update?
+Only for people who started with the early test version. Your old settings and sign-in are still on your computer. Close IceFin and run this command in a terminal:
+
+```
+cd ~/.var/app && [ -d io.github.stealthx3.IcefinPlayer ] && [ ! -L io.github.stealthx3.IcefinPlayer ] && [ ! -e io.github.stealthx3.icefinplayer-backup ] && mv io.github.stealthx3.icefinplayer io.github.stealthx3.icefinplayer-backup && cp -a io.github.stealthx3.IcefinPlayer io.github.stealthx3.icefinplayer
+```
+
+Then start IceFin. What IceFin had before is kept in the folder ending in `-backup`. If there is no old data, or you ran it before, nothing happens.
+
 ## [1.0.5] - 2026-12-31
 
 Two fixes for using IceFin with a controller or remote.
@@ -214,7 +234,8 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/Stealthx3/icefin-player/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Stealthx3/icefin-player/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Stealthx3/icefin-player/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...v1.0.3

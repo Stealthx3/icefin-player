@@ -48,6 +48,13 @@
     <color type="primary" scheme_preference="dark">#06445e</color>
   </branding>
   <releases>
+    <release version="1.0.6" date="2027-01-01" type="stable">
+      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.6</url>
+      <description>
+        <p>A new sign-in is kept when IceFin crashes or is closed by force soon after; it had come back signed out.</p>
+        <p>Client Settings, Reset Saved Server opens the page to choose a server right away; it had done nothing until the next start.</p>
+      </description>
+    </release>
     <release version="1.0.5" date="2026-12-31" type="stable">
       <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.5</url>
       <description>
