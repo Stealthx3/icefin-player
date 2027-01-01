@@ -52,7 +52,7 @@ class InputCaps
 public:
   static InputCaps& instance();
   bool available() const;
-  QString status() const;          // "inputcaps 1.1.0 (ABI 1, schema 1.0.0)", or why it isn't loaded
+  QString status() const;          // "inputcaps 1.1.2 (ABI 1, schema 1.1.0)", or why it isn't loaded
   QList<CapsPad> probePads();      // empty when the library isn't loaded or the probe failed
 private:
   InputCaps();
