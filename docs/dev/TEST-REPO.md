@@ -25,7 +25,8 @@ no passphrase, because only the lab uses it; it never goes in a repository.
 ## Publishing a release
 Releases go to the `stable` branch, each one only after the owner's yes. The full guide is icesuite-release's
 [`docs/PUBLISHING.md`](https://github.com/Stealthx3/icesuite-release/blob/main/docs/PUBLISHING.md); this is IceFin's
-part of it. Builds of `main` are not published any more: their branch, `master`, is retired, and the tool refuses it.
+part of it. Builds of `main` don't go here: their branch, `master`, is retired and the tool refuses it. Each
+green one replaces the `nightly` pre-release on GitHub instead (`icefin-flatpak.yml`).
 
 Publish the bundle CI built (`icefin-flatpak`) and the lab tested, not a new build of the same commit. The bundle is on
 branch `master` inside, so it is committed again as `stable` first. In the lab guest, which holds the signing key:
