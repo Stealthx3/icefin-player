@@ -5,6 +5,10 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 ## [Unreleased]
 
 ### Fixed
+- Client Settings → Reset Saved Server did nothing until the next start. It now opens the page to choose a server right away, and it's there from the first connection on. 1.0.5 and before have this.
+- Signing in and losing IceFin soon after (a crash, a forced close) brought it back signed out. In the first minute after starting, a new sign-in could wait up to that minute to be saved; it is now saved about a second later. 1.0.5 and before have this.
+- Baseline and Media Center: the on-screen keyboard, for typing with a controller or remote, showed as a bare column of letters running off the screen. It's now laid out in the theme's colours, as in the other themes, and any theme you install that doesn't style the keyboard gets the same. 1.0.0 to 1.0.4 have this.
+- Tide: Back from the TV guide goes to the page you came from. It opened Live TV as a new page, and Back from there returned to the guide, so Back never reached the home. 1.0.0 to 1.0.4 have this.
 - Video stayed black with sound where IceFin can't hand the decoder's frames straight to the picture (Qt's OpenGL on GLX, which Steam's Gaming Mode can fall back to, and NVIDIA with the OpenGL renderer) when Hardware Decoding was set to VA-API or NVDEC rather than Auto. Those choices now copy the frames there, as Auto does, and the log says so. 1.0.0 to 1.0.3 have this; there, set Hardware Decoding to Auto or Copy.
 
 ### Changed

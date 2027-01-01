@@ -188,7 +188,7 @@
                 const f = G.guide.focused && G.guide.focused();
                 if (f && f.p && f.p.id && !f.p.gap) { programmeOptions(f.p.id, f.ch && f.ch.ch); return true; }
             }
-            if (a === 'back') { T.ctx.sound('back'); T.ctx.navigate('#/livetv'); return true; }
+            if (a === 'back') { T.ctx.sound('back'); D.leave('#/livetv'); return true; }
             return false;
         },
         onBack() { return G && G.C ? G.C.onAction('back') : false; },

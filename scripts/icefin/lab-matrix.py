@@ -20,7 +20,7 @@ test runs on the workstation; the hardware rows are docs/BETA-CHECKLIST.md.
 Builds of the same tree (--src, default ~/src-matrix):
   --build     native, configured like the Flatpak (SDL3, the patched libmpv): the app, theme and HDR tests
   --build-av  native with the guest's stock libraries: the Virtual AV client gets only the binary
-  the Flatpak (--flatpak), installed from that tree: hdr_protocol.py, dbus_drop.py and gamescope_picture.py
+  the Flatpak (--flatpak), installed from that tree: hdr_protocol.py, dbus_drop.py, signin_kept.py and gamescope_picture.py
 Between tests it waits while another lab session's test runs (the lab's convention: tests share the VM's virtual
 pads, displays and CPU); it lives outside tests/icefin so its own long run doesn't hold the others up.
   lab-matrix.py [--groups app,theme] [--only NAME,...] [--list] [--out DIR]
@@ -69,7 +69,10 @@ def entries(a):
             lavapipe if t == "vulkan_video" else native)
     for t in ("alpha1_feedback", "book_reader", "dialogs_controller"):
         add(t, "app", ["python3", f"{web}/{t}.py", "--app", B, "--server", "jf12"], 1200, native, out=True)
+    add("reset_server", "app", ["python3", f"{web}/reset_server.py", "--app", B], 600, native, out=True)
     add("dbus_drop", "app", ["python3", f"{web}/dbus_drop.py", "--app", FP], 600, {}, out=True)
+    # The Flatpak, not the build: the web engine's switch has to survive the published way to start.
+    add("signin_kept", "app", ["python3", f"{web}/signin_kept.py", "--app", FP], 900, {}, out=True)
     # The controller run (7.6): every pad family and Steam on every run; the walk over every screen only on request.
     add("controller_run", "app", ["python3", f"{web}/controller_run.py", "--app", B, "--server", "jf12", "--parts", "pads,steam"], 1800, native, out=True)
     add("controller_walk", "walk", ["python3", f"{web}/controller_run.py", "--app", B, "--server", "jf12", "--parts", "walk"], 10800, native, out=True)

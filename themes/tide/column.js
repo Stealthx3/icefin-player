@@ -532,7 +532,7 @@
                     if (top().onBack) return top().onBack(C) !== false;
                     // the root of a screen: Back leaves it, to where you came from
                     const leave = typeof opts.leave === 'function' ? opts.leave() : opts.leave !== false;  // a function: leave only when it says so
-                    if (leave) { T.ctx.sound('back'); if (history.length > 1) history.back(); else T.ctx.navigate('#/home'); return true; }
+                    if (leave) { T.ctx.sound('back'); D.leave('#/home'); return true; }
                     return false;
                 }
                 if (a === 'menu') {
