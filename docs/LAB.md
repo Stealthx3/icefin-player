@@ -276,7 +276,7 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
   cmake -S ~/src-matrix -B ~/build-matrix -G Ninja -DUSE_STATIC_MPVQT=ON -DENABLE_SDL2=OFF -DICEFIN_SDL3=ON   # with the patched libmpv's PKG_CONFIG_PATH
   cmake -S ~/src-matrix -B ~/build-matrix-av -G Ninja -DUSE_STATIC_MPVQT=ON                                   # stock libraries, for the Virtual AV client
   ```
-  and the Flatpak installed from the same tree for `hdr_protocol` and `dbus_drop`.
+  and the Flatpak installed from the same tree for `hdr_protocol`, `dbus_drop` and `signin_kept`.
 - **Sharing the VM:** before each test it waits while another session's test runs (the shared pads, displays and
   CPU), and the app runs under another process name so other sessions' `pkill -x icefin-player` leaves it alone.
   A full run takes about 5 hours, most of it waiting.
