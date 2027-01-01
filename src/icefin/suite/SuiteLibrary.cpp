@@ -12,6 +12,7 @@ const char* soname(Library lib)
   switch (lib) {
   case Library::AudioCaps: return "libaudiocaps.so.1";
   case Library::DisplayCaps: return "libdisplaycaps.so.1";
+  case Library::InputCaps: return "libinputcaps.so.1";
   }
   return "";
 #endif

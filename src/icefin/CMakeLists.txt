@@ -16,12 +16,12 @@ add_sources(suite/SuiteLibrary.cpp suite/SuiteLibrary.h display/DisplayCapsHdr.c
             render/HdrCapabilityProbe.cpp render/HdrCapabilityProbe.h render/VulkanDevice.cpp render/VulkanDevice.h render/VulkanVideo.cpp render/VulkanVideo.h render/MpvTarget.cpp render/MpvTarget.h render/Compositing.cpp render/Compositing.h
             capability/CapabilityModel.cpp capability/CapabilityModel.h
             log/Redact.cpp log/Redact.h log/Recent.cpp log/Recent.h diag/Report.cpp diag/Report.h
-            input/GamepadNames.cpp input/GamepadNames.h input/GamepadComponent.cpp input/GamepadComponent.h
+            input/GamepadNames.cpp input/GamepadNames.h input/InputCapsPads.cpp input/InputCapsPads.h input/GamepadComponent.cpp input/GamepadComponent.h
             input/DuplicateGuard.cpp input/DuplicateGuard.h input/Lirc.cpp input/Lirc.h
             steam/SteamComponent.cpp steam/SteamComponent.h)
 # AudioCaps (2.0) is loaded at run time with dlopen (AudioCapsEld.cpp).
 # IceSuite's libraries all load through suite/SuiteLibrary (D67). 2.0 ships on IceCaps, the combined library: configure
-# with -DICEFIN_ICECAPS_SONAME=<its soname> and AudioCaps and DisplayCaps both resolve to it.
+# with -DICEFIN_ICECAPS_SONAME=<its soname> and AudioCaps, DisplayCaps and InputCaps all resolve to it.
 set(ICEFIN_ICECAPS_SONAME "" CACHE STRING "IceCaps' soname: load it for every IceSuite library (2.0, D67); empty loads each on its own")
 if(ICEFIN_ICECAPS_SONAME)
   cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR}/src CALL target_compile_definitions jmp_core PRIVATE ICEFIN_ICECAPS_SONAME="${ICEFIN_ICECAPS_SONAME}")
