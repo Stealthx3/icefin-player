@@ -26,12 +26,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 53135355801 -R Stealthx3/icecaps -n icecaps-1.0.0-preview.15.g1a5c64c-linux-x86_64 -D "$RUNNER_TEMP/ice"
+          gh run download 53202499941 -R Stealthx3/icecaps -n icecaps-1.0.0-preview.26.g2dba959-linux-x86_64 -D "$RUNNER_TEMP/ice"
           scripts/icefin/fetch-icecaps.sh "$RUNNER_TEMP"/ice/*.tar.gz ~/icecaps
           scripts/icefin/fetch-audiocaps.sh ~/audiocaps
           scripts/icefin/fetch-displaycaps.sh ~/displaycaps
           scripts/icefin/fetch-inputcaps.sh ~/inputcaps
-          for r in audiocaps:v1.1.6 displaycaps:v1.1.1 inputcaps:v1.1.2; do
+          # The versions IceCaps holds, where IceFin's own pins are older: a difference is then the bundle's, not a release's.
+          same() {
+            curl -sSfL -o "$RUNNER_TEMP/$1.tar.gz" "https://github.com/Stealthx3/$1/releases/download/v$2/$1-$2-linux-x86_64.tar.gz"
+            echo "$3  $RUNNER_TEMP/$1.tar.gz" | sha256sum -c --quiet
+            mkdir -p ~/same && tar xzf "$RUNNER_TEMP/$1.tar.gz" -C ~/same && mv ~/same/"$1-$2-linux-x86_64" ~/same/"$1"
+          }
+          same audiocaps 1.1.7 f8f210b439fc676027d6bcf8c2ebbc2190e9efb015a8a371b983361c856889a6
+          same displaycaps 1.1.2 384b1f009bf5172cda9b2965c66da6dedbd43a199ef2e5a0b3fe04a138067f73
+          for r in audiocaps:v1.1.7 displaycaps:v1.1.2 inputcaps:v1.1.2; do
             git -c advice.detachedHead=false clone -q --depth 1 --branch "${r#*:}" "https://github.com/Stealthx3/${r%%:*}.git" "$RUNNER_TEMP/src-${r%%:*}"
           done
 
@@ -43,9 +51,16 @@ jobs:
           sudo mk-build-deps -i -r -t "apt-get --yes" debian/control
           sudo apt-get install --yes qt6-multimedia-dev libpulse-dev libpipewire-0.3-0t64  # AudioCaps and IceCaps load libpipewire
 
-      - name: The same answers from IceCaps
+      - name: The same answers from IceCaps as from the same library versions
         run: |
-          tests/icefin/suite/icecaps_compare.py --icecaps ~/icecaps/lib --audiocaps ~/audiocaps/lib --displaycaps ~/displaycaps/lib --inputcaps ~/inputcaps/lib \
+          tests/icefin/suite/icecaps_compare.py --icecaps ~/icecaps/lib --audiocaps ~/same/audiocaps/lib --displaycaps ~/same/displaycaps/lib --inputcaps ~/inputcaps/lib \
+            --audio-fixtures "$RUNNER_TEMP/src-audiocaps/tests/fixtures" --display-fixtures "$RUNNER_TEMP/src-displaycaps/tests/fixtures" \
+            --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
+
+      - name: What changes against the versions IceFin pins
+        if: ${{ !cancelled() }}
+        run: |
+          tests/icefin/suite/icecaps_compare.py --list-changes --icecaps ~/icecaps/lib --audiocaps ~/audiocaps/lib --displaycaps ~/displaycaps/lib --inputcaps ~/inputcaps/lib \
             --audio-fixtures "$RUNNER_TEMP/src-audiocaps/tests/fixtures" --display-fixtures "$RUNNER_TEMP/src-displaycaps/tests/fixtures" \
             --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
 
