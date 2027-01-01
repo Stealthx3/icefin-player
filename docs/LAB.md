@@ -310,6 +310,24 @@ host ── libvirt ──> lab-icefin-main (L1, nested KVM)
 ## Provisioning
 - scripts/provision.sh: native build deps (Qt 6 + WebEngine dev, libmpv-dev, SDL2, CEC), flatpak + flatpak-builder + Flathub remote, podman.
 
+### Rebuilding lab-icefin-main from the base disk
+Compared with the running guest on 2026-12-31 (packages, home folder); the rebuild itself has not been tried.
+1. **New guest and packages:** `scripts/lab.sh up` on a fresh disk, then `scripts/provision.sh`, then a reboot into the full kernel.
+2. **Packages provision.sh leaves out:** `mkvtoolnix` (HDR clips), `plasma-wayland-protocols` (refresh matching on KDE),
+   `rsync`, `zstd`, `pulseaudio-utils`, `python3-numpy`, `python3-scipy`, and for looking into faults `gdb`, `xclip` and
+   `vulkan-validationlayers`. `kodi` only for the clone-theme reference. Rust comes from rustup, not Debian.
+3. **Built or fetched by their own scripts** (*Commands* below and the sections above): the patched libmpv (`external/mpv/build-lab.sh`),
+   AudioCaps and DisplayCaps (`fetch-*.sh`), Weston 16 and Gamescope (`tests/icefin/hdr/build-*.sh`, which install their own
+   packages), the Virtual AV tier (`avsim.sh build`, then `image`), `hdr10plus_tool` and `dovi_tool` (cargo, from their tags).
+4. **Servers and media:** `tests/icefin/servers/servers.sh up`, `make-hdr-media.sh`, `livetv.py`. Films, libraries and plugins
+   come back; the accounts get new random passwords, and `walk_parallel.py` makes its users again.
+5. **Flatpak:** the runtimes from Flathub on the first build; the test remote `icefin-lab` on `~/fp-repo`.
+
+**Exists only in the guest, no script brings it back:**
+- **The test repository's signing key,** `~/icefin-test-gpg` (`docs/dev/TEST-REPO.md`). Losing it means a new key, and every user adding the remote again.
+- Results of earlier runs (`~/lab-matrix`, `~/walks`, the stock walks used as the control). Packed copies up to 2026-12-31 are kept outside the repository.
+- Built baselines of earlier versions: build them again from their tags.
+
 ## Commands
 - Build: `scripts/lab.sh run 'cmake -S . -B ~/build -G Ninja -DUSE_STATIC_MPVQT=ON && ninja -C ~/build 2>&1 | tail -n 50'` (build dir stays outside the synced tree)
 - SDL3 controller build (as the Flatpak): add `-DENABLE_SDL2=OFF -DICEFIN_SDL3=ON` (separate build dir, e.g. `~/build-sdl3`). After adding files under `native/` or `src/icefin/resources/`, re-run cmake: upstream globs those at configure time.
