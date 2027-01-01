@@ -16,7 +16,7 @@ Two fixes around signing in and choosing a server, and a way back to old setting
 - Client Settings → Reset Saved Server did nothing until the next start. It now opens the page to choose a server right away, and it's there from the first connection on. 1.0.5 and before have this.
 
 ### Did IceFin start empty after an update?
-Only for people who started with the early test version. Your old settings and sign-in are still on your computer. Close IceFin and run this command in a terminal:
+Only for people who started with the early test version. Your old settings and sign-in are still on your computer, and the command below brings them back. IceFin then shows the old settings; what you set up since the update is no longer used and is only kept in the backup folder. Close IceFin and run this command in a terminal:
 
 ```
 cd ~/.var/app && [ -d io.github.stealthx3.IcefinPlayer ] && [ ! -L io.github.stealthx3.IcefinPlayer ] && [ ! -e io.github.stealthx3.icefinplayer-backup ] && mv io.github.stealthx3.icefinplayer io.github.stealthx3.icefinplayer-backup && cp -a io.github.stealthx3.IcefinPlayer io.github.stealthx3.icefinplayer
@@ -242,4 +242,4 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 [1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
-[0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1
+[0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/tree/v0.1.0-alpha.1
