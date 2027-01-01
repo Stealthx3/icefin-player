@@ -91,14 +91,17 @@ jobs:
                   r = ask(snap, audio.encode(), display, b"alsa_direct", fmt, None, b'{"width":1920,"height":1080,"frame_rate_millihz":24000}', ctypes.byref(why))
                   return r, json.loads(ctypes.string_at(why)) if why else None
               for ep in snapshot["audio"]["endpoints"]:
-                  for codec in ("pcm", "eac3", "true_hd"):
+                  for codec in ("lpcm", "eac3", "true_hd"):
                       r, why = can(ep["id"], None, codec)
                       asked += 1
                       sound = (why or {}).get("audio", {}).get("answer")
                       ok = r != -2 and why is not None and "display_id" in why and (why["display_id"] is not None or r == (0 if sound == "no" else -1))
                       bad += not ok
                       print(f"{'ok  ' if ok else 'FAIL'} {d.rsplit('/', 1)[-1]} {ep['id']} {codec}: {r} {json.dumps(why)[:260] if why else fn('icecaps_last_error', S)()}")
-              r, _ = can("alsa:no-such-output", None, "pcm")
+              r, _ = can(snapshot["audio"]["endpoints"][0]["id"], None, "no-such-codec")
+              bad += r != -2
+              print(f"{'ok  ' if r == -2 else 'FAIL'} {d.rsplit('/', 1)[-1]} a codec that doesn't exist: {r}")
+              r, _ = can("alsa:no-such-output", None, "lpcm")
               bad += r != -2
               print(f"{'ok  ' if r == -2 else 'FAIL'} {d.rsplit('/', 1)[-1]} an output that doesn't exist: {r}")
           print(f"can_play: {asked} questions, {bad} wrong")
