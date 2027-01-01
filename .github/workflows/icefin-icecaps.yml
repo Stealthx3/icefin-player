@@ -1,0 +1,77 @@
+# Icefin 2.0 on IceCaps (D67): IceFin built twice from the same source, once loading AudioCaps, DisplayCaps and InputCaps
+# on their own and once loading IceCaps, the combined library, for all three. Both must pass the same unit tests, and
+# IceCaps must answer IceFin's questions exactly as the single libraries do. Needs IceCaps' preview build (kept until
+# 2027-01-31, scripts/icefin/fetch-icecaps.sh); nothing built here is published. The lab runs the Virtual AV and player tests.
+name: icefin-icecaps
+
+on:
+  push:
+    branches: ["feat/2.0-icecaps"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  icecaps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Fetch the libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 53135355801 -R Stealthx3/icecaps -n icecaps-1.0.0-preview.15.g1a5c64c-linux-x86_64 -D "$RUNNER_TEMP/ice"
+          scripts/icefin/fetch-icecaps.sh "$RUNNER_TEMP"/ice/*.tar.gz ~/icecaps
+          scripts/icefin/fetch-audiocaps.sh ~/audiocaps
+          scripts/icefin/fetch-displaycaps.sh ~/displaycaps
+          scripts/icefin/fetch-inputcaps.sh ~/inputcaps
+          for r in audiocaps:v1.1.6 displaycaps:v1.1.1 inputcaps:v1.1.2; do
+            git -c advice.detachedHead=false clone -q --depth 1 --branch "${r#*:}" "https://github.com/Stealthx3/${r%%:*}.git" "$RUNNER_TEMP/src-${r%%:*}"
+          done
+
+      - name: The same answers from IceCaps
+        run: |
+          tests/icefin/suite/icecaps_compare.py --icecaps ~/icecaps/lib --audiocaps ~/audiocaps/lib --displaycaps ~/displaycaps/lib --inputcaps ~/inputcaps/lib \
+            --audio-fixtures "$RUNNER_TEMP/src-audiocaps/tests/fixtures" --display-fixtures "$RUNNER_TEMP/src-displaycaps/tests/fixtures" \
+            --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
+
+      - name: Install build dependencies from debian/control
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes devscripts equivs ninja-build
+          sudo mk-build-deps -i -r -t "apt-get --yes" debian/control
+          sudo apt-get install --yes qt6-multimedia-dev libpulse-dev
+
+      - name: Build IceFin twice
+        run: |
+          opts="-G Ninja -DCMAKE_BUILD_TYPE=Debug -DUSE_STATIC_MPVQT=ON -DICEFIN_AUDIOCAPS_PINNED=ON"
+          cmake -B build-single $opts
+          cmake -B build-icecaps $opts -DICEFIN_ICECAPS_SONAME=libicecaps.so.1
+          cmake --build build-single
+          cmake --build build-icecaps
+
+      - name: The same unit tests, both ways
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          export ICEFIN_DC_FIXTURES="$RUNNER_TEMP/src-displaycaps/tests/fixtures"
+          rc=0
+          LD_LIBRARY_PATH=~/audiocaps/lib:~/displaycaps/lib:~/inputcaps/lib ctest --test-dir build-single -V > single.log 2>&1 || rc=1
+          # Only IceCaps' folder on the path: nothing can come from a single library.
+          LD_LIBRARY_PATH=~/icecaps/lib ctest --test-dir build-icecaps -V > icecaps.log 2>&1 || rc=1
+          for s in single icecaps; do
+            sed -nE 's/^[0-9]+: ((PASS|SKIP|FAIL!|XFAIL) .*)/\1/p' $s.log | sed -E 's/ \([0-9.]+ ?m?s\)//' | sort > $s.txt
+            echo "== $s: $(grep -c ^PASS $s.txt) passed, $(grep -c ^SKIP $s.txt) skipped, $(grep -c ^FAIL $s.txt) failed"; grep ^SKIP $s.txt || true
+            tail -4 $s.log
+          done
+          diff single.txt icecaps.txt && echo "the same tests passed and skipped both ways"
+          # The replay tests must really have run, not been skipped for want of a library.
+          if grep -E "^SKIP.*(displayCapsReplays|AudioCaps)" icecaps.txt; then echo "a library test was skipped"; rc=1; fi
+          [ $rc = 0 ] || { grep -hE -A6 "FAIL!|Failed" single.log icecaps.log | head -80; exit 1; }
