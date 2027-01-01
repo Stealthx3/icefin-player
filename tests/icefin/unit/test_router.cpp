@@ -116,6 +116,7 @@ private slots:
   {
     using namespace Icefin::Suite;
 #ifdef ICEFIN_ICECAPS_SONAME
+    QCOMPARE(QString(soname(Library::AudioCaps)), QString(ICEFIN_ICECAPS_SONAME));
     QCOMPARE(QString(soname(Library::AudioCaps)), QString(soname(Library::DisplayCaps)));
     QCOMPARE(QString(soname(Library::AudioCaps)), QString(soname(Library::InputCaps)));
 #else

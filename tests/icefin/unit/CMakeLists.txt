@@ -21,6 +21,9 @@ add_executable(test_icefin_router test_router.cpp)
 target_link_libraries(test_icefin_router jmp_core Qt6::Test)
 target_include_directories(test_icefin_router PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME test_icefin_router COMMAND test_icefin_router)
+if(ICEFIN_ICECAPS_SONAME)  # the test expects the library the app was built for (D67)
+  target_compile_definitions(test_icefin_router PRIVATE ICEFIN_ICECAPS_SONAME="${ICEFIN_ICECAPS_SONAME}")
+endif()
 
 # Needs a compositor (QT_QPA_PLATFORM=wayland, ICEFIN_KDE_EXPECT): ctest runs it offscreen, where it skips;
 # tests/icefin/web/refresh_kde.py runs it on kwin_wayland and Weston in the lab.
