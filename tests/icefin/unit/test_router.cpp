@@ -27,7 +27,7 @@ class TestRouter : public QObject
 private slots:
   // 2.0 step 5 (D66): the window's endpoint from a DisplayCaps snapshot, and when its HDR answer decides.
   // D66 against a recorded capture: DisplayCaps' own lab-plasma fixture (KDE Wayland on a virtual display, fetched at
-  // its v1.0.0 commit by scripts/icefin/fetch-displaycaps-fixtures.sh, never committed here) replayed through the same
+  // its v1.1.1 commit by scripts/icefin/fetch-displaycaps-fixtures.sh, never committed here) replayed through the same
   // path as a live probe. The window's screen matches the endpoint by wl_output and the sink is measured (QEMU's EDID
   // is known), but DisplayCaps' HDR10 answer is unknown (no HDR data, no compositor HDR state), so
   // HdrCapabilityProbe's answer stands: a measured sink alone doesn't let DisplayCaps decide. The case where DisplayCaps decides yes or no

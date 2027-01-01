@@ -2,10 +2,10 @@
 # fetch-displaycaps.sh — the pinned DisplayCaps release (2.0 step 5, D66) for lab builds and runs: its prebuilt library, header
 # and CLI from the GitHub release, checked against the pinned SHA-256. Lab guests only. The Flatpak takes the same
 # archive (flatpak/io.github.stealthx3.icefinplayer.yml). Icefin loads libdisplaycaps.so.1 at run time.
-# Usage: scripts/icefin/fetch-displaycaps.sh [PREFIX]   (default ~/displaycaps-1.0.0; lab-matrix.py looks there)
+# Usage: scripts/icefin/fetch-displaycaps.sh [PREFIX]   (default ~/displaycaps-1.1.1; lab-matrix.py looks there)
 set -euo pipefail
-VERSION=1.0.0
-SHA256=0082993956e1ea70b7b09ebeb1786c8c50d79525a441777554aa120d34b56c67
+VERSION=1.1.1
+SHA256=3a1c489e8c7c559f9e3ba838b3f9b716383a2b4d56d7540dbb0bbc82c1e353ad
 NAME="displaycaps-$VERSION-linux-x86_64"
 URL="https://github.com/Stealthx3/displaycaps/releases/download/v$VERSION/$NAME.tar.gz"
 PREFIX="${1:-$HOME/displaycaps-$VERSION}"

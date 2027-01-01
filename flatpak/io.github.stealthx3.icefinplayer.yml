@@ -23,22 +23,6 @@ finish-args:
   - --talk-name=org.freedesktop.ScreenSaver
   - --own-name=org.freedesktop.ReserveDevice1.*  # exclusive ALSA device reservation (3.5)
   - --own-name=org.mpris.MediaPlayer2.IcefinPlayer.*
-  # DisplayCaps (2.0 step 5, D66): the display chain (HDR capability, modes, VRR), from the pinned release's prebuilt
-  # library (LGPL-2.1-or-later). Icefin loads libdisplaycaps.so.1 at run time and uses its own HDR probe without it.
-  # The lab takes the same archive (scripts/icefin/fetch-displaycaps.sh).
-  - name: displaycaps
-    buildsystem: simple
-    only-arches:
-      - x86_64
-    build-commands:
-      - install -Dm755 lib/libdisplaycaps.so.1 ${FLATPAK_DEST}/lib/libdisplaycaps.so.1
-      - install -d ${FLATPAK_DEST}/share/displaycaps && cp -r share/displaycaps/. ${FLATPAK_DEST}/share/displaycaps/
-      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/displaycaps share/doc/displaycaps/LICENSE share/doc/displaycaps/NOTICE
-    sources:
-      - type: archive
-        url: https://github.com/Stealthx3/displaycaps/releases/download/v1.0.0/displaycaps-1.0.0-linux-x86_64.tar.gz
-        sha256: 0082993956e1ea70b7b09ebeb1786c8c50d79525a441777554aa120d34b56c67
-
   # Add to Steam (Steam Shortcut Standard v1, D43): Steam's folders only, never home. The same three paths Heroic Games
   # Launcher has on Flathub for its Add to Steam. Flathub justification: "Writes this app's own non-Steam shortcut and
   # its library artwork into Steam's userdata, on the user's request only."
@@ -219,6 +203,22 @@ modules:
       - type: archive
         url: https://github.com/Stealthx3/audiocaps/releases/download/v1.1.6/audiocaps-1.1.6-linux-x86_64.tar.gz
         sha256: a55eec6ef768f10d8415322d2f34e2401576f96f83698d931286b90c47504218
+
+  # DisplayCaps (2.0 step 5, D66): the display chain (HDR capability, modes, VRR), from the pinned release's prebuilt
+  # library (LGPL-2.1-or-later). Icefin loads libdisplaycaps.so.1 at run time and uses its own HDR probe without it.
+  # The lab takes the same archive (scripts/icefin/fetch-displaycaps.sh).
+  - name: displaycaps
+    buildsystem: simple
+    only-arches:
+      - x86_64
+    build-commands:
+      - install -Dm755 lib/libdisplaycaps.so.1 ${FLATPAK_DEST}/lib/libdisplaycaps.so.1
+      - install -d ${FLATPAK_DEST}/share/displaycaps && cp -r share/displaycaps/. ${FLATPAK_DEST}/share/displaycaps/
+      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/displaycaps share/doc/displaycaps/LICENSE share/doc/displaycaps/NOTICE
+    sources:
+      - type: archive
+        url: https://github.com/Stealthx3/displaycaps/releases/download/v1.1.1/displaycaps-1.1.1-linux-x86_64.tar.gz
+        sha256: 3a1c489e8c7c559f9e3ba838b3f9b716383a2b4d56d7540dbb0bbc82c1e353ad
 
   # Add to Steam (Steam Shortcut Standard v1, D43): the helper vendored from ai-assets, its config and the five Steam
   # images from the brand kit (packaging/steam/). The app runs the helper from Client Settings -> Steam.
