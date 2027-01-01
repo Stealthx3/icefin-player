@@ -66,6 +66,7 @@ def entries(a):
             lavapipe if t == "vulkan_video" else native)
     for t in ("alpha1_feedback", "book_reader", "dialogs_controller"):
         add(t, "app", ["python3", f"{web}/{t}.py", "--app", B, "--server", "jf12"], 1200, native, out=True)
+    add("reset_server", "app", ["python3", f"{web}/reset_server.py", "--app", B], 600, native, out=True)
     add("dbus_drop", "app", ["python3", f"{web}/dbus_drop.py", "--app", FP], 600, {}, out=True)
     # The Flatpak, not the build: the web engine's switch has to survive the published way to start.
     add("signin_kept", "app", ["python3", f"{web}/signin_kept.py", "--app", FP], 900, {}, out=True)
