@@ -15,7 +15,7 @@ namespace Icefin::Display
 {
 namespace
 {
-// The functions of DisplayCaps' C ABI (include/displaycaps.h of v1.0.0) Icefin uses; ABI 1.
+// The functions of DisplayCaps' C ABI (include/displaycaps.h of v1.1.1) Icefin uses; ABI 1.
 struct Api
 {
   void* lib = nullptr;

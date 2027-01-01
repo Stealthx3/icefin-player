@@ -32,7 +32,7 @@ HOME = os.path.expanduser("~")
 MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
 # AudioCaps (2.0), the pinned release from scripts/icefin/fetch-audiocaps.sh; without it Icefin reads ELDs itself.
 AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.3/lib"
-DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.0.0/lib"  # the pin (fetch-displaycaps.sh, 2.0 step 5)
+DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.1.1/lib"  # the pin (fetch-displaycaps.sh, 2.0 step 5)
 
 
 def entries(a):

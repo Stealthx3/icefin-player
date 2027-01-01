@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "servers"))
 
 MPV_LIB = os.path.expanduser("~/mpv-icefin/lib/x86_64-linux-gnu")
-DISPLAYCAPS_LIB = os.path.expanduser("~/displaycaps-1.0.0/lib")
+DISPLAYCAPS_LIB = os.path.expanduser("~/displaycaps-1.1.1/lib")
 
 
 def wait_socket(name, secs=20):
