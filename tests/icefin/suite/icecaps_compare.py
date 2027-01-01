@@ -98,9 +98,13 @@ def main():
     bad = 0
     for prefix, name, libdir, fixtures in (("ac", "AudioCaps", a.audiocaps, a.audio_fixtures), ("dc", "DisplayCaps", a.displaycaps, a.display_fixtures),
                                            ("inc", "InputCaps", a.inputcaps, a.input_fixtures)):
-        side = [json.loads(subprocess.run([sys.executable, __file__, "--side", path, prefix, fixtures], check=True, capture_output=True, text=True, timeout=300).stdout)
+        side = [subprocess.run([sys.executable, __file__, "--side", path, prefix, fixtures], stdout=subprocess.PIPE, text=True, timeout=300)
                 for path in (f"{libdir}/lib{name.lower()}.so.1", f"{a.icecaps}/libicecaps.so.1")]
-        one, ice = side
+        if any(p.returncode for p in side):
+            print(f"icecaps_compare: FAIL {name}: asking ended with {[p.returncode for p in side]} (single, IceCaps)", flush=True)
+            bad += 1
+            continue
+        one, ice = (json.loads(p.stdout) for p in side)
         machines = len(glob.glob(f"{fixtures}/*/manifest.json"))
         failed = [f"missing in {w}: {s['missing functions']}" for w, s in (("the single library", one), ("IceCaps", ice)) if s["missing functions"]]
         if not machines:

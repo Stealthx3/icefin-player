@@ -42,6 +42,7 @@ jobs:
             --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
 
       - name: Install build dependencies from debian/control
+        if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: |
           sudo apt-get update
@@ -50,6 +51,7 @@ jobs:
           sudo apt-get install --yes qt6-multimedia-dev libpulse-dev
 
       - name: Build IceFin twice
+        if: ${{ !cancelled() }}
         run: |
           opts="-G Ninja -DCMAKE_BUILD_TYPE=Debug -DUSE_STATIC_MPVQT=ON -DICEFIN_AUDIOCAPS_PINNED=ON"
           cmake -B build-single $opts
@@ -58,6 +60,7 @@ jobs:
           cmake --build build-icecaps
 
       - name: The same unit tests, both ways
+        if: ${{ !cancelled() }}
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
