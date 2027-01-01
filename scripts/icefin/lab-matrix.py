@@ -25,7 +25,7 @@ Between tests it waits while another lab session's test runs (the lab's conventi
 pads, displays and CPU); it lives outside tests/icefin so its own long run doesn't hold the others up.
   lab-matrix.py [--groups app,theme] [--only NAME,...] [--list] [--out DIR]
 Writes DIR/summary.json and DIR/summary.md after every test, and each test's output to DIR/<name>.log.
-A test during which the kernel log shows an IceFin process crash fails, whatever the test itself says.
+A test during which the kernel log shows a program crash (but the lab's own, NOT_OURS) fails, whatever the test says.
 """
 import argparse, glob, json, os, re, signal, subprocess, sys, time
 
@@ -36,32 +36,40 @@ AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.6/lib"
 DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.1.1/lib"  # the pin (fetch-displaycaps.sh, 2.0 step 5)
 
 
+# Programs of the lab whose own crashes don't fail an IceFin test. Any other one does, by whatever name.
+NOT_OURS = {"kwin_wayland", "icebreaker"}
+
+
 def crashes(since):
-    """IceFin's processes the kernel saw die of a fault after `since` (CLOCK_BOOTTIME), also at the very end of an exit,
-    where the test that started them has already seen what it wanted. An abort is logged when kernel.print-fatal-signals
-    is on (main() turns it on). None when the kernel log can't be read."""
-    r = subprocess.run(["sudo", "-n", "dmesg"], capture_output=True, text=True)
+    """(program, thread, signal) of every process the kernel saw die of a fault or an abort after `since` (time.time()),
+    also at the very end of an exit, where the test that started it has already seen what it wanted. From the journal:
+    the kernel's own buffer loses its oldest lines in a long test."""
+    subprocess.run(["sudo", "-n", "journalctl", "--sync"], capture_output=True)
+    r = subprocess.run(["sudo", "-n", "journalctl", "-k", "-o", "short-unix", "--since", f"@{int(since)}"], capture_output=True, text=True)
     if r.returncode != 0:
-        return None
+        raise OSError("journalctl -k: " + r.stderr.strip()[:200])
     return crash_lines(r.stdout, since)
 
 
 def crash_lines(log, since):
-    found, fatal = [], None
+    """kernel.print-fatal-signals writes one line for each: "<program>: <thread>: potentially unexpected fatal signal N."
+    The segfault line beside it has the thread's name only (mpv's, a Qt pool's), so it isn't used."""
+    found = []
     for line in log.splitlines():
-        m = re.match(r"\[\s*([\d.]+)\] (.*)", line)
-        if not m or float(m[1]) < since:
-            continue
-        text = m[2]
-        if re.match(r"(traps: )?(icefin|QtWebEngine)\S*\[\d+\]:? (segfault|trap |general protection)", text):
-            found.append(text[:140])
-        elif "unexpected fatal signal" in text:
-            fatal = text.rstrip(".").split()[-1]
-        elif fatal and (c := re.search(r"Comm: ((?:icefin|QtWebEngine)\S*)", text)):
-            if fatal != "11":  # a segfault has its own line
-                found.append(f"{c[1]}: fatal signal {fatal}")
-            fatal = None
+        m = re.match(r"([\d.]+) \S+ kernel: (.+?): (.+): potentially unexpected fatal signal (\d+)\.", line)
+        if m and float(m[1]) >= since and m[2] not in NOT_OURS:
+            found.append((m[2], m[3], int(m[4])))
     return found
+
+
+def watch_crashes():
+    """Turn the kernel's line on, and see that the journal has this boot's kernel log. Exits if not: without it, a
+    crash at an exit would pass."""
+    r = subprocess.run(["sudo", "-n", "sysctl", "-qw", "kernel.print-fatal-signals=1"], capture_output=True, text=True)
+    log = subprocess.run(["sudo", "-n", "journalctl", "-k", "-b", "-n", "5", "-o", "short-unix"], capture_output=True, text=True)
+    if r.returncode != 0 or " kernel: " not in log.stdout:
+        sys.exit("lab-matrix: the kernel log can't be read, so a crash at IceFin's exit would go unseen (needs passwordless "
+                 f"sudo for sysctl and journalctl): {(r.stderr + log.stderr).strip()[:200]}")
 
 
 def entries(a):
@@ -238,9 +246,7 @@ def main():
             print(f"{e['group']:6} {e['name']}")
         return 0
     results, started = [], time.time()
-    subprocess.run(["sudo", "-n", "sysctl", "-qw", "kernel.print-fatal-signals=1"], capture_output=True)
-    if crashes(0) is None:
-        print("lab-matrix: the kernel log can't be read, so a crash at an app's exit goes unseen", flush=True)
+    watch_crashes()
 
     def write():
         passed = sum(r["ok"] for r in results)
@@ -280,7 +286,7 @@ def main():
         if e["out"]:
             cmd += ["--out", f"{a.out}/{e['name']}"]
         env = dict(os.environ, **e["env"])
-        t0, boot = time.time(), time.clock_gettime(time.CLOCK_BOOTTIME)
+        t0 = time.time()
         print(f"lab-matrix: {e['name']} ...", flush=True)
         with open(f"{a.out}/{e['name']}.log", "w") as log:
             try:
@@ -293,8 +299,8 @@ def main():
         fails = [l.strip()[:160] for l in text.splitlines() if " FAIL " in f" {l} " or l.strip().startswith("FAIL") or ": FAIL" in l][:8]
         if rc not in (0,) and not fails:
             fails = [f"exit {rc}: " + " / ".join(text.strip().splitlines()[-2:])[:200]]
-        if died := crashes(boot):
-            fails = [f"crashed: {d}" for d in died[:4]] + fails
+        if died := crashes(t0):
+            fails = [f"crashed: {p} (thread {t}, signal {n})" for p, t, n in died[:4]] + fails
             rc = rc or "crash"
         results.append({"name": e["name"], "group": e["group"], "ok": rc == 0, "rc": rc, "seconds": round(time.time() - t0), "fails": fails})
         print(f"lab-matrix: {e['name']}: {'pass' if rc == 0 else 'FAIL'} ({(time.time() - t0) / 60:.1f} min)", flush=True)

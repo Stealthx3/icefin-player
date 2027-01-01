@@ -128,6 +128,8 @@ jobs:
 
           Please update if your nightly is older than this one: those from 18 December 2026 on have a memory fault when they read the sound system with PipeWire running, which could make IceFin crash. It is fixed here (AudioCaps 1.1.6). The released 1.0.x versions don't have it.
 
+          Those from 25 December 2026 on also crash when IceFin quits on KDE Plasma (Wayland), at the very end of closing. That is fixed here too, and the released 1.0.x versions don't have it.
+
           Since 1 January 2027 the nightly contains DisplayCaps (1.1.1), IceSuite's display library, for the first time; the nightlies before lacked it by mistake. IceFin asks it whether the display can show HDR. If HDR looks wrong, please send a report (Client Settings, Hardware, Copy report)."
           gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
           gh release create nightly --prerelease --target "$GITHUB_SHA" --title "Nightly (${short})" --notes "$notes" \
