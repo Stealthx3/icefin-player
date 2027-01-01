@@ -25,14 +25,43 @@ Between tests it waits while another lab session's test runs (the lab's conventi
 pads, displays and CPU); it lives outside tests/icefin so its own long run doesn't hold the others up.
   lab-matrix.py [--groups app,theme] [--only NAME,...] [--list] [--out DIR]
 Writes DIR/summary.json and DIR/summary.md after every test, and each test's output to DIR/<name>.log.
+A test during which the kernel log shows an IceFin process crash fails, whatever the test itself says.
 """
-import argparse, glob, json, os, signal, subprocess, sys, time
+import argparse, glob, json, os, re, signal, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
 # AudioCaps (2.0), the pinned release from scripts/icefin/fetch-audiocaps.sh; without it Icefin reads ELDs itself.
 AUDIOCAPS_LIB = f"{HOME}/audiocaps-1.1.6/lib"
 DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.1.1/lib"  # the pin (fetch-displaycaps.sh, 2.0 step 5)
+
+
+def crashes(since):
+    """IceFin's processes the kernel saw die of a fault after `since` (CLOCK_BOOTTIME), also at the very end of an exit,
+    where the test that started them has already seen what it wanted. An abort is logged when kernel.print-fatal-signals
+    is on (main() turns it on). None when the kernel log can't be read."""
+    r = subprocess.run(["sudo", "-n", "dmesg"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    return crash_lines(r.stdout, since)
+
+
+def crash_lines(log, since):
+    found, fatal = [], None
+    for line in log.splitlines():
+        m = re.match(r"\[\s*([\d.]+)\] (.*)", line)
+        if not m or float(m[1]) < since:
+            continue
+        text = m[2]
+        if re.match(r"(traps: )?(icefin|QtWebEngine)\S*\[\d+\]:? (segfault|trap |general protection)", text):
+            found.append(text[:140])
+        elif "unexpected fatal signal" in text:
+            fatal = text.rstrip(".").split()[-1]
+        elif fatal and (c := re.search(r"Comm: ((?:icefin|QtWebEngine)\S*)", text)):
+            if fatal != "11":  # a segfault has its own line
+                found.append(f"{c[1]}: fatal signal {fatal}")
+            fatal = None
+    return found
 
 
 def entries(a):
@@ -103,6 +132,7 @@ def entries(a):
     add("gamescope_picture", "hdr", ["python3", f"{web}/gamescope_picture.py", "--app", FP], 1200)
     add("display_decisions", "hdr", ["python3", f"{web}/display_decisions.py", "--app", B, "--flatpak", a.flatpak], 1800, native)
     add("refresh_kde", "hdr", ["python3", f"{web}/refresh_kde.py", "--build", a.build, "--app", B], 900, native)
+    add("quit_state", "hdr", ["python3", f"{web}/quit_state.py", "--app", B], 900, native, out=True)
     return E
 
 
@@ -208,6 +238,9 @@ def main():
             print(f"{e['group']:6} {e['name']}")
         return 0
     results, started = [], time.time()
+    subprocess.run(["sudo", "-n", "sysctl", "-qw", "kernel.print-fatal-signals=1"], capture_output=True)
+    if crashes(0) is None:
+        print("lab-matrix: the kernel log can't be read, so a crash at an app's exit goes unseen", flush=True)
 
     def write():
         passed = sum(r["ok"] for r in results)
@@ -247,7 +280,7 @@ def main():
         if e["out"]:
             cmd += ["--out", f"{a.out}/{e['name']}"]
         env = dict(os.environ, **e["env"])
-        t0 = time.time()
+        t0, boot = time.time(), time.clock_gettime(time.CLOCK_BOOTTIME)
         print(f"lab-matrix: {e['name']} ...", flush=True)
         with open(f"{a.out}/{e['name']}.log", "w") as log:
             try:
@@ -260,6 +293,9 @@ def main():
         fails = [l.strip()[:160] for l in text.splitlines() if " FAIL " in f" {l} " or l.strip().startswith("FAIL") or ": FAIL" in l][:8]
         if rc not in (0,) and not fails:
             fails = [f"exit {rc}: " + " / ".join(text.strip().splitlines()[-2:])[:200]]
+        if died := crashes(boot):
+            fails = [f"crashed: {d}" for d in died[:4]] + fails
+            rc = rc or "crash"
         results.append({"name": e["name"], "group": e["group"], "ok": rc == 0, "rc": rc, "seconds": round(time.time() - t0), "fails": fails})
         print(f"lab-matrix: {e['name']}: {'pass' if rc == 0 else 'FAIL'} ({(time.time() - t0) / 60:.1f} min)", flush=True)
         write()
