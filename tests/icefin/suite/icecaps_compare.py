@@ -113,6 +113,8 @@ def main():
         errors = [k for k, v in one.items() if str(v).startswith("NULL: ")]
         print(f"icecaps_compare: {'FAIL' if failed else 'ok  '} {name} {one.get('version', '')}: {len(one)} answers from {machines} recorded machines"
               + (f", {len(errors)} of them an error in both" if errors else ""))
+        for e in sorted({one[k][6:160] for k in errors}):
+            print("  the error: " + e)
         for f in failed[:10]:
             print("  " + f)
         bad += bool(failed)
