@@ -200,4 +200,4 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 [1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
-[0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1
+[0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/tree/v0.1.0-alpha.1
