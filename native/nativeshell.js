@@ -227,6 +227,9 @@ async function createApi() {
         /*global QWebChannel */
         new QWebChannel(window.qt.webChannelTransport, resolve);
     });
+    // ICEFIN-HOOK: jmpInfo's settings are from the app's start, and a page's session storage only knows that server's changes: take today's
+    const live = await new Promise((resolve) => channel.objects.settings.allValues(resolve));  // ICEFIN-HOOK: see above
+    for (const section of Object.keys(live)) rawSettings[section] = Object.assign(rawSettings[section] || {}, live[section]);  // ICEFIN-HOOK: see above
     return channel.objects;
 }
 
@@ -560,7 +563,7 @@ async function showSettingsModal() {
         resetSavedServer.style.maxWidth = "50%";
         resetSavedServer.addEventListener("click", async () => {
             window.jmpInfo.settings.main.userWebClient = '';
-            window.location.href = jmpInfo.scriptPath + "/find-webclient.html";
+            window.api.system.openConnectPage();  // ICEFIN-HOOK: a server's page may not open the file: address (Chromium refuses it)
         });
         group.appendChild(resetSavedServer);
     }
