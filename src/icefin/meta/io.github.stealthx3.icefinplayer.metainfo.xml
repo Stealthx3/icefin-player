@@ -49,26 +49,26 @@
   </branding>
   <releases>
     <release version="1.0.2" date="2026-12-16" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.2/CHANGELOG.md</url>
       <description>
         <p>When the server doesn't answer, every theme's home says so and offers "Try again" and "Choose a server", and fills in by itself when the server is back. The connect page works with a remote and shows IceFin Player's own logo. Selected tick boxes on the preference pages show it, and Media Center's additions no longer stay on those pages after a theme switch.</p>
         <p>Also the theme fixes prepared as 1.0.1, which wasn't released: Next Up in every theme follows your "Max days" and rewatching settings; Tide's home starts on its first item, and its server button can be reached when the server is slow or gone; Harbor's Back asks whether to exit while its home is still loading; Harbor's shelves no longer scroll too far.</p>
       </description>
     </release>
     <release version="1.0.0" date="2026-11-29" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.0/CHANGELOG.md</url>
       <description>
         <p>The first stable release: ten built-in themes, each with its own screens, player controls and preference pages; the Vulkan renderer with HDR output; HDMI audio passthrough with receiver detection; first-class controllers, inside and outside Steam; Add to Steam; in-app diagnostics. Tested in a virtual lab with simulated hardware; real hardware reports are welcome.</p>
       </description>
     </release>
     <release version="0.1.0~alpha.2" date="2026-11-12" type="development">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.2</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v0.1.0-alpha.2/CHANGELOG.md</url>
       <description>
         <p>Feedback on the first alpha: Client Settings as a themed page that works with a controller, a connecting dialog and error notice for Live TV, skip buttons kept clear of the player controls, player controls sized for 4K and a Couch Mode, theme sounds that play when desktop notification sounds are muted, and Plaza fixes.</p>
       </description>
     </release>
     <release version="0.1.0~alpha.1" date="2026-11-11" type="development">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v0.1.0-alpha.1/CHANGELOG.md</url>
       <description>
         <p>First alpha: the theme engine with Media Center and eleven layout themes, the Vulkan renderer with HDR output, HDMI audio passthrough with receiver detection, SDL3 controllers and in-app diagnostics, on jellyfin-desktop 2.0.0. Tested in a virtual lab; not yet on testers' hardware.</p>
       </description>

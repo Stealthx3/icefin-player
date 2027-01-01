@@ -3,8 +3,7 @@
 IceFin Player ships as a Flatpak (app ID `io.github.stealthx3.icefinplayer`) and runs on Linux, Wayland first. It
 installs alongside Flathub's Jellyfin Desktop: separate app ID, separate settings and data.
 
-> **Status:** 1.0 is the first stable release. Install it from the `stable` channel below, or download the bundle from
-> the [release page](https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2).
+> **Status:** 1.0 is stable; the newest version is [1.0.5](https://github.com/Stealthx3/icefin-player/blob/v1.0.5/CHANGELOG.md). Install it from the `stable` channel below.
 
 ## Install from the IceSuite repository
 The IceSuite repository is a signed Flatpak remote served by GitHub Pages (<https://stealthx3.github.io/icesuite-test/>).
@@ -38,8 +37,10 @@ A build installed from a bundle switches to the remote with
 `flatpak install --user --reinstall icesuite-test io.github.stealthx3.icefinplayer//stable`; settings and sign-in stay.
 
 ## Install a bundle
+For a `.flatpak` file you were given or downloaded, such as the
+[nightly test build](https://github.com/Stealthx3/icefin-player/releases/tag/nightly). A bundle doesn't update by itself.
 ```bash
-flatpak install --user icefin-player.flatpak
+flatpak install --user ./icefin-player-x86_64.flatpak
 flatpak run io.github.stealthx3.icefinplayer
 ```
 The KDE runtime it needs comes from Flathub; add Flathub first if you don't have it:
