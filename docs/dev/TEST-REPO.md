@@ -29,7 +29,14 @@ part of it. Builds of `main` don't go here: their branch, `master`, is retired a
 green one replaces the `nightly` pre-release on GitHub instead (`icefin-flatpak.yml`).
 
 Publish the bundle CI built (`icefin-flatpak`) and the lab tested, not a new build of the same commit. The bundle is on
-branch `master` inside, so it is committed again as `stable` first. In the lab guest, which holds the signing key:
+branch `master` inside, so it is committed again as `stable` first.
+
+Before the lab checks, compare what the build was made on with the live release, in the lab guest:
+`scripts/icefin/build-base.py compare <bundle>`. Flathub updates the Qt WebEngine base without a change here (1.0.5 got a
+newer web engine that way), and the script names what differs. A newer base is fine, often a security fix, but then it
+belongs in the release notes, and every package check runs on that bundle. Each CI build names its base in its summary.
+
+To publish, in the lab guest, which holds the signing key:
 ```bash
 export GNUPGHOME=$HOME/icefin-test-gpg ICESUITE_SITE=$HOME/icesuite-site
 git clone https://github.com/Stealthx3/icesuite-release.git ~/icesuite-release   # once; later: git -C ~/icesuite-release pull
