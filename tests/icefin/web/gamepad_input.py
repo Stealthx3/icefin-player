@@ -15,7 +15,7 @@ InputComponent -> inputPlugin.js -> the theme runtime's focus engine. Checks:
     arrow and the same D-pad press a few ms apart move focus once, while the keyboard alone still moves it.
 Usage: python3 gamepad_input.py --app ~/build-sdl3/src/icefin-player --server jf12
 """
-import argparse, json, os, signal, subprocess, sys, tempfile, time
+import argparse, json, os, re, signal, subprocess, sys, tempfile, time
 
 from evdev import UInput, AbsInfo, ecodes as e
 
@@ -171,15 +171,29 @@ def main():
         time.sleep(0.6)
         f1 = foc()
         check("keyboard alone moves focus (never filtered)", f1 != f0, f"{f0} -> {f1}")
-        key("Left")
-        time.sleep(0.6)
-        kb = subprocess.Popen(["xdotool", "key", "--clearmodifiers", "Right"], env=env)
-        hat(ui, e.ABS_HAT0X, 1)
-        kb.wait(10)
-        time.sleep(0.6)
-        log.flush()
-        guard = "duplicate guard on" in open(log.name, errors="replace").read()
-        check("key + D-pad together move focus once", foc() == f1, f"focused={foc()} (one step: {f1})")
+        # The guard's window is 50 ms at the app. On a busy machine the two presses can arrive further apart, and then both
+        # count, as they should: the app logs that gap, and the pair is sent again. Two steps without that line is a failure.
+        app_log = lambda: open(log.name, errors="replace").read()
+        late = lambda: re.findall(r"for right came (\d+) ms apart", app_log())
+        gaps = []
+        for attempt in range(5):
+            for _ in range(3):
+                key("Left")
+                time.sleep(0.4)
+            before = len(late())
+            kb = subprocess.Popen(["xdotool", "key", "--clearmodifiers", "Right"], env=env)
+            hat(ui, e.ABS_HAT0X, 1)
+            kb.wait(10)
+            time.sleep(0.6)
+            got, new = foc(), late()[before:]
+            if got == f1 or not new:
+                break
+            gaps += new
+        guard = "duplicate guard on" in app_log()
+        note = f"; sent again after {', '.join(gaps)} ms" if gaps else ""
+        if len(gaps) == 5:
+            note += ": this machine is too busy to test the guard"
+        check("key + D-pad together move focus once", got == f1, f"focused={got} (one step: {f1}){note}")
         check("the guard says so in the log", guard)
 
         ui.close()
