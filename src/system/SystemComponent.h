@@ -61,6 +61,9 @@ public:
 
   Q_INVOKABLE void fetchPageForCSPWorkaround(QString url);
   Q_SIGNAL void pageContentReady(QString html, QString finalUrl, bool hadCSP);
+  // ICEFIN-HOOK: the page to choose a server, from a server's page: Chromium refuses that page's own way there
+  Q_INVOKABLE void openConnectPage() { emit connectPageRequested(); }  // ICEFIN-HOOK: see above
+  Q_SIGNAL void connectPageRequested();  // ICEFIN-HOOK: webview.qml loads it
 
   Q_INVOKABLE void checkForUpdates();
 
