@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "servers"))
 
 MPV_LIB = os.path.expanduser("~/mpv-icefin/lib/x86_64-linux-gnu")
-DISPLAYCAPS_LIB = os.path.expanduser("~/displaycaps-1.0.0/lib")
+DISPLAYCAPS_LIB = os.path.expanduser("~/displaycaps-1.1.1/lib")
 
 
 def wait_socket(name, secs=20):
@@ -86,7 +86,7 @@ def app_run(app, out, server="jf12", item="SDR H264 AAC", port=9393):
                             start_new_session=True)
     cfgdir = tempfile.mkdtemp(prefix="icefin-refresh-")
     env = dict(clean, WAYLAND_DISPLAY=sock, QT_QPA_PLATFORM="wayland", LC_ALL="C.UTF-8",
-               LD_LIBRARY_PATH=os.pathsep.join([MPV_LIB, os.path.expanduser("~/audiocaps-1.1.3/lib"), DISPLAYCAPS_LIB]))
+               LD_LIBRARY_PATH=os.pathsep.join([MPV_LIB, os.path.expanduser("~/audiocaps-1.1.6/lib"), DISPLAYCAPS_LIB]))
 
     def start(n):
         log = open(os.path.join(out, f"app-{n}.log"), "w")

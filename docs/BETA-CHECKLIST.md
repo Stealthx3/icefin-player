@@ -5,7 +5,8 @@ and a person to look or listen. Beta testers run whichever rows their hardware a
 the diagnostics report (Client Settings → Hardware → *Copy report*, PLAN 11.4), the hardware they used and, where it helps, a
 phone photo of the TV or receiver display.
 
-Rows marked **2.0 nightly** need a nightly build: they check IceSuite's AudioCaps and DisplayCaps libraries in IceFin,
+Rows marked **2.0 nightly** need a nightly build (for DisplayCaps one from after icefin-player#323; older nightlies lack
+the library, and the report then says it isn't loaded): they check IceSuite's AudioCaps and DisplayCaps libraries in IceFin,
 and the report's summary has the lines they name (DisplayCaps, Refresh matching, IceSuite libraries, the Audio line's
 "sink from"). Those lines name outputs by connector (e.g. `card1-HDMI-A-1`), never by serial number.
 

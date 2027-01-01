@@ -4,7 +4,7 @@
 # committed to IceFin (the coordinator's call): the test reads them from here and skips when they're absent.
 # Usage: scripts/icefin/fetch-displaycaps-fixtures.sh [DEST]   (default ~/displaycaps-fixtures; lab-matrix.py looks there)
 set -euo pipefail
-COMMIT=287b95382fe6f59a9a9dfd2a3921c4b2c2eac928  # DisplayCaps v1.0.0
+COMMIT=b51667c1bbe6525808ceb85e9d058d9c889567ba  # DisplayCaps v1.1.1
 REPO=https://github.com/Stealthx3/displaycaps.git
 DEST="${1:-$HOME/displaycaps-fixtures}"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
