@@ -35,20 +35,19 @@ jobs:
             git -c advice.detachedHead=false clone -q --depth 1 --branch "${r#*:}" "https://github.com/Stealthx3/${r%%:*}.git" "$RUNNER_TEMP/src-${r%%:*}"
           done
 
-      - name: The same answers from IceCaps
-        run: |
-          tests/icefin/suite/icecaps_compare.py --icecaps ~/icecaps/lib --audiocaps ~/audiocaps/lib --displaycaps ~/displaycaps/lib --inputcaps ~/inputcaps/lib \
-            --audio-fixtures "$RUNNER_TEMP/src-audiocaps/tests/fixtures" --display-fixtures "$RUNNER_TEMP/src-displaycaps/tests/fixtures" \
-            --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
-
       - name: Install build dependencies from debian/control
-        if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install --yes devscripts equivs ninja-build
           sudo mk-build-deps -i -r -t "apt-get --yes" debian/control
-          sudo apt-get install --yes qt6-multimedia-dev libpulse-dev
+          sudo apt-get install --yes qt6-multimedia-dev libpulse-dev libpipewire-0.3-0t64  # AudioCaps and IceCaps load libpipewire
+
+      - name: The same answers from IceCaps
+        run: |
+          tests/icefin/suite/icecaps_compare.py --icecaps ~/icecaps/lib --audiocaps ~/audiocaps/lib --displaycaps ~/displaycaps/lib --inputcaps ~/inputcaps/lib \
+            --audio-fixtures "$RUNNER_TEMP/src-audiocaps/tests/fixtures" --display-fixtures "$RUNNER_TEMP/src-displaycaps/tests/fixtures" \
+            --input-fixtures "$RUNNER_TEMP/src-inputcaps/tests/fixtures"
 
       - name: Build IceFin twice
         if: ${{ !cancelled() }}
