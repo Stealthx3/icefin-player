@@ -10,6 +10,8 @@ Two fixes around signing in and choosing a server, and a way back to old setting
 
 ### Known limitations
 - The limitations listed for 1.0.0 still hold.
+- With the experimental Vulkan renderer, IceFin crashes each time it quits. In our tests nothing was lost: your place in the film, the settings and the sign-in were kept. The default renderer isn't affected. 1.0.5 has this too.
+- When Gamescope and IceFin are ended by force at the same moment, IceFin can crash while closing. In our tests nothing was lost. 1.0.5 has this too.
 
 ### Fixed
 - Signing in and losing IceFin soon after (a crash, a forced close) brought it back signed out. In the first minute after starting, a new sign-in could wait up to that minute to be saved; it is now saved about a second later. 1.0.5 and before have this.
