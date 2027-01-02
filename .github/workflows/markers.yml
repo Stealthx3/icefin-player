@@ -9,5 +9,5 @@ on:
     branches: [main]
 jobs:
   markers:
-    uses: Stealthx3/icesuite-forkkit/.github/workflows/fork-markers.yml@v1.0.0
+    uses: Stealthx3/icesuite-forkkit/.github/workflows/fork-markers.yml@v1.0.1
     permissions: { contents: read }
