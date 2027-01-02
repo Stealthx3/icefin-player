@@ -11,6 +11,7 @@ Two fixes around signing in and choosing a server, and a way back to old setting
 ### Known limitations
 - The limitations listed for 1.0.0 still hold.
 - With the experimental Vulkan renderer, IceFin crashes each time it quits. In our tests nothing was lost: your place in the film, the settings and the sign-in were kept. The default renderer isn't affected. 1.0.5 has this too.
+- When IceFin asks how to play a Dolby Vision film, choose one of the other answers, not "Switch to the Vulkan renderer and retry". If you've just started the film, that one plays it with wrong colours instead of switching. If you also ticked "Remember on this device", IceFin no longer asks: Client Settings → Video tests → Forget them brings the question back. In other cases it does switch, and IceFin stays on the experimental renderer: set Client Settings → Video → Renderer back to Auto. 1.0.5 has this too.
 - With "Display Refresh Rate Sync" switched on (it's off by default), quitting during a film can leave the display at the film's rate, such as 24 Hz. We've seen this on X11. Stopping the film before you quit avoids it; if it has happened, set the rate again in your system's display settings.
 - When Gamescope and IceFin are ended by force at the same moment, IceFin can crash while closing. In our tests nothing was lost. 1.0.5 has this too.
 
