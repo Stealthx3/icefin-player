@@ -3,6 +3,8 @@
 #include "icefin/input/GamepadNames.h"
 #include "icefin/input/DuplicateGuard.h"
 #include "icefin/input/Lirc.h"
+#include "icefin/input/InputCapsPads.h"
+#include <QJsonDocument>
 
 using namespace Icefin::Input;
 
@@ -53,6 +55,73 @@ private slots:
     QCOMPARE(familyBehindSteam("0x054c/0x0ce6,0x057e/0x2009"), QString("xbox"));  // mixed
     QCOMPARE(familyBehindSteam(""), QString("xbox"));
     QCOMPARE(familyBehindSteam("0x28de/0x11ff, junk ,0x054c/0x09cc"), QString("playstation"));
+    QCOMPARE(padsInSteamList(""), 0);
+    QCOMPARE(padsInSteamList("0x28de/0x11ff, junk"), 0);
+    QCOMPARE(padsInSteamList("0x28de/0x11ff,0x054c/0x0ce6,0x045e/0x0b13"), 2);
+  }
+  // 2.0 field test (D68): InputCaps' snapshot (schema v1) read for the controller layer.
+  void inputCapsSnapshot()
+  {
+    const QByteArray json = R"({
+      "devices": [
+        {"id": "input:usb-1/054c:0ce6", "class": {"state": "known", "value": "gamepad"}, "origin": "physical",
+         "identity": {"vendor": {"state": "known", "value": 1356}, "product": {"state": "known", "value": 3302},
+                      "sdl_guid": "030000004c050000e60c000000016800"},
+         "mapping": {"state": "known", "value": {"state": "mapped"}}, "shadow_of": null},
+        {"id": "input:virtual/28de:11ff", "class": {"state": "known", "value": "gamepad"},
+         "origin": {"virtual": {"via": "uinput"}},
+         "identity": {"vendor": {"state": "known", "value": 10462}, "product": {"state": "known", "value": 4607}, "sdl_guid": null},
+         "mapping": {"state": "known", "value": {"state": "kernel_default"}},
+         "shadow_of": {"device": "input:usb-1/054c:0ce6", "confidence": "measured", "evidence": "steam virtual pad"}},
+        {"id": "input:usb-2/046d:c52b", "class": {"state": "known", "value": "keyboard"}, "origin": "physical",
+         "identity": {"vendor": {"state": "known", "value": 1133}, "product": {"state": "known", "value": 50475}}},
+        {"id": "input:usb-3/2dc8:3106", "class": {"state": "known", "value": "gamepad"}, "origin": "physical",
+         "identity": {"vendor": {"state": "unknown", "reason": "not_granted"}, "product": {"state": "unknown", "reason": "not_granted"}},
+         "mapping": {"state": "unknown", "reason": "not_granted"}}],
+      "findings": [{"code": "DUPLICATE_INPUT", "severity": "warning", "device": "input:usb-1/054c:0ce6",
+                    "related": ["input:virtual/28de:11ff"]},
+                   {"code": "SANDBOX_PERMISSION_MISSING", "severity": "error", "device": null}]})";
+    const QList<CapsPad> pads = padsFromSnapshot(QJsonDocument::fromJson(json).object());
+    QCOMPARE(pads.size(), 3);  // the keyboard isn't a pad
+    const CapsPad& ds = pads[0];
+    QCOMPARE(ds.vendor, 0x054c);
+    QVERIFY(!ds.isVirtual && ds.shadowOf.isEmpty());
+    QCOMPARE(ds.mapping, QString("mapped"));
+    QCOMPARE(ds.findings, QStringList{"DUPLICATE_INPUT"});
+    const CapsPad& sv = pads[1];
+    QVERIFY(sv.isVirtual);
+    QCOMPARE(sv.shadowOf, QString("input:usb-1/054c:0ce6"));
+    QCOMPARE(sv.shadowConfidence, QString("measured"));
+    QCOMPARE(sv.shadowVendor, 0x054c);
+    QCOMPARE(sv.shadowProduct, 0x0ce6);
+    QCOMPARE(sv.mapping, QString("kernel_default"));
+    QCOMPARE(pads[2].vendor, -1);
+    QCOMPARE(pads[2].mapping, QString());
+    QCOMPARE(padFields(sv).value("origin").toString(), QString("virtual"));
+    QCOMPARE(padFields(ds).value("findings").toStringList(), QStringList{"DUPLICATE_INPUT"});
+
+    // matching: SDL GUID first (any case), then ids; a pad already taken isn't matched twice
+    QCOMPARE(matchPad(pads, 0, 0, "030000004C050000E60C000000016800")->id, ds.id);
+    QCOMPARE(matchPad(pads, 0x28de, 0x11ff, "")->id, sv.id);
+    QVERIFY(!matchPad(pads, 0x28de, 0x11ff, "", {sv.id}));
+    QVERIFY(!matchPad(pads, 0x045e, 0x0b13, ""));
+    QVERIFY(padsFromSnapshot(QJsonObject()).isEmpty());
+
+    // the family behind Steam's virtual pad: Steam's list decides as in 1.0, InputCaps only when it names no pad
+    QString src;
+    QCOMPARE(familyFromShadow(sv), QString("playstation"));
+    QCOMPARE(familyFromShadow(ds), QString());
+    QCOMPARE(Icefin::Input::steamVirtualFamily("0x045e/0x0b13", &sv, &src), QString("xbox"));
+    QCOMPARE(src, QString("steam list"));
+    QCOMPARE(Icefin::Input::steamVirtualFamily("", &sv, &src), QString("playstation"));
+    QCOMPARE(src, QString("inputcaps"));
+    QCOMPARE(Icefin::Input::steamVirtualFamily("0x28de/0x11ff", &sv, &src), QString("playstation"));  // only the virtual pad listed
+    QCOMPARE(Icefin::Input::steamVirtualFamily("", nullptr, &src), QString("xbox"));
+    QCOMPARE(src, QString("default"));
+    CapsPad unresolved = sv;
+    unresolved.shadowVendor = unresolved.shadowProduct = -1;  // the mirrored pad isn't in the snapshot
+    QCOMPARE(Icefin::Input::steamVirtualFamily("", &unresolved, &src), QString("xbox"));
+    QCOMPARE(src, QString("default"));
   }
   void duplicateGuard()
   {
