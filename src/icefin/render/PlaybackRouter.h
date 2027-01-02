@@ -30,7 +30,7 @@ struct System
 };
 
 enum class Output { Sdr, ToneMappedSdr, Hdr, Prompt };
-enum class Option { PlayAnyway, PlayBaseLayer, TranscodeHdr10, TranscodeSdr, SwitchToVulkan, Cancel };
+enum class Option { PlayAnyway, PlayBaseLayer, TranscodeHdr10, TranscodeSdr, Cancel };
 
 struct Route
 {

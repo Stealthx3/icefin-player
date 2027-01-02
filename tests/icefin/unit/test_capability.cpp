@@ -57,14 +57,15 @@ private Q_SLOTS:
     QCOMPARE(routerSystem(in).hdr, HdrPreference::Off);
   }
 
-  // On OpenGL by choice with a usable Vulkan GPU, the prompt can offer the switch; not after a Vulkan failure (5.7).
-  void switchToVulkanOnlyWhenItCanWork()
+  // On OpenGL by choice with a usable Vulkan GPU, the model says so; not after a Vulkan failure (5.7). The prompt never
+  // offers the switch: the renderer is experimental, and a choice in the settings.
+  void vulkanAvailableOnlyWhenItCanWork()
   {
     Inputs in = openGl();
     QCOMPARE(routerSystem(in).vulkanAvailable, true);
     const QVariantMap dv = snapshot(in).value("video").toMap().value("Dolby Vision 5/8").toMap();
     QCOMPARE(dv.value("output").toString(), QString("capability prompt"));
-    QVERIFY(dv.value("options").toStringList().contains("switchToVulkan"));
+    QCOMPARE(dv.value("options").toStringList(), (QStringList{"play", "transcodeHdr10", "transcodeSdr", "cancel"}));
     in.vulkanFallback = "mpv's Vulkan render context failed";
     QCOMPARE(routerSystem(in).vulkanAvailable, false);
     in.vulkanFallback.clear();
