@@ -17,6 +17,7 @@
 #include <QProcess>
 #include <QTimer>
 #include <atomic>
+#include <cstdio>
 #include <cstdlib>
 #include <unistd.h>
 #include "VulkanVideo.h"
@@ -186,6 +187,15 @@ bool vulkanUsable()
     cached = probeVulkan(&why) ? 1 : 0;
   }
   return cached == 1;
+}
+
+void skipStaticDestructors()
+{
+#ifdef Q_OS_LINUX
+  if (QQuickWindow::graphicsApi() != QSGRendererInterface::Vulkan) return;
+  // Registered last, so it runs before every other exit handler.
+  on_exit([](int status, void*) { std::fflush(nullptr); ::_exit(status); }, nullptr);
+#endif
 }
 
 void chooseGraphicsApi()
