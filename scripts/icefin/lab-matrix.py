@@ -145,6 +145,7 @@ def entries(a):
     add("display_decisions", "hdr", ["python3", f"{web}/display_decisions.py", "--app", B, "--flatpak", a.flatpak], 1800, native)
     add("quit_refresh", "hdr", ["python3", f"{web}/quit_refresh.py", "--app", B], 600, native, out=True)
     add("vulkan_scene_graph", "hdr", ["python3", f"{web}/vulkan_scene_graph.py", "--app", B], 600, native)
+    add("quit_flatpak_vulkan", "hdr", ["python3", f"{web}/quit_many.py", "--app", f"flatpak={FP}", "--ways", "x11,idle", "--rounds", "3", "--renderer", "vulkan"], 1200, out=True)
     add("quit_state", "hdr", ["python3", f"{web}/quit_state.py", "--app", B], 900, native, out=True)
     return E
 
