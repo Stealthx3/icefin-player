@@ -5,9 +5,8 @@ Checks:
   1. OpenGL (Auto): router.capabilities() describes the renderer, the display, how each kind of video plays (Dolby
      Vision 5/8 asks: the capability prompt), the decoders and mpv's versions; icefinTheme.system is the frozen
      theme view of it, with no device paths or receiver names; the device profile reads its transcode list from it;
-  2. OpenGL with a usable Vulkan GPU (the lab's lavapipe allowed): the prompt for Dolby Vision 5/8 offers "switch
-     to Vulkan"; choosing it sets Renderer = Vulkan and restarts the app, which comes up on Vulkan with the
-     compositor;
+  2. OpenGL with a usable Vulkan GPU (the lab's lavapipe allowed): the model says it's available, and the prompt for
+     Dolby Vision 5/8 doesn't offer it (it's experimental); with Renderer = Vulkan the next start has the compositor;
   3. the restarted app's model says Vulkan, and the router's change signal fires when the compositor changes.
 Usage: python3 capability_model.py --app ~/build/src/icefin-player [--server jf12]
 """
@@ -19,13 +18,6 @@ sys.path.insert(0, os.path.join(HERE, "..", "servers"))
 from session_play import launch, start_x, JF  # noqa: E402
 from setup import Server  # noqa: E402
 from cdp import Page  # noqa: E402
-
-LOAD = """(() => {
-  window.api.player.load(%s, {startMilliseconds: 1000, autoplay: true},
-    {type: 'video', headers: {}, metadata: {Id: 'lab', Name: 'Lab clip', ServerId: 'lab'}, media: {},
-     icefinMediaSource: {MediaStreams: [{Type: 'Video', VideoRangeType: 'DOVI'}]}}, -1, -1);
-  return true; })()"""
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -104,28 +96,18 @@ def main():
         check("the debug overlay's renderer line comes from the model", "Icefin capabilities: OpenGL (fallback)" in open(path, errors="replace").read())
         stop()
 
-        # 2. OpenGL with a usable Vulkan GPU: the prompt offers the switch, and taking it restarts on Vulkan.
+        # 2. OpenGL with a usable Vulkan GPU: the model says so; the setting takes it.
         page, path = run("opengl-vk", {"ICEFIN_RENDERER_ALLOW_SOFTWARE": "1"})
         c = page.eval(caps)
         opts = c.get("video", {}).get("Dolby Vision 5/8", {}).get("options", [])
         check("Vulkan available while on OpenGL", c.get("renderer", {}).get("vulkanAvailable") is True)
-        check("the prompt offers switching to Vulkan", "switchToVulkan" in opts, ",".join(opts))
-        page.eval("window.labPrompt = null; window.api.router.promptRequested.connect((i) => { window.labPrompt = i; }); true")
-        page.eval(LOAD % json.dumps(url))
-        page.wait_for("!!window.labPrompt", timeout=60)
-        p = page.eval("window.labPrompt")
-        check("Dolby Vision on OpenGL raises the prompt with the switch", any(o.get("id") == "switchToVulkan" for o in p.get("options", [])),
-              ",".join(o.get("id") for o in p.get("options", [])))
-        page.eval("window.api.router.resolve('switchToVulkan', false); true")
-        deadline = time.time() + 60
-        while time.time() < deadline and "Icefin: restarting (switching to the Vulkan renderer" not in open(path, errors="replace").read():
-            time.sleep(1)
-        check("choosing it restarts the app", "Icefin: restarting (switching to the Vulkan renderer" in open(path, errors="replace").read())
-        time.sleep(6)
+        check("the prompt doesn't offer the experimental renderer", "switchToVulkan" not in opts and "play" in opts, ",".join(opts))
+        page.eval("new Promise(r => window.api.settings.setValue('main', 'icefin_renderer', 'vulkan', () => r(true)))")
+        time.sleep(2)
+        stop()
+        page, path = run("vulkan", {"ICEFIN_RENDERER_ALLOW_SOFTWARE": "1"})
 
         # 3. The restarted app is on Vulkan with the compositor, and its model says so.
-        page = Page(a.port, timeout=120)
-        page.wait_for("!!window.api && !!window.api.router", timeout=120)
         time.sleep(3)
         c = page.eval(caps)
         check("restarted on Vulkan, with the compositor", c.get("renderer", {}).get("api") == "vulkan"

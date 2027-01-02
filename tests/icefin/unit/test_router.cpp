@@ -265,7 +265,7 @@ private slots:
     QCOMPARE(bare.output, Output::Prompt);
     QCOMPARE(bare.options, (QList<Option>{Option::PlayAnyway, Option::Cancel}));
     Route full = route(Range::DolbyVision58, gl(true, true));
-    QCOMPARE(full.options, (QList<Option>{Option::PlayAnyway, Option::TranscodeHdr10, Option::TranscodeSdr, Option::SwitchToVulkan, Option::Cancel}));
+    QCOMPARE(full.options, (QList<Option>{Option::PlayAnyway, Option::TranscodeHdr10, Option::TranscodeSdr, Option::Cancel}));
     QCOMPARE(route(Range::DolbyVision7, gl()).output, Output::Prompt);
     QCOMPARE(route(Range::DolbyVisionUnknown, gl()).output, Output::Prompt);
   }

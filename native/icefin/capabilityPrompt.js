@@ -14,6 +14,7 @@
     const ID = 'icefin-capability-prompt';
     const PROMPT = 'capability prompt';
     const TRANSCODE = { transcodeHdr10: 'SDR|HDR10|HDR10Plus|HLG', transcodeSdr: 'SDR' };
+    const plays = (choice) => choice === 'play' || choice === 'playBaseLayer' || Object.hasOwn(TRANSCODE, choice || '');  // any other answer never starts a video
     let sessionRanges = null;  // this play action's transcode choice: every device profile asks for these ranges
 
     // Called by deviceProfile.js for every profile: during a play action that chose a transcode, the server converts
@@ -142,8 +143,8 @@
             if (!d) return go();
             const allowed = await canTranscode();
             let answer = { choice: d.remembered, remember: false };
-            if (!answer.choice || (TRANSCODE[answer.choice] && !allowed)) answer = await ask(d, allowed);
-            if (answer.choice === 'cancel') { console.info('icefinCapabilityPrompt: play action cancelled'); return undefined; }
+            if (!plays(answer.choice) || (TRANSCODE[answer.choice] && !allowed)) answer = await ask(d, allowed);
+            if (!plays(answer.choice)) { console.info('icefinCapabilityPrompt: play action cancelled:', answer.choice); return undefined; }
             api.router.setSessionChoice(d.key, answer.choice, answer.remember);
             if (TRANSCODE[answer.choice]) sessionRanges = TRANSCODE[answer.choice];
             return go();

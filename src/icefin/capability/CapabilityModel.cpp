@@ -27,7 +27,7 @@ System routerSystem(const Inputs& in)
 {
   System s;
   s.renderer = in.vulkanRenderer && in.vulkanVideoPath ? Renderer::Vulkan : Renderer::OpenGlFallback;
-  // "Switch to Vulkan" is an option only when this start is on OpenGL by choice, not because Vulkan failed (5.7).
+  // Vulkan counts as available only when this start is on OpenGL by choice, not because Vulkan failed (5.7).
   s.vulkanAvailable = s.renderer == Renderer::OpenGlFallback && in.vulkanVideoPath && in.vulkanUsable && in.vulkanFallback.isEmpty();
   const QString hdr = in.display.value("hdr").toString();
   // On the Vulkan path the display counts as HDR only when that path outputs HDR (5.5/5.6); otherwise libplacebo
