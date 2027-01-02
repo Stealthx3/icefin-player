@@ -29,6 +29,20 @@ class Crashes(unittest.TestCase):
     def test_an_unknown_program_counts(self):
         self.assertEqual(len(lm.crash_lines(LOG.replace("QtWebEngineProc", "something new"), 0)), 2)
 
+    def test_a_known_crash_is_known_in_its_test_only(self):
+        abort, segv = ("icefin-player", "icefin-player", 6), ("icefin-player", "QSGRenderThread", 11)
+        self.assertIsNotNone(lm.known("vulkan_video", abort))
+        self.assertIsNone(lm.known("vulkan_video", segv))
+        self.assertIsNone(lm.known("quit_state", abort))
+        self.assertIsNotNone(lm.known("gamescope_picture", segv))
+        self.assertIsNone(lm.known("vulkan_video", ("QtWebEngineProc", "QtWebEngineProc", 6)))
+
+    def test_every_exception_names_a_test(self):
+        text = open(spec.origin).read()
+        for _, _, tests in lm.KNOWN:
+            for t in tests:
+                self.assertGreater(text.count(f'"{t}"'), 1, t)
+
 
 if __name__ == "__main__":
     unittest.main()

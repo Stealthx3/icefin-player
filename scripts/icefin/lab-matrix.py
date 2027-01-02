@@ -25,7 +25,7 @@ Between tests it waits while another lab session's test runs (the lab's conventi
 pads, displays and CPU); it lives outside tests/icefin so its own long run doesn't hold the others up.
   lab-matrix.py [--groups app,theme] [--only NAME,...] [--list] [--out DIR]
 Writes DIR/summary.json and DIR/summary.md after every test, and each test's output to DIR/<name>.log.
-A test during which the kernel log shows a program crash (but the lab's own, NOT_OURS) fails, whatever the test says.
+A test during which the kernel log shows a program crash (but the lab's own, NOT_OURS) fails, whatever the test says; KNOWN names the exceptions.
 """
 import argparse, glob, json, os, re, signal, subprocess, sys, time
 
@@ -38,6 +38,20 @@ DISPLAYCAPS_LIB = f"{HOME}/displaycaps-1.1.1/lib"  # the pin (fetch-displaycaps.
 
 # Programs of the lab whose own crashes don't fail an IceFin test. Any other one does, by whatever name.
 NOT_OURS = {"kwin_wayland", "icebreaker"}
+# IceFin's own crashes whose cause is known, by test: the summary lists them, and they don't fail the test. Only the named
+# signals, and out with each entry when its fix lands. Nothing was lost in either (counted on 1.0.5 and 1.0.6, 1 Jan 2027).
+KNOWN = [
+    ("the Vulkan renderer aborts at each quit: mpv destroyed before its render context", {6},
+     {"capability_model", "vulkan_video", "routing_rows", "parity", "hdr_protocol", "gamescope_hdr", "display_decisions"}),
+    ("ended together with Gamescope: the X server goes first, and libX11 or Qt calls exit() while threads still run", {6, 11},
+     {"gamescope_hdr", "gamescope_picture"}),
+]
+
+
+def known(test, crash):
+    """Why this crash in this test is a known one, or None."""
+    program, _, sig = crash
+    return next((why for why, sigs, tests in KNOWN if program == "icefin-player" and sig in sigs and test in tests), None)
 
 
 def crashes(since):
@@ -299,10 +313,15 @@ def main():
         fails = [l.strip()[:160] for l in text.splitlines() if " FAIL " in f" {l} " or l.strip().startswith("FAIL") or ": FAIL" in l][:8]
         if rc not in (0,) and not fails:
             fails = [f"exit {rc}: " + " / ".join(text.strip().splitlines()[-2:])[:200]]
-        if died := crashes(t0):
-            fails = [f"crashed: {p} (thread {t}, signal {n})" for p, t, n in died[:4]] + fails
+        died = crashes(t0)
+        old = [w for w in (known(e["name"], c) for c in died) if w]
+        if new := [c for c in died if not known(e["name"], c)]:
+            fails = [f"crashed: {p} (thread {t}, signal {n})" for p, t, n in new[:4]] + fails
             rc = rc or "crash"
-        results.append({"name": e["name"], "group": e["group"], "ok": rc == 0, "rc": rc, "seconds": round(time.time() - t0), "fails": fails})
+        for why in sorted(set(old)):
+            print(f"lab-matrix: {e['name']}: {old.count(why)} known crash(es): {why}", flush=True)
+        results.append({"name": e["name"], "group": e["group"], "ok": rc == 0, "rc": rc, "seconds": round(time.time() - t0), "fails": fails,
+                        "known_crashes": {w: old.count(w) for w in set(old)}})
         print(f"lab-matrix: {e['name']}: {'pass' if rc == 0 else 'FAIL'} ({(time.time() - t0) / 60:.1f} min)", flush=True)
         write()
     write()

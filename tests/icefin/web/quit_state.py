@@ -8,16 +8,19 @@ setting, plays a film from 20 minutes in and quits IceFin while it plays, as Exi
   - position: the server has the film's position, and how many seconds it is behind the one shown at the quit. Progress
     goes to the server about every 10 s, so up to --behind seconds are accepted;
   - stopped: the server no longer shows the film as playing;
+  - no process left: nothing that used the profile runs any more 4 s after the quit;
   - signed in: IceFin starts again signed in as the same user.
-Usage: python3 quit_state.py --app ~/build/src/icefin-player --out DIR [--rounds 3]
+--renderer vulkan runs it on the Vulkan renderer (the lab's lavapipe).
+Usage: python3 quit_state.py --app ~/build/src/icefin-player --out DIR [--rounds 3] [--renderer vulkan]
 Writes DIR/quit.json. Exit 0 when every check of every round passes.
 """
-import argparse, json, os, signal, subprocess, sys, tempfile, time, urllib.parse
+import argparse, atexit, json, os, signal, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "servers"))
 from cdp import Page  # noqa: E402
+from long_film import long_film  # noqa: E402
 from refresh_kde import DISPLAYCAPS_LIB, MPV_LIB, stop, wait_socket  # noqa: E402
 from session_play import JF  # noqa: E402
 from setup import Server  # noqa: E402
@@ -33,6 +36,7 @@ def main():
     ap.add_argument("--server", default="jf12")
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--behind", type=float, default=15)
+    ap.add_argument("--renderer", choices=["auto", "vulkan", "opengl"], default="auto")
     ap.add_argument("--port", type=int, default=9411)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -44,17 +48,14 @@ def main():
     srv.wait()
     srv.token = srv.call("POST", "/Users/AuthenticateByName", {"Username": cred["user"], "Pw": cred["password"]})["AccessToken"]
     user = srv.call("GET", "/Users/Me")["Id"]
-    q = urllib.parse.urlencode({"Recursive": "true", "userId": user, "IncludeItemTypes": "Movie", "Fields": "Path"})
-    films = [i for i in srv.call("GET", f"/Items?{q}")["Items"]
-             if (i.get("RunTimeTicks") or 0) > 3600 * 10**7 and "/recordings/" not in (i.get("Path") or "")]
-    if not films:
-        raise SystemExit(f"quit_state: no film over an hour on {a.server}")
-    film = films[0]
+    keep = long_film(srv, user)
+    film = keep.__enter__()
+    atexit.register(keep.__exit__, None, None, None)  # out of the library again, however this ends
     data = f"/UserItems/{film['Id']}/UserData?userId={user}"
     before = srv.call("GET", data)
     cfgdir = tempfile.mkdtemp(prefix="icefin-quit-")
     clean = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "WAYLAND_DISPLAY", "DISPLAY")}
-    env = dict(clean, WAYLAND_DISPLAY=SOCK, QT_QPA_PLATFORM="wayland", LC_ALL="C.UTF-8",
+    env = dict(clean, WAYLAND_DISPLAY=SOCK, QT_QPA_PLATFORM="wayland", LC_ALL="C.UTF-8", ICEFIN_RENDERER_ALLOW_SOFTWARE="1",
                LD_LIBRARY_PATH=os.pathsep.join([MPV_LIB, os.path.expanduser("~/audiocaps-1.1.6/lib"), DISPLAYCAPS_LIB]))
     comp = subprocess.Popen(["dbus-run-session", "--", "kwin_wayland", "--virtual", "--no-lockscreen", "--socket", SOCK,
                              "--width", "1920", "--height", "1080"], stdout=open(os.path.join(a.out, "compositor.log"), "w"),
@@ -85,6 +86,11 @@ def main():
                 return v.get("sections", v).get("video", {}).get(key)
         return None
 
+    def left():
+        """Processes that still name the profile, as the web engine's helpers do."""
+        r = subprocess.run(["pgrep", "-af", cfgdir], capture_output=True, text=True).stdout
+        return [line.split()[1].rsplit("/", 1)[-1] for line in r.splitlines()]
+
     try:
         wait_socket(SOCK)
         time.sleep(2)
@@ -93,6 +99,17 @@ def main():
         connect(page, srv.base)
         sign_in(page, cred)
         page.wait_for(HOME, timeout=90)
+        if a.renderer != "auto":
+            page.eval(f"new Promise(r => window.api.settings.setValue('main', 'icefin_renderer', {json.dumps(a.renderer)}, () => r(true)))")
+            time.sleep(2)
+            leave(page)
+            proc = start("0b")
+            page = Page(a.port, timeout=120)
+            signed_in(page)
+            if a.renderer == "vulkan":
+                time.sleep(3)
+                on = "Qt Quick renders on the shared Vulkan device" in open(os.path.join(a.out, "app-0b.log"), errors="replace").read()
+                check(0, "IceFin runs on Vulkan", on, "")
         for n in range(1, a.rounds + 1):
             srv.call("POST", data, {"PlaybackPositionTicks": 0, "Played": False})
             want = bool(n % 2)
@@ -100,10 +117,11 @@ def main():
             page.eval(f"window.icefinPlaybackManager.play({{ids: [{json.dumps(film['Id'])}], serverId: window.ApiClient.serverId(),"
                       f" startPositionTicks: {START * 10**7}}}).then(() => true)")
             time.sleep(25)
-            pos = (page.eval("window.icefinPlaybackManager.getCurrentTicks()") or 0) / 1e7
+            pos = (page.eval("window.icefinPlaybackManager.getCurrentTicks(window.icefinPlaybackManager.getCurrentPlayer())") or 0) / 1e7
             page.eval(f"new Promise(r => window.api.settings.setValue('video', 'refreshrate.auto_switch', {json.dumps(want)}, () => r(true)))")
             rc = leave(page)
             time.sleep(4)
+            behind = left()
             kept = (srv.call("GET", data).get("PlaybackPositionTicks") or 0) / 1e7
             playing = [s for s in srv.call("GET", "/Sessions") if (s.get("NowPlayingItem") or {}).get("Id") == film["Id"]]
             conf = conf_value("refreshrate.auto_switch")
@@ -118,6 +136,7 @@ def main():
             check(n, "the setting is kept", conf == want, f"({conf}, wanted {want})")
             check(n, "the position is on the server", kept > 0 and abs(pos - kept) <= a.behind, f"({kept:.1f} s, shown {pos:.1f} s)")
             check(n, "the server shows nothing playing", not playing, f"({len(playing)} sessions)")
+            check(n, "no process is left", not behind, " ".join(behind))
             check(n, "still signed in", row["signed_in"], "")
         rc = leave(page)
         check("end", "ends without a crash, nothing playing", rc == 0, f"(exit {rc})")
