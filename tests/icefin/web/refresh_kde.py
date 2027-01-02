@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "servers"))
 
-MPV_LIB = os.path.expanduser("~/mpv-icefin/lib/x86_64-linux-gnu")
+MPV_LIB = os.environ.get("ICEFIN_MPV_LIB") or os.path.expanduser("~/mpv-icefin/lib/x86_64-linux-gnu")  # another libmpv to test with
 DISPLAYCAPS_LIB = os.path.expanduser("~/displaycaps-1.1.1/lib")
 
 

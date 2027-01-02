@@ -77,6 +77,7 @@ private:
   bool createContext();
   bool ensureImage(const QSize& size);
   void destroyImage();
+  void releaseGraphics();  // mpv's render context and the image; on Qt's render thread while its device side still stands
   struct Vk;
   Vk* m_vk = nullptr;
   QQuickItem* m_item = nullptr;

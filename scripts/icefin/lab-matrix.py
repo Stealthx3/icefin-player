@@ -35,10 +35,8 @@ MPV_LIB = f"{HOME}/mpv-icefin/lib/x86_64-linux-gnu"
 # Programs of the lab whose own crashes don't fail an IceFin test. Any other one does, by whatever name.
 NOT_OURS = {"kwin_wayland", "icebreaker"}
 # IceFin's own crashes whose cause is known, by test: the summary lists them, and they don't fail the test. Only the named
-# signals, and out with each entry when its fix lands. Nothing was lost in either (counted on 1.0.5 and 1.0.6, 1 Jan 2027).
+# signals, and out with each entry when its fix lands. Nothing was lost in it (counted on 1.0.5 and 1.0.6, 1 Jan 2027).
 KNOWN = [
-    ("the Vulkan renderer aborts at each quit: mpv destroyed before its render context", {6},
-     {"capability_model", "vulkan_video", "routing_rows", "parity", "hdr_protocol", "gamescope_hdr", "display_decisions"}),
     ("ended together with Gamescope: the X server goes first, and libX11 or Qt calls exit() while threads still run", {6, 11},
      {"gamescope_hdr", "gamescope_picture"}),
 ]
