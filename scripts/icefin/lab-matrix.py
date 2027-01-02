@@ -144,6 +144,7 @@ def entries(a):
     add("gamescope_picture", "hdr", ["python3", f"{web}/gamescope_picture.py", "--app", FP], 1500)
     add("display_decisions", "hdr", ["python3", f"{web}/display_decisions.py", "--app", B, "--flatpak", a.flatpak], 1800, native)
     add("quit_refresh", "hdr", ["python3", f"{web}/quit_refresh.py", "--app", B], 600, native, out=True)
+    add("vulkan_scene_graph", "hdr", ["python3", f"{web}/vulkan_scene_graph.py", "--app", B], 600, native)
     add("quit_state", "hdr", ["python3", f"{web}/quit_state.py", "--app", B], 900, native, out=True)
     return E
 

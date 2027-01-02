@@ -111,6 +111,7 @@ void VulkanVideo::releaseGraphics()
 {
   if (!m_vk->dev) return;
   m_vk->df->vkDeviceWaitIdle(m_vk->dev);  // the GPU must be done with the image and mpv's resources
+  m_lostPicture = m_ctx && m_frames > 0;
   if (m_ctx) mpv_render_context_free(m_ctx);
   m_ctx = nullptr;
   m_provider->setTexture(nullptr);  // it wraps the image: dropped first
@@ -189,8 +190,54 @@ bool VulkanVideo::createContext()
   }, this);
   qInfo() << "Icefin video: mpv renders through gpu-next on the shared Vulkan device";
   QMetaObject::invokeMethod(this, &VulkanVideo::applyTarget, Qt::QueuedConnection);
-  Q_EMIT ready();
+  if (!m_announced) Q_EMIT ready();
+  m_announced = true;
+  if (m_lostPicture) QMetaObject::invokeMethod(this, &VulkanVideo::restorePicture, Qt::QueuedConnection);
+  m_lostPicture = false;
   return true;
+}
+
+// mpv turns the film's video track off when its render context goes, and the sound plays on over a black picture. GUI
+// thread; no film, or one played without its picture on purpose (music), has no video track to turn on or is left alone.
+// It takes the first one: mpv has already turned the playing one off, and asking for it before, on the render thread, could
+// block. IceFin has no choice of video track; if it gets one, keep the chosen number here.
+void VulkanVideo::restorePicture()
+{
+  mpv_node tracks;
+  if (mpv_get_property(m_mpv, "track-list", MPV_FORMAT_NODE, &tracks) < 0) return;
+  int64_t id = 0;
+  bool selected = false;
+  for (int i = 0; tracks.format == MPV_FORMAT_NODE_ARRAY && i < tracks.u.list->num; ++i) {
+    const mpv_node& t = tracks.u.list->values[i];
+    if (t.format != MPV_FORMAT_NODE_MAP) continue;
+    int64_t tid = 0;
+    bool video = false, still = false, on = false;
+    for (int k = 0; k < t.u.list->num; ++k) {
+      const QLatin1StringView key(t.u.list->keys[k]);
+      const mpv_node& v = t.u.list->values[k];
+      if (key == QLatin1StringView("id") && v.format == MPV_FORMAT_INT64) tid = v.u.int64;
+      else if (key == QLatin1StringView("type") && v.format == MPV_FORMAT_STRING) video = !qstrcmp(v.u.string, "video");
+      else if ((key == QLatin1StringView("albumart") || key == QLatin1StringView("image")) && v.format == MPV_FORMAT_FLAG) still = still || v.u.flag;
+      else if (key == QLatin1StringView("selected") && v.format == MPV_FORMAT_FLAG) on = v.u.flag;
+    }
+    if (!video || still) continue;
+    selected = selected || on;
+    if (!id) id = tid;
+  }
+  mpv_free_node_contents(&tracks);
+  if (!id || selected) return;
+  const int rc = mpv_set_property(m_mpv, "vid", MPV_FORMAT_INT64, &id);
+  qInfo() << "Icefin video: new render context during a film, video track" << id << "on again:" << mpv_error_string(rc);
+  if (rc < 0) fallBackToOpenGl("the picture didn't come back after Qt Quick restarted its rendering");
+}
+
+void VulkanVideo::restartSceneGraph()
+{
+  QQuickWindow* w = s_active ? s_active->m_window : nullptr;
+  if (!w) return;
+  w->setPersistentSceneGraph(false);  // hiding keeps it otherwise
+  w->hide();
+  QTimer::singleShot(1500, w, [w] { w->show(); w->setPersistentSceneGraph(true); });
 }
 
 void VulkanVideo::readHdrMetadata()
@@ -367,6 +414,9 @@ void VulkanVideo::attachWindow(QQuickWindow*) {}
 bool VulkanVideo::createContext() { return false; }
 bool VulkanVideo::ensureImage(const QSize&) { return false; }
 void VulkanVideo::destroyImage() {}
+void VulkanVideo::releaseGraphics() {}
+void VulkanVideo::restorePicture() {}
+void VulkanVideo::restartSceneGraph() {}
 QSGNode* VulkanVideo::updatePaintNode(QSGNode* old) { return old; }
 void VulkanVideo::render() {}
 void VulkanVideo::applyTarget() {}

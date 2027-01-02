@@ -54,6 +54,8 @@ public:
   Q_INVOKABLE void setUiBlend(const QString& name);
   // Tests: false shows the video alone, without the UI layer (parity with stock mpv, 5.8).
   Q_INVOKABLE void setUiLayerVisible(bool visible);
+  // Tests: ends Qt Quick's scene graph and starts it again (VulkanVideo::restartSceneGraph).
+  Q_INVOKABLE void restartSceneGraph();
   // Reference white, peak and transfer from the display; called on display and swapchain changes.
   Q_INVOKABLE void refreshCompositor();
   // The capability model (6.7, src/icefin/capability/CapabilityModel.h): what this machine can show and play. The
