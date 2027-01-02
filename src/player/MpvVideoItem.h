@@ -13,6 +13,7 @@ class MpvVideoItem : public MpvAbstractItem
 
 public:
     explicit MpvVideoItem(QQuickItem *parent = nullptr);
+    ~MpvVideoItem() override;  // ICEFIN-HOOK: frees the Vulkan path before mpv (PLAN 5.3)
     void setPlayerComponent(PlayerComponent* player);
 
     MpvController* controller() { return mpvController(); }

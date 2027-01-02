@@ -99,14 +99,24 @@ VulkanVideo::VulkanVideo(QQuickItem* item, mpv_handle* mpv) : QObject(item), m_v
 
 VulkanVideo::~VulkanVideo()
 {
-  // The item goes before MpvQt destroys the mpv handle; the GPU must be done with the image and mpv's resources.
-  if (m_vk->dev) m_vk->df->vkDeviceWaitIdle(m_vk->dev);
-  if (m_ctx) mpv_render_context_free(m_ctx);
+  // MpvVideoItem deletes this before MpvQt destroys the mpv handle. When the window goes first, as at the quit, the scene
+  // graph's end has released everything already.
+  releaseGraphics();
   if (s_active == this) s_active = nullptr;
-  m_provider->deleteLater();  // its texture wraps the image: dropped first
-  m_provider->setTexture(nullptr);
-  destroyImage();
+  m_provider->deleteLater();
   delete m_vk;
+}
+
+void VulkanVideo::releaseGraphics()
+{
+  if (!m_vk->dev) return;
+  m_vk->df->vkDeviceWaitIdle(m_vk->dev);  // the GPU must be done with the image and mpv's resources
+  if (m_ctx) mpv_render_context_free(m_ctx);
+  m_ctx = nullptr;
+  m_provider->setTexture(nullptr);  // it wraps the image: dropped first
+  destroyImage();
+  m_size = {};
+  m_vk->dev = VK_NULL_HANDLE;  // a scene graph that starts again makes a new context (updatePaintNode)
 }
 
 void VulkanVideo::attachWindow(QQuickWindow* w)
@@ -115,6 +125,8 @@ void VulkanVideo::attachWindow(QQuickWindow* w)
   if (m_window) disconnect(m_window, nullptr, this, nullptr);
   m_window = w;
   if (w) connect(w, &QQuickWindow::beforeRendering, this, &VulkanVideo::render, Qt::DirectConnection);
+  // Freed on this thread and at this point: after ~QQuickWindow, mpv's cleaning up crashed in the heap.
+  if (w) connect(w, &QQuickWindow::sceneGraphInvalidated, this, &VulkanVideo::releaseGraphics, Qt::DirectConnection);
 }
 
 bool VulkanVideo::createContext()
