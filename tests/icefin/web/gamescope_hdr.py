@@ -123,7 +123,7 @@ def main():
                 os.killpg(g.pid, signal.SIGKILL)
             time.sleep(1)
         t = open(applog, errors="replace").read() if os.path.exists(applog) else ""
-        disp = next((l for l in t.splitlines() if l.startswith("Icefin display:")), "")
+        disp = next((l for l in t.splitlines() if l.startswith("Icefin display:") and "DisplayCaps for screen" not in l), "")
         md = METADATA.findall(t)
         if display == "hdr" and hdr_setting == "auto":
             check(f"{row}: the display reads as HDR (swapchain colour spaces through Gamescope's layer)", disp.startswith("Icefin display: HDR"), disp[:160])

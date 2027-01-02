@@ -53,6 +53,10 @@ bool vulkanUsable();
 // Quits and starts the app again with the same command line, after this process has gone (5.7; also the
 // capability prompt's "switch to Vulkan", 6.7). Inside the Flatpak the new instance gets a sandbox of its own.
 void restartApp(const QString& why);
+// On Vulkan, for the end of main(): once main() has returned and its QApplication is gone, the process ends without the
+// libraries' static destructors. Qt WebEngine 6.11 (the Flatpak's) keeps a QOffscreenSurface in a static there, whose
+// destructor uses the thread data Qt Core has freed by then, and crashed at each quit. Nothing of IceFin's needs them.
+void skipStaticDestructors();
 
 class VulkanDevice
 {

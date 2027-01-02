@@ -657,6 +657,7 @@ int main(int argc, char *argv[])
     Globals::EngineDestroy();
 
     Codecs::Uninit();
+    Icefin::Render::skipStaticDestructors();  // ICEFIN-HOOK: on Vulkan, Qt WebEngine 6.11 crashes in one of its own
     return ret;
   }
   catch (FatalException& e)
