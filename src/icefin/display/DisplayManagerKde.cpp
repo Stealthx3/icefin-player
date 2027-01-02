@@ -197,18 +197,23 @@ DisplayManagerKde::~DisplayManagerKde()
 {
 #ifdef ICEFIN_KDE_OUTPUT
   if (!m_out) return;
+  // DisplayComponent is a static object, so at exit this runs after the application is gone. Its Wayland connection
+  // and every object on it went with it: freeing them again crashed at each quit.
+  const bool connected = QCoreApplication::instance() != nullptr;
   for (KdeDevice* d : m_out->devices) {
     for (KdeMode* m : d->modes) {
-      kde_output_device_mode_v2_destroy(m->proxy);
+      if (connected) kde_output_device_mode_v2_destroy(m->proxy);
       delete m;
     }
-    if (d->proxy) kde_output_device_v2_destroy(d->proxy);
+    if (connected && d->proxy) kde_output_device_v2_destroy(d->proxy);
     delete d;
   }
-  if (m_out->management) kde_output_management_v2_destroy(m_out->management);
-  if (m_out->registry) wl_registry_destroy(m_out->registry);
-  if (m_out->wrapper) wl_proxy_wrapper_destroy(m_out->wrapper);
-  if (m_out->queue) wl_event_queue_destroy(m_out->queue);
+  if (connected) {
+    if (m_out->management) kde_output_management_v2_destroy(m_out->management);
+    if (m_out->registry) wl_registry_destroy(m_out->registry);
+    if (m_out->wrapper) wl_proxy_wrapper_destroy(m_out->wrapper);
+    if (m_out->queue) wl_event_queue_destroy(m_out->queue);
+  }
   delete m_out;
 #endif
 }
