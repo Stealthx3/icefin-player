@@ -31,11 +31,11 @@ class Crashes(unittest.TestCase):
 
     def test_a_known_crash_is_known_in_its_test_only(self):
         abort, segv = ("icefin-player", "icefin-player", 6), ("icefin-player", "QSGRenderThread", 11)
-        self.assertIsNotNone(lm.known("vulkan_video", abort))
-        self.assertIsNone(lm.known("vulkan_video", segv))
+        self.assertIsNotNone(lm.known("gamescope_picture", abort))
+        self.assertIsNone(lm.known("vulkan_video", abort))
         self.assertIsNone(lm.known("quit_state", abort))
         self.assertIsNotNone(lm.known("gamescope_picture", segv))
-        self.assertIsNone(lm.known("vulkan_video", ("QtWebEngineProc", "QtWebEngineProc", 6)))
+        self.assertIsNone(lm.known("gamescope_picture", ("QtWebEngineProc", "QtWebEngineProc", 6)))
 
     def test_every_exception_names_a_test(self):
         text = open(spec.origin).read()

@@ -46,6 +46,8 @@ hardware decoding on the Vulkan render API always fell back to copy mode. `0006`
 and maps hardware frames through `ra_hwdec_mapper` the way `vo_gpu_next` does. Icefin passes its display
 (`src/icefin/render/VulkanVideo`). Not covered: `hwdec=vulkan` (FFmpeg's Vulkan decoder needs a decode queue the
 shared device doesn't create) and the Dolby Vision enhancement layer.
+It frees that `ra` with `fns->destroy`, as mpv's own Vulkan context does; `ra_free` freed it twice, and every quit on Vulkan
+crashed once IceFin freed the render context before mpv (January 2027).
 
 **Icefin's change to the carried diff (`0007`).** The carried backend rendered with libplacebo's default parameters,
 so mpv's video options had no effect and the picture differed from stock `vo_gpu_next`, whose defaults differ from

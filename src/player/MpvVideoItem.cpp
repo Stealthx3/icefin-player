@@ -13,6 +13,9 @@ MpvVideoItem::MpvVideoItem(QQuickItem *parent)
     m_vulkan = Icefin::Render::VulkanVideo::createFor(this, mpvController());  // ICEFIN-HOOK: null on OpenGL (PLAN 5.3)
 }
 
+// ICEFIN-HOOK: as a child object it would go after MpvAbstractItem's destructor, and mpv aborts when it is destroyed before its render context
+MpvVideoItem::~MpvVideoItem() { delete m_vulkan; }  // ICEFIN-HOOK
+
 // ICEFIN-HOOK: on Vulkan the item draws mpv's frames itself; on OpenGL, MpvQt's framebuffer path as upstream (PLAN 5.3)
 QSGNode* MpvVideoItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data)  // ICEFIN-HOOK
 {  // ICEFIN-HOOK
