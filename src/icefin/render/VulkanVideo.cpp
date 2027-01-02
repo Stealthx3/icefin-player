@@ -199,6 +199,8 @@ bool VulkanVideo::createContext()
 
 // mpv turns the film's video track off when its render context goes, and the sound plays on over a black picture. GUI
 // thread; no film, or one played without its picture on purpose (music), has no video track to turn on or is left alone.
+// It takes the first one: mpv has already turned the playing one off, and asking for it before, on the render thread, could
+// block. IceFin has no choice of video track; if it gets one, keep the chosen number here.
 void VulkanVideo::restorePicture()
 {
   mpv_node tracks;
