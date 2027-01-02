@@ -181,6 +181,8 @@ void RouterComponent::setUiLayerVisible(bool visible)
   refreshCompositor();
 }
 
+void RouterComponent::restartSceneGraph() { VulkanVideo::restartSceneGraph(); }
+
 void RouterComponent::refreshCompositor()
 {
   CompositorState& cs = compositorState();

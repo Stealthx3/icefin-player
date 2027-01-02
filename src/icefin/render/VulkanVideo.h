@@ -62,6 +62,8 @@ public:
   // From the item's updatePaintNode (render thread, sync phase).
   QSGNode* updatePaintNode(QSGNode* old);
   int framesRendered() const { return m_frames; }
+  // Tests: Qt Quick's scene graph ends and starts again, as after a lost device or on a platform that drops it when hidden.
+  static void restartSceneGraph();
   // The image of the video item that renders for the compositor (null when none).
   static VideoTextureProvider* activeProvider();
 
@@ -77,6 +79,7 @@ private:
   bool createContext();
   bool ensureImage(const QSize& size);
   void destroyImage();
+  void restorePicture();  // after a new context during a film
   void releaseGraphics();  // mpv's render context and the image; on Qt's render thread while its device side still stands
   struct Vk;
   Vk* m_vk = nullptr;
@@ -89,6 +92,8 @@ private:
   bool m_composite = false;  // decided with the first image: the compositor is on
   VideoTextureProvider* m_provider = nullptr;
   bool m_imageChanged = false;
+  bool m_announced = false;     // ready() went out: the player's setup runs once per mpv handle, not once per context
+  bool m_lostPicture = false;   // the last context went while it had shown video
   std::atomic<bool> m_dirty{true};
   std::atomic<int> m_frames{0};
 };
