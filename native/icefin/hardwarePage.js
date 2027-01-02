@@ -68,7 +68,7 @@
             const ver = c.versions || {};
             const lines = [
                 `Playback here: ${plays}`,
-                (c.renderer.vulkanAvailable ? 'A Vulkan GPU is available: the capability prompt can switch to it.' : ''),
+                (c.renderer.vulkanAvailable ? 'A Vulkan GPU is available: Client Settings → Video → Renderer can use it (experimental).' : ''),
                 recv,
                 `Versions: mpv ${ver.mpv || '?'}, FFmpeg ${ver.ffmpeg || '?'}, libplacebo ${ver.libplacebo || '?'}, Qt ${ver.qt || '?'}`
             ].filter(Boolean);

@@ -19,9 +19,18 @@ namespace Icefin::Render
 {
 static const char* kMemory = "icefin_prompt_memory";  // state section: {"<range>|<renderer>": "<choice>"}
 
+// The answers that start the video. Any other one, such as "switchToVulkan" from IceFin 1.0.0 to 1.0.6, never does.
+static bool plays(const QString& choice)
+{
+  return choice == "play" || choice == "playBaseLayer" || choice == "transcodeHdr10" || choice == "transcodeSdr";
+}
+
 static QJsonObject memory()
 {
-  return QJsonDocument::fromJson(SettingsComponent::Get().value(SETTINGS_SECTION_STATE, kMemory).toString().toUtf8()).object();
+  QJsonObject m = QJsonDocument::fromJson(SettingsComponent::Get().value(SETTINGS_SECTION_STATE, kMemory).toString().toUtf8()).object();
+  for (const QString& key : m.keys())
+    if (!plays(m.value(key).toString())) m.remove(key);  // asks again
+  return m;
 }
 
 QString optionId(Option o)
@@ -31,7 +40,6 @@ QString optionId(Option o)
     case Option::PlayBaseLayer: return "playBaseLayer";
     case Option::TranscodeHdr10: return "transcodeHdr10";
     case Option::TranscodeSdr: return "transcodeSdr";
-    case Option::SwitchToVulkan: return "switchToVulkan";
     case Option::Cancel: return "cancel";
   }
   return "cancel";
@@ -100,21 +108,14 @@ void RouterComponent::resolve(const QString& choice, bool remember)
   m_pendingKey.clear();
   m_proceed = nullptr;
   m_end = nullptr;
-  if (remember && choice != "cancel" && choice != "switchToVulkan") this->remember(key, choice);
+  if (remember && plays(choice)) this->remember(key, choice);
   if (choice.startsWith("transcode")) m_session.insert(key, choice);  // the page's transcode restart goes ahead
   qInfo().noquote() << "Icefin router:" << key << "->" << choice << (remember ? "(remembered on this device)" : "");
-  if (choice == "switchToVulkan") {
-    // Renderer = Vulkan, then a restart: Qt picks its graphics API once, before the window exists.
-    SettingsComponent::Get().setValue(SETTINGS_SECTION_MAIN, "icefin_renderer", "vulkan");
-    if (end) end();
-    restartApp("switching to the Vulkan renderer from the capability prompt");
-    return;
-  }
   if (choice == "play" || choice == "playBaseLayer") {
     m_bypassKey = key;
     if (proceed) proceed();
   } else if (end) {
-    end();  // cancel, or a transcode the page restarts
+    end();  // cancel, a transcode the page restarts, or an answer nobody knows
   }
 }
 
@@ -127,7 +128,7 @@ void RouterComponent::remember(const QString& key, const QString& choice)
 
 void RouterComponent::setSessionChoice(const QString& key, const QString& choice, bool remember)
 {
-  if (key.isEmpty() || choice == "cancel") return;
+  if (key.isEmpty() || !plays(choice)) return;
   if (remember) this->remember(key, choice);
   m_session.insert(key, choice);
   qInfo().noquote() << "Icefin router:" << key << "->" << choice << "for this play action"

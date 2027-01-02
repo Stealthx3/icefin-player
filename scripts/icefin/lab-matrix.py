@@ -107,7 +107,7 @@ def entries(a):
     # The lab's only Vulkan device is lavapipe, which the app refuses unless told (vulkan_video's own lab note).
     lavapipe = {**native, "ICEFIN_RENDERER_ALLOW_SOFTWARE": "1"}
     for t, extra in [("audio_delay_device", ["--server", "jf1011"]), ("audio_test_page", []),
-                     ("capability_model", ["--server", "jf12"]), ("capability_prompt", ["--server", "jf12"]),
+                     ("capability_model", ["--server", "jf12"]), ("capability_prompt", ["--server", "jf12"]), ("prompt_answers", ["--server", "jf12"]),
                      ("client_settings", ["--server", "jf12"]), ("device_profile", []),
                      ("diagnostics_report", ["--server", "jf12"]), ("fullscreen_setting", ["--server", "jf12"]),
                      ("gamepad_input", ["--server", "jf12"]), ("hardware_selftest", []), ("hdr_probe", []),
