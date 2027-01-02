@@ -56,7 +56,7 @@ index 11eece2..38d2567 100644
      }
  
 +    if (ctx->ra_ctx) {
-+        ra_free(&ctx->ra_ctx->ra);
++        ctx->ra_ctx->ra->fns->destroy(ctx->ra_ctx->ra);
 +        ctx->ra_ctx = NULL;
 +    }
 +
