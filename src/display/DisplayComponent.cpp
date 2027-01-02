@@ -69,6 +69,7 @@ bool DisplayComponent::componentInitialize()
 
     connect(app, SIGNAL(screenAdded(QScreen*)), this, SLOT(monitorChange()));
     connect(app, SIGNAL(screenRemoved(QScreen*)), this,  SLOT(monitorChange()));
+    connect(app, &QCoreApplication::aboutToQuit, this, [this] { if (m_lastVideoMode >= 0) restorePreviousVideoMode(); }); // ICEFIN-HOOK: quitting during a film left its refresh rate on; the player's own restore needs the event loop
 
     for(QScreen *screen : app->screens())
     {
