@@ -39,3 +39,5 @@ jobs:
           python3 -m venv /tmp/steam-venv
           /tmp/steam-venv/bin/pip install --quiet 'vdf==3.4'
           /tmp/steam-venv/bin/python -I tests/icefin/steam/test_steam_shortcut.py
+      - name: The lab matrix's reading of crashes in the kernel log
+        run: python3 tests/icefin/lab/test_matrix_crashes.py
