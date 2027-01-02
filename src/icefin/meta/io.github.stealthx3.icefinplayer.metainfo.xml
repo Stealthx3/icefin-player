@@ -48,6 +48,14 @@
     <color type="primary" scheme_preference="dark">#06445e</color>
   </branding>
   <releases>
+    <release version="1.0.7" date="2027-01-02" type="stable">
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.7/CHANGELOG.md</url>
+      <description>
+        <p>When IceFin asks how to play a Dolby Vision film, every answer does what it says. The one that offered the experimental Vulkan renderer is gone; it could play the film with wrong colours.</p>
+        <p>With Display Refresh Rate Sync switched on, quitting during a film puts the display back to its own refresh rate.</p>
+        <p>With the experimental Vulkan renderer, IceFin no longer crashes when it quits, and the picture comes back when the graphics start again during a film.</p>
+      </description>
+    </release>
     <release version="1.0.6" date="2027-01-01" type="stable">
       <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.6/CHANGELOG.md</url>
       <description>

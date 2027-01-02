@@ -9,7 +9,7 @@
 
 A themeable, HTPC-first Jellyfin client for Linux. IceFin Player is a fork of [Jellyfin Desktop](https://github.com/jellyfin/jellyfin-desktop) (v2.0.0). It adds a full theme engine, improves HDR output and HDMI audio passthrough, a new vulkan renderer layer, applies GPU acceleration to more places to provide for a smoother experience, provides in-app diagnostics of target hardware so you know what your system is capable of before configuring it, first-class controller support, and ships as a Flatpak.
 
-> **Status:** 1.0 ([v1.0.6](https://github.com/Stealthx3/icefin-player/blob/v1.0.6/CHANGELOG.md)). It was tested in a virtual lab with simulated hardware; real TVs, receivers and controllers haven't been through a beta yet, so expect rough edges and please report them. Known limitations are in the [changelog](CHANGELOG.md).
+> **Status:** 1.0 ([v1.0.7](https://github.com/Stealthx3/icefin-player/blob/v1.0.7/CHANGELOG.md)). It was tested in a virtual lab with simulated hardware; real TVs, receivers and controllers haven't been through a beta yet, so expect rough edges and please report them. Known limitations are in the [changelog](CHANGELOG.md).
 
 ## What it will look like
 

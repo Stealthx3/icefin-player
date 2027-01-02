@@ -3,7 +3,7 @@
 IceFin Player ships as a Flatpak (app ID `io.github.stealthx3.icefinplayer`) and runs on Linux, Wayland first. It
 installs alongside Flathub's Jellyfin Desktop: separate app ID, separate settings and data.
 
-> **Status:** 1.0 is stable; the newest version is [1.0.6](https://github.com/Stealthx3/icefin-player/blob/v1.0.6/CHANGELOG.md). Install it from the `stable` channel below.
+> **Status:** 1.0 is stable; the newest version is [1.0.7](https://github.com/Stealthx3/icefin-player/blob/v1.0.7/CHANGELOG.md). Install it from the `stable` channel below.
 
 ## Install from the IceSuite repository
 The IceSuite repository is a signed Flatpak remote served by GitHub Pages (<https://stealthx3.github.io/icesuite-test/>).

@@ -4,6 +4,20 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.7] - 2027-01-02
+
+Four fixes: the question about Dolby Vision films, the display's refresh rate when you quit, and the experimental Vulkan renderer.
+
+### Known limitations
+- The limitations listed for 1.0.0 still hold.
+- When Gamescope and IceFin are ended by force at the same moment, IceFin can crash while closing. In our tests nothing was lost. 1.0.6 and before have this too.
+
+### Fixed
+- When IceFin asks how to play a Dolby Vision film, the question no longer offers "Switch to the Vulkan renderer and retry". If you had just started the film, that answer played it with wrong colours instead of switching. If you ticked "Remember on this device" with it, IceFin now asks again. 1.0.0 to 1.0.6 have this. If that answer did switch the renderer for you, IceFin is still on the experimental one: set Client Settings → Video → Renderer back to Auto.
+- With "Display Refresh Rate Sync" switched on (it's off by default), quitting during a film puts the display back to its own refresh rate. It could stay at the film's rate, such as 24 Hz. We've seen this on X11.
+- With the experimental Vulkan renderer, IceFin no longer crashes when it quits. 1.0.5 and 1.0.6 have this.
+- With the experimental Vulkan renderer, the picture comes back when the graphics start again during a film. If that isn't possible, IceFin restarts with the default renderer.
+
 ## [1.0.6] - 2027-01-01
 
 Two fixes around signing in and choosing a server, and a way back to old settings for people who started with the early test version.
