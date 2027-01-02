@@ -48,8 +48,15 @@
     <color type="primary" scheme_preference="dark">#06445e</color>
   </branding>
   <releases>
+    <release version="1.0.6" date="2027-01-01" type="stable">
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.6/CHANGELOG.md</url>
+      <description>
+        <p>A new sign-in is kept when IceFin crashes or is closed by force soon after; it had come back signed out.</p>
+        <p>Client Settings, Reset Saved Server opens the page to choose a server right away; it had done nothing until the next start.</p>
+      </description>
+    </release>
     <release version="1.0.5" date="2026-12-31" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.5</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.5/CHANGELOG.md</url>
       <description>
         <p>Two fixes for a controller or remote. The on-screen keyboard in Baseline and Media Center is now a proper keyboard in the theme's colours, inside the screen from 720p to 4K; it had shown as a bare column of letters running off the screen.</p>
         <p>In Tide, Back from the TV guide goes to the page you came from; it had gone round between Live TV and the guide.</p>
@@ -57,39 +64,39 @@
       </description>
     </release>
     <release version="1.0.4" date="2026-12-28" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.4</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.4/CHANGELOG.md</url>
       <description>
         <p>With Hardware Decoding set to VA-API or NVDEC, video no longer stays black with sound where the decoder's frames can't go straight to the picture (OpenGL on GLX, which Steam's Gaming Mode can fall back to, and NVIDIA with the OpenGL renderer): those choices now copy the frames there, as Auto does.</p>
         <p>Also 1.0.3's fixes: Client Settings → Theme keeps a choice made just after Apply, and the tick box that allows an installed theme's scripts stays ticked; on Jellyfin's Home preferences inside a theme, the first tick box no longer covers its label.</p>
       </description>
     </release>
     <release version="1.0.3" date="2026-12-27" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.3</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.3/CHANGELOG.md</url>
       <description>
         <p>Client Settings → Theme keeps a choice made just after Apply, and the tick box that allows an installed theme's scripts stays ticked. On Jellyfin's Home preferences inside a theme, the first tick box no longer covers its label.</p>
       </description>
     </release>
     <release version="1.0.2" date="2026-12-16" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.2</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.2/CHANGELOG.md</url>
       <description>
         <p>When the server doesn't answer, every theme's home says so and offers "Try again" and "Choose a server", and fills in by itself when the server is back. The connect page works with a remote and shows IceFin Player's own logo. Selected tick boxes on the preference pages show it, and Media Center's additions no longer stay on those pages after a theme switch.</p>
         <p>Also the theme fixes prepared as 1.0.1, which wasn't released: Next Up in every theme follows your "Max days" and rewatching settings; Tide's home starts on its first item, and its server button can be reached when the server is slow or gone; Harbor's Back asks whether to exit while its home is still loading; Harbor's shelves no longer scroll too far.</p>
       </description>
     </release>
     <release version="1.0.0" date="2026-11-29" type="stable">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v1.0.0</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v1.0.0/CHANGELOG.md</url>
       <description>
         <p>The first stable release: ten built-in themes, each with its own screens, player controls and preference pages; the Vulkan renderer with HDR output; HDMI audio passthrough with receiver detection; first-class controllers, inside and outside Steam; Add to Steam; in-app diagnostics. Tested in a virtual lab with simulated hardware; real hardware reports are welcome.</p>
       </description>
     </release>
     <release version="0.1.0~alpha.2" date="2026-11-12" type="development">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.2</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v0.1.0-alpha.2/CHANGELOG.md</url>
       <description>
         <p>Feedback on the first alpha: Client Settings as a themed page that works with a controller, a connecting dialog and error notice for Live TV, skip buttons kept clear of the player controls, player controls sized for 4K and a Couch Mode, theme sounds that play when desktop notification sounds are muted, and Plaza fixes.</p>
       </description>
     </release>
     <release version="0.1.0~alpha.1" date="2026-11-11" type="development">
-      <url>https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1</url>
+      <url>https://github.com/Stealthx3/icefin-player/blob/v0.1.0-alpha.1/CHANGELOG.md</url>
       <description>
         <p>First alpha: the theme engine with Media Center and eleven layout themes, the Vulkan renderer with HDR output, HDMI audio passthrough with receiver detection, SDL3 controllers and in-app diagnostics, on jellyfin-desktop 2.0.0. Tested in a virtual lab; not yet on testers' hardware.</p>
       </description>

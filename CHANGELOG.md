@@ -4,6 +4,30 @@ All notable changes to IceFin Player are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.6] - 2027-01-01
+
+Two fixes around signing in and choosing a server, and a way back to old settings for people who started with the early test version.
+
+### Known limitations
+- The limitations listed for 1.0.0 still hold.
+- With the experimental Vulkan renderer, IceFin crashes each time it quits. In our tests nothing was lost: your place in the film, the settings and the sign-in were kept. The default renderer isn't affected. 1.0.5 has this too.
+- When IceFin asks how to play a Dolby Vision film, choose one of the other answers, not "Switch to the Vulkan renderer and retry". If you've just started the film, that one plays it with wrong colours instead of switching. If you also ticked "Remember on this device", IceFin no longer asks: Client Settings → Video tests → Forget them brings the question back. In other cases it does switch, and IceFin stays on the experimental renderer: set Client Settings → Video → Renderer back to Auto. 1.0.5 has this too.
+- With "Display Refresh Rate Sync" switched on (it's off by default), quitting during a film can leave the display at the film's rate, such as 24 Hz. We've seen this on X11. Stopping the film before you quit avoids it; if it has happened, set the rate again in your system's display settings.
+- When Gamescope and IceFin are ended by force at the same moment, IceFin can crash while closing. In our tests nothing was lost. 1.0.5 has this too.
+
+### Fixed
+- Signing in and losing IceFin soon after (a crash, a forced close) brought it back signed out. In the first minute after starting, a new sign-in could wait up to that minute to be saved; it is now saved about a second later. 1.0.5 and before have this.
+- Client Settings → Reset Saved Server did nothing until the next start. It now opens the page to choose a server right away, and it's there from the first connection on. 1.0.5 and before have this.
+
+### Did IceFin start empty after an update?
+Only for people who started with the early test version. Your old settings and sign-in are still on your computer, and the command below brings them back. IceFin then shows the old settings; what you set up since the update is no longer used and is only kept in the backup folder. Close IceFin and run this command in a terminal:
+
+```
+cd ~/.var/app && [ -d io.github.stealthx3.IcefinPlayer ] && [ ! -L io.github.stealthx3.IcefinPlayer ] && [ ! -e io.github.stealthx3.icefinplayer-backup ] && mv io.github.stealthx3.icefinplayer io.github.stealthx3.icefinplayer-backup && cp -a io.github.stealthx3.IcefinPlayer io.github.stealthx3.icefinplayer
+```
+
+Then start IceFin. What IceFin had before is kept in the folder ending in `-backup`. If there is no old data, or you ran it before, nothing happens.
+
 ## [1.0.5] - 2026-12-31
 
 Two fixes for using IceFin with a controller or remote.
@@ -214,11 +238,12 @@ First alpha. Everything below is tested in the virtual lab (`docs/LAB.md`); test
 ### Upstream base
 - jellyfin-desktop v2.0.0 (`1634d3d`).
 
-[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/Stealthx3/icefin-player/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/Stealthx3/icefin-player/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Stealthx3/icefin-player/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Stealthx3/icefin-player/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Stealthx3/icefin-player/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Stealthx3/icefin-player/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.2]: https://github.com/Stealthx3/icefin-player/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
-[0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/releases/tag/v0.1.0-alpha.1
+[0.1.0-alpha.1]: https://github.com/Stealthx3/icefin-player/tree/v0.1.0-alpha.1

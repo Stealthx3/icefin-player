@@ -487,6 +487,8 @@ int main(int argc, char *argv[])
     // Disable QtWebEngine's automatic MPRIS registration - we handle it ourselves
     chromiumFlags << "--disable-features=MediaSessionService,HardwareMediaKeyHandling";
 #endif
+    // ICEFIN-HOOK: what the page stores (the sign-in, display settings) goes to disk 1 s after a change. Chromium's default is 5 s and at most 60 writes an hour, so an app killed in its first minute lost a new sign-in. Undocumented in Qt: tests/icefin/web/signin_kept.py guards it.
+    chromiumFlags << "--enable-aggressive-domstorage-flushing";  // ICEFIN-HOOK: see above
     // Disable pinch-to-zoom if browser zoom is not allowed
     QVariant allowZoom = SettingsComponent::readPreinitValue(SETTINGS_SECTION_MAIN, "allowBrowserZoom");
     if (allowZoom.isValid() && !allowZoom.toBool())

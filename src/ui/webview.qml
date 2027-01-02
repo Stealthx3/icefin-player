@@ -254,6 +254,8 @@ Window
         }
       })
 
+      components.system.connectPageRequested.connect(function() { web.url = mainWindow.webUrl })  // ICEFIN-HOOK: Reset Saved Server
+
       var nativeshell =
       {
         sourceCode: components.system.getNativeShellScript(),
