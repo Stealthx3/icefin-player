@@ -48,7 +48,6 @@ QString optionName(Option o)
     case Option::PlayBaseLayer: return "play the HDR10 base layer";
     case Option::TranscodeHdr10: return "ask the server for an HDR10 version";
     case Option::TranscodeSdr: return "ask the server for an SDR version";
-    case Option::SwitchToVulkan: return "switch to the Vulkan renderer and retry";
     case Option::Cancel: return "cancel";
   }
   return "?";
@@ -59,7 +58,7 @@ static QList<Option> promptOptions(const System& sys, bool baseLayer)
   QList<Option> o;
   o << (baseLayer ? Option::PlayBaseLayer : Option::PlayAnyway);
   if (sys.serverTranscode) o << Option::TranscodeHdr10 << Option::TranscodeSdr;
-  if (sys.renderer == Renderer::OpenGlFallback && sys.vulkanAvailable) o << Option::SwitchToVulkan;
+  // No switch to Vulkan while that renderer is experimental: it's a choice in the settings, not an answer about one film.
   o << Option::Cancel;
   return o;
 }
